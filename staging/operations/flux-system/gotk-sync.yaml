@@ -20,7 +20,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m0s
-  path: ./staging/operations
+  path: ./qa/operations
   prune: true
   sourceRef:
     kind: GitRepository
