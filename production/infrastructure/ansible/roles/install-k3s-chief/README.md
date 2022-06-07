@@ -1,5 +1,5 @@
-Upgrade host
-============
+Install k3s to the first master
+===============================
 
 This role install the first k3s master.
 

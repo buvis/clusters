@@ -6,6 +6,7 @@
 
   roles:
   - install-k3s-chief
+  - get-k3s-config
   - prepare-storage
 
 - hosts: master
