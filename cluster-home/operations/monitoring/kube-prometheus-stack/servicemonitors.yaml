@@ -5,6 +5,8 @@ metadata:
   name: prometheus-service-monitors
   namespace: flux-system
 spec:
+  dependsOn:
+  - name: kube-prometheus-stack
   interval: 10m0s
   path: ./cluster-home/operations/monitoring/kube-prometheus-stack/servicemonitors
   prune: true
