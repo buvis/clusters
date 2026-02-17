@@ -76,7 +76,7 @@ cluster:
       type: kubernetes.io/tls
       data:
         ca.crt:  LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQVA2VFF6WnlsNTM5M0FyWkNrUVBLOUl3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlEybHNhWFZ0SUVOQk1CNFhEVEkyTURJeE5ERXlNVEF5TmxvWERUSTVNREl4TXpFeQpNVEF5Tmxvd0ZERVNNQkFHQTFVRUF4TUpRMmxzYVhWdElFTkJNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFxR1lwVFFoSnZMNk5TN1hBNFdmdFlRaGVqWFAvM2JMU2M0Qm14MzhRQXRaS2VoV2QKVk5XNTh0dzU4R3RVM1dQYUkxM01VZXR2NWhMa2ttbVovMkZ1OCtydGVTMTIvV1pZTk55WU42aEZHSGpWOFB5cwo4K3QrcnZSLzkzWS8rcUJqWGg0bEpVaHdzdFduNXNxaUpiRytVbzkxMWozUzZxU01oWXBTckpKdWxndk5USGtlCkxzS0xEV01COEZQMWdLTnN1cnB2K1VvQzZWTFluVFlxa0pMbHlEZjQzSTM3T3lzU1krdjRKLzduNmlGS1pTc0sKR2JOS2pCVll0ZDBGMkZwMXVUTEozQWpBSzBpc0VLb2kzelg1TGlJZ3hQSzJmQldDN25BVGZQMFpQNDZkMEtpagpFeTdwMEwvcURYWnR4KzViaVRPaGQyUDdwSHdFaFVWTHM2cURDd0lEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGSTd2cmtrcXNJWkI4K0tpZ09WLzdTOUlkNkZiTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQ1hVSCtCL3J1NEtBNVlnWVl4ZHM1dUlaek1qYjlUOFhpTlA1bFRtcXplSnI3S3hTZStwbTU5CjNTNnlsQTQvMVdVcGlrdFBUMUlOUHJ1WFZXVUJGL1NyRE4wWDIyT0psWlg2YjdVWUduaUVnZDJ6MDVLOStBTzUKYTZ0YSt3bnI0SHg0Z0dmWnhHcytjazhwMTBjeC9HeWpDY1c1THZWMDQvOWo4QVdFamNtcDBFV1oxRUszWnlSdAp3eGNsbHJVcC8ySHVxa1lSdS85Q0ljV3ZRVEV0RDIwN1lRN25QVjFzWnVCUVhtVnlzVEVPN2thbmRCYWlxdGVaClBaYURGckJzdnFHME5yblJJL3oyRUNJZnFxVUNrNUpBNDhlcEs4SGJzOWZ6TnU5bVNYSTVmcDh3UnVGR0xidFgKR0ZoZURHbEVUR0o2RUp4aHBVQS81dUpnZzJXZlE4YlUKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
-        tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURWekNDQWorZ0F3SUJBZ0lSQUk0WWsyWUNmTGZILzRvTXZCamtYU2t3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlEybHNhWFZ0SUVOQk1CNFhEVEkyTURJeE5ERTJOVEUxT1ZvWERUSTNNREl4TkRFMgpOVEUxT1Zvd0tqRW9NQ1lHQTFVRUF3d2ZLaTVrWldaaGRXeDBMbWgxWW1Kc1pTMW5jbkJqTG1OcGJHbDFiUzVwCmJ6Q0NBU0l3RFFZSktvWklodmNOQVFFQkJRQURnZ0VQQURDQ0FRb0NnZ0VCQU5Sc20xU0M4ODBIQ3V0Vy85M2oKL3o2ZjFpM0pKZU16OG5XK2dvREVaaXZEdk4xWi9UM1VveTAwY1dxdWpYTzN5SWtPY0U1bXBPTExCUU5YVnVFagpqclJ2N2lMTkI5Uk9kcHFyYi9tZlRkeEJ3TVJTQUVSdUxuZG1yUFpTOWVkT2lwajVWb1YzWEdZblkyZ3RLZ2VKClNJelBGckliZ0NMYnRFS1k2SUFkVmRXRVhFeEZTSnZrclhCS1phKzR4dW1IRU9DbEdWVGhpNjdpUEErQVkvT2YKUEZYMGpRV3RQcUF4bjAvcStUeng0eDJYL1RIcnFxTER0V1pGYmxIMUtKVzJkMXI2RkFsRk4wUDF4Rjk4b3lLeAo1TmlScmUzekd2bWs3UlJKYUVqRE9laXBLblhrSW1kWDUrb2NNZkIyLzYxSEErazJIL1o4Wk9sUkVLUEdORU1oCmxoY0NBd0VBQWFPQmpUQ0JpakFPQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUgKQXdFR0NDc0dBUVVGQndNQ01Bd0dBMVVkRXdFQi93UUNNQUF3SHdZRFZSMGpCQmd3Rm9BVWp1K3VTU3F3aGtIego0cUtBNVgvdEwwaDNvVnN3S2dZRFZSMFJCQ013SVlJZktpNWtaV1poZFd4MExtaDFZbUpzWlMxbmNuQmpMbU5wCmJHbDFiUzVwYnpBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQVoxWFR3QnBEY1dhcHRGdWFtSGtGYkphNDdIYVUKRHA2QkhDQ0ttWDNuQ090cWJZbGVZV3Jta1QwY29naDV1L3dPTnpPVFk1Mi9UTEdMYjFDendGUFUyUUVHNkJ5awpuZGlwb0s4dG9PeXlYRlpFdVZCUDJKL28rRTcyUEM1S2RYSzJFM2hLMlNtb0YvbzZReHU2WXp3MWYyeGxMa2RmCldmeE5FdjMwM1NLRkRUNTh4bWlrMnlsOEFZakJZcG43SWRldkhtUjRNN2ZuTEhXcjVsR1M2V3pkSWJYekdRT3IKMnBzMmxsNCtEK29PU21vekRrQ2I4eG42ckNYNXd4WmFjUEpLWFpreFZzbHg2MkUvUWFXTlBhYmpPTHFTWTNoVgpEUDA1aXg1dUkrWjc1MkNPWi9rQUl0YkVYZWFnWDgyeHFjSjB4aHdaYXRFSmE2N0J5K3FUQmhiTGtRPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+        tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURWekNDQWorZ0F3SUJBZ0lSQUlsZldSbXo0U1g0SzlEM3B0Z3VxTk13RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlEybHNhWFZ0SUVOQk1CNFhEVEkyTURJeE56SXpNekF6T1ZvWERUSTNNREl4TnpJegpNekF6T1Zvd0tqRW9NQ1lHQTFVRUF3d2ZLaTVrWldaaGRXeDBMbWgxWW1Kc1pTMW5jbkJqTG1OcGJHbDFiUzVwCmJ6Q0NBU0l3RFFZSktvWklodmNOQVFFQkJRQURnZ0VQQURDQ0FRb0NnZ0VCQUo3V0xEYTFXelFxQkhyVmhBZi8KOHpiaVB5NFJBSnl4VEpnMGRUL1dzN1RGdThsc2xjd3FaQ2doR1BmTm1XaEx5RHZSdms1a3FCdG5Bdi9URW9mSgpTZTQ2MXZzN1JGc0VXekszR1M0TU05QklwVVdVZ2xGMm9jUlNGTUw3RjdVRFArWVBTNjdzSmEzaWZvdm1zQlluCkt6cE1rdHdqdjFkSjRmRGdtR1B3dU9YbW5WeFpHL2VVclpUeWYvd2FNbVZuRWFySUFDQ254MFludGRSc1dWWkcKY1BYOG1ubVpmdjBINU50UDhqd0w2bFN5MFhVMFEvbzJMU0dJd3Z6SitDZ1pUalNCYnRleXlWVTEzZWF4T093MAo0VGxzVXFiQlc3TU5OZFlxcE92VUJOc21VNUIrNmh2UVpxVXdSN3AzNSs5VFN1WE5MTCtLb3Q2WGtES0ZEQjcxCmJMOENBd0VBQWFPQmpUQ0JpakFPQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUgKQXdFR0NDc0dBUVVGQndNQ01Bd0dBMVVkRXdFQi93UUNNQUF3SHdZRFZSMGpCQmd3Rm9BVWp1K3VTU3F3aGtIego0cUtBNVgvdEwwaDNvVnN3S2dZRFZSMFJCQ013SVlJZktpNWtaV1poZFd4MExtaDFZbUpzWlMxbmNuQmpMbU5wCmJHbDFiUzVwYnpBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQVJtZnAzL2FkMngwUDVCc0lMd1ZLSmlBOFpUNEoKV1Y5Nm0xQVBRdlc4cm9QejR1eWlVOWdlekVWUUxSYTZaeVVDN2ZTYk5jU3ZlQjNrSzlodGsyeDNzaEhBckMxYQo0ZzIrSkZXc3Nac0xRS0xlNXpIL0pSSWVHQ2tSTndPUkxPK0hlTGdWcU44Ym8zelpIckdGUkp1eDd2R0txZ1dxCm1PTzJIVFowdEZHUHM0WnBoQU8xNzlFVUlGZGFwamFGc3NNMWFac1ZGak1pZFhsQ0wyK0hSNzJGVkppZGU5UlAKTExBTzVjbSt2K3F6bklIWGYrQ0NiNURRbGNDRUc0L28yNzBOazJUaXVsODYwUVVhY1hXa2pYR0htclorOUJ5QQo2MFBjQlpOb3RsVU8ybGpMdGxQMjVyOG1MclZPSzNlWVN4VTVSV2VoeXF0Y3h1S1lhV2tpVmM5dld3PT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
         tls.key: REDACTED
       ---
       # Source: cilium/templates/cilium-configmap.yaml
@@ -1008,7 +1008,7 @@ cluster:
                 type: Unconfined
             containers:
             - name: cilium-agent
-              image: "quay.io/cilium/cilium:v1.19.0@sha256:be9f8571c2e114b3e12e41f785f2356ade703b2eac936aa878805565f0468c60"
+              image: "quay.io/cilium/cilium:v1.19.1@sha256:41f1f74a0000de8656f1de4088ea00c8f2d49d6edea579034c73c5fd5fe01792"
               imagePullPolicy: IfNotPresent
               command:
               - cilium-agent
@@ -1187,7 +1187,7 @@ cluster:
 
             initContainers:
             - name: config
-              image: "quay.io/cilium/cilium:v1.19.0@sha256:be9f8571c2e114b3e12e41f785f2356ade703b2eac936aa878805565f0468c60"
+              image: "quay.io/cilium/cilium:v1.19.1@sha256:41f1f74a0000de8656f1de4088ea00c8f2d49d6edea579034c73c5fd5fe01792"
               imagePullPolicy: IfNotPresent
               command:
               - cilium-dbg
@@ -1218,7 +1218,7 @@ cluster:
                   drop:
                     - ALL
             - name: apply-sysctl-overwrites
-              image: "quay.io/cilium/cilium:v1.19.0@sha256:be9f8571c2e114b3e12e41f785f2356ade703b2eac936aa878805565f0468c60"
+              image: "quay.io/cilium/cilium:v1.19.1@sha256:41f1f74a0000de8656f1de4088ea00c8f2d49d6edea579034c73c5fd5fe01792"
               imagePullPolicy: IfNotPresent
               env:
               - name: BIN_PATH
@@ -1256,7 +1256,7 @@ cluster:
             # from a privileged container because the mount propagation bidirectional
             # only works from privileged containers.
             - name: mount-bpf-fs
-              image: "quay.io/cilium/cilium:v1.19.0@sha256:be9f8571c2e114b3e12e41f785f2356ade703b2eac936aa878805565f0468c60"
+              image: "quay.io/cilium/cilium:v1.19.1@sha256:41f1f74a0000de8656f1de4088ea00c8f2d49d6edea579034c73c5fd5fe01792"
               imagePullPolicy: IfNotPresent
               args:
               - 'mount | grep "/sys/fs/bpf type bpf" || mount -t bpf bpf /sys/fs/bpf'
@@ -1272,7 +1272,7 @@ cluster:
                 mountPath: /sys/fs/bpf
                 mountPropagation: Bidirectional
             - name: clean-cilium-state
-              image: "quay.io/cilium/cilium:v1.19.0@sha256:be9f8571c2e114b3e12e41f785f2356ade703b2eac936aa878805565f0468c60"
+              image: "quay.io/cilium/cilium:v1.19.1@sha256:41f1f74a0000de8656f1de4088ea00c8f2d49d6edea579034c73c5fd5fe01792"
               imagePullPolicy: IfNotPresent
               command:
               - /init-container.sh
@@ -1322,7 +1322,7 @@ cluster:
                 mountPath: /var/run/cilium # wait-for-kube-proxy
             # Install the CNI binaries in an InitContainer so we don't have a writable host mount in the agent
             - name: install-cni-binaries
-              image: "quay.io/cilium/cilium:v1.19.0@sha256:be9f8571c2e114b3e12e41f785f2356ade703b2eac936aa878805565f0468c60"
+              image: "quay.io/cilium/cilium:v1.19.1@sha256:41f1f74a0000de8656f1de4088ea00c8f2d49d6edea579034c73c5fd5fe01792"
               imagePullPolicy: IfNotPresent
               command:
                 - "/install-plugin.sh"
@@ -1511,7 +1511,7 @@ cluster:
 
             containers:
             - name: cilium-envoy
-              image: "quay.io/cilium/cilium-envoy:v1.35.9-1768828720-c6e4827ebca9c47af2a3a6540c563c30947bae29@sha256:696582a3391ce05a62edb4140e6a99f774351f363f5b5d7f1581f3a244430249"
+              image: "quay.io/cilium/cilium-envoy:v1.35.9-1770979049-232ed4a26881e4ab4f766f251f258ed424fff663@sha256:8188114a2768b5f49d6ce58e168b20d765e0fbc64eee0d83241aa2b150ccd788"
               imagePullPolicy: IfNotPresent
               command:
               - /usr/bin/cilium-envoy-starter
@@ -1697,7 +1697,7 @@ cluster:
                 type: RuntimeDefault
             containers:
             - name: cilium-operator
-              image: "quay.io/cilium/operator-generic:v1.19.0@sha256:5b04006015e5800307dc6314676edc4c0bb7ac2fc7848be2b94b43bb030ab648"
+              image: "quay.io/cilium/operator-generic:v1.19.1@sha256:e7278d763e448bf6c184b0682cf98cdca078d58a27e1b2f3c906792670aa211a"
               imagePullPolicy: IfNotPresent
               command:
               - cilium-operator-generic
