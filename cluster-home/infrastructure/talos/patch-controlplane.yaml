@@ -51,33 +51,12 @@ cluster:
         name: "cilium-operator"
         namespace: kube-system
       ---
-      # Source: cilium/templates/cilium-ca-secret.yaml
+      # Source: cilium/templates/hubble/tls-cronjob/serviceaccount.yaml
       apiVersion: v1
-      kind: Secret
+      kind: ServiceAccount
       metadata:
-        name: cilium-ca
+        name: "hubble-generate-certs"
         namespace: kube-system
-        labels:
-          cilium.io/helm-template-non-idempotent: "true"
-      data:
-        ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQVA2VFF6WnlsNTM5M0FyWkNrUVBLOUl3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlEybHNhWFZ0SUVOQk1CNFhEVEkyTURJeE5ERXlNVEF5TmxvWERUSTVNREl4TXpFeQpNVEF5Tmxvd0ZERVNNQkFHQTFVRUF4TUpRMmxzYVhWdElFTkJNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFxR1lwVFFoSnZMNk5TN1hBNFdmdFlRaGVqWFAvM2JMU2M0Qm14MzhRQXRaS2VoV2QKVk5XNTh0dzU4R3RVM1dQYUkxM01VZXR2NWhMa2ttbVovMkZ1OCtydGVTMTIvV1pZTk55WU42aEZHSGpWOFB5cwo4K3QrcnZSLzkzWS8rcUJqWGg0bEpVaHdzdFduNXNxaUpiRytVbzkxMWozUzZxU01oWXBTckpKdWxndk5USGtlCkxzS0xEV01COEZQMWdLTnN1cnB2K1VvQzZWTFluVFlxa0pMbHlEZjQzSTM3T3lzU1krdjRKLzduNmlGS1pTc0sKR2JOS2pCVll0ZDBGMkZwMXVUTEozQWpBSzBpc0VLb2kzelg1TGlJZ3hQSzJmQldDN25BVGZQMFpQNDZkMEtpagpFeTdwMEwvcURYWnR4KzViaVRPaGQyUDdwSHdFaFVWTHM2cURDd0lEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGSTd2cmtrcXNJWkI4K0tpZ09WLzdTOUlkNkZiTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQ1hVSCtCL3J1NEtBNVlnWVl4ZHM1dUlaek1qYjlUOFhpTlA1bFRtcXplSnI3S3hTZStwbTU5CjNTNnlsQTQvMVdVcGlrdFBUMUlOUHJ1WFZXVUJGL1NyRE4wWDIyT0psWlg2YjdVWUduaUVnZDJ6MDVLOStBTzUKYTZ0YSt3bnI0SHg0Z0dmWnhHcytjazhwMTBjeC9HeWpDY1c1THZWMDQvOWo4QVdFamNtcDBFV1oxRUszWnlSdAp3eGNsbHJVcC8ySHVxa1lSdS85Q0ljV3ZRVEV0RDIwN1lRN25QVjFzWnVCUVhtVnlzVEVPN2thbmRCYWlxdGVaClBaYURGckJzdnFHME5yblJJL3oyRUNJZnFxVUNrNUpBNDhlcEs4SGJzOWZ6TnU5bVNYSTVmcDh3UnVGR0xidFgKR0ZoZURHbEVUR0o2RUp4aHBVQS81dUpnZzJXZlE4YlUKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
-        ca.key: REDACTED
-      ---
-      # Source: cilium/templates/hubble/tls-helm/server-secret.yaml
-      apiVersion: v1
-      kind: Secret
-      metadata:
-        name: hubble-server-certs
-        namespace: kube-system
-        labels:
-          cilium.io/helm-template-non-idempotent: "true"
-
-        annotations:
-      type: kubernetes.io/tls
-      data:
-        ca.crt:  LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQVA2VFF6WnlsNTM5M0FyWkNrUVBLOUl3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlEybHNhWFZ0SUVOQk1CNFhEVEkyTURJeE5ERXlNVEF5TmxvWERUSTVNREl4TXpFeQpNVEF5Tmxvd0ZERVNNQkFHQTFVRUF4TUpRMmxzYVhWdElFTkJNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFxR1lwVFFoSnZMNk5TN1hBNFdmdFlRaGVqWFAvM2JMU2M0Qm14MzhRQXRaS2VoV2QKVk5XNTh0dzU4R3RVM1dQYUkxM01VZXR2NWhMa2ttbVovMkZ1OCtydGVTMTIvV1pZTk55WU42aEZHSGpWOFB5cwo4K3QrcnZSLzkzWS8rcUJqWGg0bEpVaHdzdFduNXNxaUpiRytVbzkxMWozUzZxU01oWXBTckpKdWxndk5USGtlCkxzS0xEV01COEZQMWdLTnN1cnB2K1VvQzZWTFluVFlxa0pMbHlEZjQzSTM3T3lzU1krdjRKLzduNmlGS1pTc0sKR2JOS2pCVll0ZDBGMkZwMXVUTEozQWpBSzBpc0VLb2kzelg1TGlJZ3hQSzJmQldDN25BVGZQMFpQNDZkMEtpagpFeTdwMEwvcURYWnR4KzViaVRPaGQyUDdwSHdFaFVWTHM2cURDd0lEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGSTd2cmtrcXNJWkI4K0tpZ09WLzdTOUlkNkZiTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQ1hVSCtCL3J1NEtBNVlnWVl4ZHM1dUlaek1qYjlUOFhpTlA1bFRtcXplSnI3S3hTZStwbTU5CjNTNnlsQTQvMVdVcGlrdFBUMUlOUHJ1WFZXVUJGL1NyRE4wWDIyT0psWlg2YjdVWUduaUVnZDJ6MDVLOStBTzUKYTZ0YSt3bnI0SHg0Z0dmWnhHcytjazhwMTBjeC9HeWpDY1c1THZWMDQvOWo4QVdFamNtcDBFV1oxRUszWnlSdAp3eGNsbHJVcC8ySHVxa1lSdS85Q0ljV3ZRVEV0RDIwN1lRN25QVjFzWnVCUVhtVnlzVEVPN2thbmRCYWlxdGVaClBaYURGckJzdnFHME5yblJJL3oyRUNJZnFxVUNrNUpBNDhlcEs4SGJzOWZ6TnU5bVNYSTVmcDh3UnVGR0xidFgKR0ZoZURHbEVUR0o2RUp4aHBVQS81dUpnZzJXZlE4YlUKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
-        tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURWekNDQWorZ0F3SUJBZ0lSQUlsZldSbXo0U1g0SzlEM3B0Z3VxTk13RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlEybHNhWFZ0SUVOQk1CNFhEVEkyTURJeE56SXpNekF6T1ZvWERUSTNNREl4TnpJegpNekF6T1Zvd0tqRW9NQ1lHQTFVRUF3d2ZLaTVrWldaaGRXeDBMbWgxWW1Kc1pTMW5jbkJqTG1OcGJHbDFiUzVwCmJ6Q0NBU0l3RFFZSktvWklodmNOQVFFQkJRQURnZ0VQQURDQ0FRb0NnZ0VCQUo3V0xEYTFXelFxQkhyVmhBZi8KOHpiaVB5NFJBSnl4VEpnMGRUL1dzN1RGdThsc2xjd3FaQ2doR1BmTm1XaEx5RHZSdms1a3FCdG5Bdi9URW9mSgpTZTQ2MXZzN1JGc0VXekszR1M0TU05QklwVVdVZ2xGMm9jUlNGTUw3RjdVRFArWVBTNjdzSmEzaWZvdm1zQlluCkt6cE1rdHdqdjFkSjRmRGdtR1B3dU9YbW5WeFpHL2VVclpUeWYvd2FNbVZuRWFySUFDQ254MFludGRSc1dWWkcKY1BYOG1ubVpmdjBINU50UDhqd0w2bFN5MFhVMFEvbzJMU0dJd3Z6SitDZ1pUalNCYnRleXlWVTEzZWF4T093MAo0VGxzVXFiQlc3TU5OZFlxcE92VUJOc21VNUIrNmh2UVpxVXdSN3AzNSs5VFN1WE5MTCtLb3Q2WGtES0ZEQjcxCmJMOENBd0VBQWFPQmpUQ0JpakFPQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUgKQXdFR0NDc0dBUVVGQndNQ01Bd0dBMVVkRXdFQi93UUNNQUF3SHdZRFZSMGpCQmd3Rm9BVWp1K3VTU3F3aGtIego0cUtBNVgvdEwwaDNvVnN3S2dZRFZSMFJCQ013SVlJZktpNWtaV1poZFd4MExtaDFZbUpzWlMxbmNuQmpMbU5wCmJHbDFiUzVwYnpBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQVJtZnAzL2FkMngwUDVCc0lMd1ZLSmlBOFpUNEoKV1Y5Nm0xQVBRdlc4cm9QejR1eWlVOWdlekVWUUxSYTZaeVVDN2ZTYk5jU3ZlQjNrSzlodGsyeDNzaEhBckMxYQo0ZzIrSkZXc3Nac0xRS0xlNXpIL0pSSWVHQ2tSTndPUkxPK0hlTGdWcU44Ym8zelpIckdGUkp1eDd2R0txZ1dxCm1PTzJIVFowdEZHUHM0WnBoQU8xNzlFVUlGZGFwamFGc3NNMWFac1ZGak1pZFhsQ0wyK0hSNzJGVkppZGU5UlAKTExBTzVjbSt2K3F6bklIWGYrQ0NiNURRbGNDRUc0L28yNzBOazJUaXVsODYwUVVhY1hXa2pYR0htclorOUJ5QQo2MFBjQlpOb3RsVU8ybGpMdGxQMjVyOG1MclZPSzNlWVN4VTVSV2VoeXF0Y3h1S1lhV2tpVmM5dld3PT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
-        tls.key: REDACTED
       ---
       # Source: cilium/templates/cilium-configmap.yaml
       apiVersion: v1
@@ -843,6 +822,44 @@ cluster:
         - list
         - watch
       ---
+      # Source: cilium/templates/hubble/tls-cronjob/role.yaml
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: Role
+      metadata:
+        name: hubble-generate-certs
+        namespace: kube-system
+        labels:
+          app.kubernetes.io/part-of: cilium
+
+      rules:
+        - apiGroups:
+            - ""
+          resources:
+            - secrets
+          verbs:
+            - create
+        - apiGroups:
+            - ""
+          resources:
+            - secrets
+          resourceNames:
+            - hubble-server-certs
+            - hubble-relay-client-certs
+            - hubble-relay-server-certs
+            - hubble-metrics-server-certs
+            - hubble-ui-client-certs
+          verbs:
+            - update
+        - apiGroups:
+            - ""
+          resources:
+            - secrets
+          resourceNames:
+            - cilium-ca
+          verbs:
+            - get
+            - update
+      ---
       # Source: cilium/templates/cilium-agent/rolebinding.yaml
       apiVersion: rbac.authorization.k8s.io/v1
       kind: RoleBinding
@@ -926,6 +943,24 @@ cluster:
       subjects:
       - kind: ServiceAccount
         name: "cilium-operator"
+        namespace: kube-system
+      ---
+      # Source: cilium/templates/hubble/tls-cronjob/rolebinding.yaml
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: RoleBinding
+      metadata:
+        name: hubble-generate-certs
+        namespace: kube-system
+        labels:
+          app.kubernetes.io/part-of: cilium
+
+      roleRef:
+        apiGroup: rbac.authorization.k8s.io
+        kind: Role
+        name: hubble-generate-certs
+      subjects:
+      - kind: ServiceAccount
+        name: "hubble-generate-certs"
         namespace: kube-system
       ---
       # Source: cilium/templates/cilium-envoy/service.yaml
@@ -1796,3 +1831,129 @@ cluster:
             - name: cilium-config-path
               configMap:
                 name: cilium-config
+      ---
+      # Source: cilium/templates/hubble/tls-cronjob/job.yaml
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: hubble-generate-certs-417e9bb2bb
+        namespace: kube-system
+        labels:
+          k8s-app: hubble-generate-certs
+          app.kubernetes.io/name: hubble-generate-certs
+          app.kubernetes.io/part-of: cilium
+      spec:
+        template:
+          metadata:
+            labels:
+              k8s-app: hubble-generate-certs
+          spec:
+            securityContext:
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: certgen
+                image: "quay.io/cilium/certgen:v0.3.2@sha256:19921f48ee7e2295ea4dca955878a6cd8d70e6d4219d08f688e866ece9d95d4d"
+                imagePullPolicy: IfNotPresent
+                securityContext:
+                  capabilities:
+                    drop:
+                    - ALL
+                  allowPrivilegeEscalation: false
+                command:
+                  - "/usr/bin/cilium-certgen"
+                # Because this is executed as a job, we pass the values as command
+                # line args instead of via config map. This allows users to inspect
+                # the values used in past runs by inspecting the completed pod.
+                args:
+                  - "--ca-generate=true"
+                  - "--ca-reuse-secret"
+                  - "--ca-secret-namespace=kube-system"
+                  - "--ca-secret-name=cilium-ca"
+                  - "--ca-common-name=Cilium CA"
+                env:
+                  - name: CILIUM_CERTGEN_CONFIG
+                    value: |
+                      certs:
+                      - name: hubble-server-certs
+                        namespace: kube-system
+                        commonName: "*.default.hubble-grpc.cilium.io"
+                        hosts:
+                        - "*.default.hubble-grpc.cilium.io"
+                        usage:
+                        - signing
+                        - key encipherment
+                        - server auth
+                        - client auth
+                        validity: 8760h
+
+            hostNetwork: false
+            serviceAccountName: "hubble-generate-certs"
+            automountServiceAccountToken: true
+            restartPolicy: OnFailure
+      ---
+      # Source: cilium/templates/hubble/tls-cronjob/cronjob.yaml
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: hubble-generate-certs
+        namespace: kube-system
+        labels:
+          k8s-app: hubble-generate-certs
+          app.kubernetes.io/name: hubble-generate-certs
+          app.kubernetes.io/part-of: cilium
+      spec:
+        schedule: "0 0 1 */4 *"
+        successfulJobsHistoryLimit: 3
+        failedJobsHistoryLimit: 1
+        concurrencyPolicy: Forbid
+        jobTemplate:
+          spec:
+            template:
+              metadata:
+                labels:
+                  k8s-app: hubble-generate-certs
+              spec:
+                securityContext:
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: certgen
+                    image: "quay.io/cilium/certgen:v0.3.2@sha256:19921f48ee7e2295ea4dca955878a6cd8d70e6d4219d08f688e866ece9d95d4d"
+                    imagePullPolicy: IfNotPresent
+                    securityContext:
+                      capabilities:
+                        drop:
+                        - ALL
+                      allowPrivilegeEscalation: false
+                    command:
+                      - "/usr/bin/cilium-certgen"
+                    # Because this is executed as a job, we pass the values as command
+                    # line args instead of via config map. This allows users to inspect
+                    # the values used in past runs by inspecting the completed pod.
+                    args:
+                      - "--ca-generate=true"
+                      - "--ca-reuse-secret"
+                      - "--ca-secret-namespace=kube-system"
+                      - "--ca-secret-name=cilium-ca"
+                      - "--ca-common-name=Cilium CA"
+                    env:
+                      - name: CILIUM_CERTGEN_CONFIG
+                        value: |
+                          certs:
+                          - name: hubble-server-certs
+                            namespace: kube-system
+                            commonName: "*.default.hubble-grpc.cilium.io"
+                            hosts:
+                            - "*.default.hubble-grpc.cilium.io"
+                            usage:
+                            - signing
+                            - key encipherment
+                            - server auth
+                            - client auth
+                            validity: 8760h
+
+                hostNetwork: false
+                serviceAccountName: "hubble-generate-certs"
+                automountServiceAccountToken: true
+                restartPolicy: OnFailure
