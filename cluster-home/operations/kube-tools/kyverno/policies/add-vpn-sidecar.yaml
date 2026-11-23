@@ -25,7 +25,7 @@ spec:
               spec:
                 containers:
                   - name: gluetun
-                    image: ghcr.io/qdm12/gluetun@sha256:659a07992600128046b359406a2259700076a5ec226a289a1ddd626bb9471860
+                    image: ghcr.io/qdm12/gluetun@sha256:3c43ec327d7ab2b5f1dc798b92a7640de9a1e1b74a81c9a5143adb383c03d28b
                     env:
                       - name: DNS_ADDRESS
                         value: "${CLUSTER_DNS}"
