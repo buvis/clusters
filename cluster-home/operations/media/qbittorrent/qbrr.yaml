@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/buroa/qbrr
-              tag: 0.1.1@sha256:fe4a1d100ba896999253a5122d9c77cc4920779d618c23f765458cb6ec7383ca
+              tag: 0.1.6@sha256:50baeb6633f144b7220777c56a8d501ea708d43043e28eb416d93e4e96efe06b
             env:
               TZ: Europe/Berlin
               QBITTORRENT_HOST: http://qbittorrent.media:8080
