@@ -53,6 +53,18 @@ spec:
           annotations:
             kubernetes.io/ingress-bandwidth: 40M
             kubernetes.io/egress-bandwidth: 40M
+          # The snapshot job picks a node by app name+instance, which matches
+          # both tdarr pods. On the node pod's host it cannot attach the RWO
+          # config volume and hangs (47 days, 2026-10-12). Keep the server
+          # beside the node pod so either match is the right host.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: tdarr
+                      app.kubernetes.io/component: node
         containers:
           server:
             image:
