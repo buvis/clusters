@@ -12,6 +12,8 @@ metadata:
         - snapshot.home.arpa/enabled
         - app.kubernetes.io/name
         - app.kubernetes.io/instance
+      An optional label of "snapshot.home.arpa/component" names the pod component
+      that mounts the PVC, for apps that run more than one pod
       An optional label of "snapshot.home.arpa/ignoreAffinity" may be set on the PVC
       if the pod is guaranteed to not run during the time of this jobs execution
 spec:
@@ -130,5 +132,10 @@ spec:
                       podAffinity:
                         requiredDuringSchedulingIgnoredDuringExecution:
                           - topologyKey: kubernetes.io/hostname
+                            # snapshot.home.arpa/component adds a component match for
+                            # apps where only one of several pods mounts the claim
+                            # (tdarr). It lives here, not in the context above,
+                            # because Kyverno treats a generate rule's context as
+                            # immutable.
                             labelSelector:
-                              matchExpressions: "{{ nodeAffinity.ignored && [] || nodeAffinity.labels }}"
+                              matchExpressions: '{{ nodeAffinity.ignored && [] || (request.object.metadata.labels."snapshot.home.arpa/component" && [nodeAffinity.labels, [{key: ''app.kubernetes.io/component'', operator: ''In'', values: [request.object.metadata.labels."snapshot.home.arpa/component"]}]][] || nodeAffinity.labels) }}'
