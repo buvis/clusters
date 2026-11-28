@@ -5,6 +5,12 @@
       "matchDatasources": ["docker"],
       "matchPackagePatterns": ["kopia"],
       "allowedVersions": "<999"
+    },
+    {
+      "description": "Kyverno 1.20 (chart 3.10) stops executing kyverno.io ClusterPolicy and refuses to upgrade while any exist. Hold until the policies are migrated to policies.kyverno.io.",
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["kyverno"],
+      "allowedVersions": "<3.10.0"
     }
   ]
 }
