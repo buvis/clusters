@@ -26,6 +26,16 @@ spec:
                 containers:
                   - name: gluetun
                     image: ghcr.io/qdm12/gluetun@sha256:6d21823e204e99adbb0aa811105504514d16150cc5299f443f191c28792fcf4b
+                    # gluetun appends its firewall rules on every start and never
+                    # clears them. A liveness restart reuses the pod's network
+                    # namespace, so rules pile up (75k after 8k restarts,
+                    # 2026-11-28) until setup outlasts the probe and the sidecar
+                    # never comes back. Flush first; chain policies stay DROP,
+                    # so the kill switch holds while gluetun rebuilds the rules.
+                    command:
+                      - /bin/sh
+                      - -c
+                      - iptables -F; ip6tables -F; exec /gluetun-entrypoint
                     env:
                       - name: DNS_ADDRESS
                         value: "${CLUSTER_DNS}"
