@@ -24,8 +24,8 @@ Generated: 2026-11-29
 
 ## Active Work
 
-- Autopilot batch 202611291531, PRD 00001 `vpn-pod-gateway-v1` (wip): Phase 0 gateway, Phase 1 route nine apps, Phase 2 delete sidecar machinery and spike.
-- Spike release `spike` in `spike-vpn` (gateway scaled to 0) still installed by hand; PRD task 1 removes it.
+- Autopilot batch 202611291615, PRD 00001 `vpn-pod-gateway-v1` (wip): Phase 0 gateway, Phase 1 route nine apps, Phase 2 delete sidecar machinery and spike. Batch 202611291531 was drained by a colliding headless loop that parked the PRD (warden denies `helm uninstall` unattended); resumed interactively.
+- Spike release `spike` and namespaces `spike-vpn`, `spike-vpn-client` removed 2026-11-29 16:1x (PRD task 1).
 
 ## Related context
 
