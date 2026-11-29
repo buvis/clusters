@@ -50,7 +50,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/prowlarr
-              tag: 2.7.0.5723@sha256:fcf7498692f97698ea8b8f7078a0f81120a16e7354e4c232b5e3810e3e783dff
+              tag: 3.1.0.5799@sha256:15b68a6e69f893a3ede6fed405594d3f5d9e9d13648246a0fefbafe4fd7f595b
             env:
               PROWLARR__INSTANCE_NAME: Prowlarr
               PROWLARR__PORT: &port 9696
@@ -62,16 +62,11 @@ spec:
                 memory: 273M
               limits:
                 memory: 1841M
-          flaresolverr:
+          # Byparr: FlareSolverr-compatible API on :8191; FlareSolverr 3.5.2 timed out on Cloudflare
+          byparr:
             image:
-              repository: ghcr.io/flaresolverr/flaresolverr
-              tag: v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
-            env:
-              PUID: 1001
-              PGID: 1001
-            securityContext:
-              runAsUser: 0
-              runAsGroup: 0
+              repository: ghcr.io/thephaseless/byparr
+              tag: 3.1.1@sha256:c66fa161187b8fa527bfad7eefa2647ea1c553f77df68cbffd6fe83366d1787b
             resources:
               requests:
                 cpu: 15m
@@ -82,6 +77,14 @@ spec:
       config:
         enabled: true
         existingClaim: prowlarr-config
+      byparr-tmp:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 512Mi
+        advancedMounts:
+          prowlarr:
+            byparr:
+              - path: /tmp
     hostname: prowlarr
     service:
       app:
