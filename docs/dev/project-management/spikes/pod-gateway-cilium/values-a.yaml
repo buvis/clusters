@@ -1,0 +1,26 @@
+# Stage A: gateway without VPN
+DNS: 172.16.1.1
+routed_namespaces:
+  - spike-vpn-client
+networkpolicies:
+  main:
+    enabled: false
+# `media` still carries the old `routed-gateway=true` label, so the chart's
+# default selector would mutate live media pods. Use a spike-only label and
+# opt pods in one by one.
+webhook:
+  namespaceSelector:
+    label: spike-routed-gateway
+  gatewayDefault: false
+settings:
+  NOT_ROUTED_TO_GATEWAY_CIDRS: "172.22.0.0/16 172.24.0.0/16 10.11.0.0/16 10.7.0.0/24"
+  VPN_LOCAL_CIDRS: "172.22.0.0/16 172.24.0.0/16 10.11.0.0/16 10.7.0.0/24"
+  VPN_BLOCK_OTHER_TRAFFIC: false
+  # dnsmasq DNSSEC validation fails against cluster DNS (CoreDNS -> Blocky
+  # returns no root DNSKEY): every outside name is SERVFAIL.
+  GATEWAY_ENABLE_DNSSEC: false
+  VXLAN_ID: 43
+  # Default 0 = kernel default 8472 = Cilium's tunnel port; Cilium drops it
+  # from pods ("Encapsulation traffic is prohibited", bpf_lxc.c).
+  VXLAN_PORT: 4789
+  VXLAN_IP_NETWORK: "172.16.1"
