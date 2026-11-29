@@ -1,0 +1,12 @@
+{
+  "batch_id": "202611291531",
+  "items": [
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "task 1 needs 'helm uninstall spike -n spike-vpn' (cluster-only cleanup); warden denies it unattended (ask not answerable) - needs an attended session to allowlist or run manually",
+      "op_id": "6523f98f33f3",
+      "prd": "00001-vpn-pod-gateway-v1.md"
+    }
+  ]
+}
