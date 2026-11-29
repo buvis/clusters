@@ -1,0 +1,37 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "id": "202611291531",
+    "mode": "autopilot",
+    "completed_prds": [],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.4.1",
+      "warden@buvis-plugins": "0.14.1"
+    },
+    "catchup_completed_at": "2026-11-29T14:32:54Z",
+    "catchup_head_sha": "c4a11c02ddbd5acb285beb5343ea82fb421deb97",
+    "parks_consecutive": 0
+  },
+  "prd": "00001-vpn-pod-gateway-v1.md",
+  "catchup_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "uncardable",
+  "lane_effective": "full",
+  "catchup_probe": {
+    "batch_id": "202611291531",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-11-29T14:32:05Z"
+  },
+  "tasks_total": 0,
+  "phases_completed": [],
+  "cycle": 1,
+  "tasks_completed": 0,
+  "replan_count": 0
+}
