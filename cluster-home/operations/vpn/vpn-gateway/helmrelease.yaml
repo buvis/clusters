@@ -1,0 +1,88 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vpn-gateway
+  namespace: vpn
+spec:
+  dependsOn:
+    - name: cert-manager
+      namespace: kube-tools
+  interval: 5m
+  install:
+    timeout: 15m
+    remediation:
+      retries: 5
+  upgrade:
+    timeout: 15m
+    remediation:
+      retries: 5
+      remediateLastFailure: true
+    cleanupOnFail: true
+  chart:
+    spec:
+      # renovate: registryUrl=https://angelnu.github.io/helm-charts
+      chart: pod-gateway
+      version: 7.1.1
+      sourceRef:
+        kind: HelmRepository
+        name: angelnu
+        namespace: flux-system
+      interval: 5m
+  values:
+    DNS: 172.16.1.1
+    routed_namespaces:
+      - media
+    # The chart default uses ipBlock, which does not select pods on Cilium.
+    # The gateway kill switch (VPN_BLOCK_OTHER_TRAFFIC) covers it.
+    networkpolicies:
+      main:
+        enabled: false
+    webhook:
+      gatewayDefault: false
+    settings:
+      NOT_ROUTED_TO_GATEWAY_CIDRS: "${NETWORK_CIDR_K8S_CLUSTER} ${NETWORK_CIDR_K8S_SERVICE} ${NETWORK_CIDR_K8S_SERVICE_EXTERNAL} ${NETWORK_CIDR_HOST}"
+      VPN_LOCAL_CIDRS: "${NETWORK_CIDR_K8S_CLUSTER} ${NETWORK_CIDR_K8S_SERVICE} ${NETWORK_CIDR_K8S_SERVICE_EXTERNAL} ${NETWORK_CIDR_HOST}"
+      VPN_INTERFACE: tun0
+      VPN_BLOCK_OTHER_TRAFFIC: true
+      VPN_TRAFFIC_PORT: 1194
+      # dnsmasq DNSSEC validation fails against cluster DNS (no root DNSKEY).
+      GATEWAY_ENABLE_DNSSEC: false
+      VXLAN_ID: 43
+      # Default 8472 is Cilium's tunnel port; Cilium drops it from pods.
+      VXLAN_PORT: 4789
+      VXLAN_IP_NETWORK: "172.16.1"
+    controllers:
+      main:
+        containers:
+          gluetun:
+            enabled: true
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: latest@sha256:6d21823e204e99adbb0aa811105504514d16150cc5299f443f191c28792fcf4b
+            env:
+              VPN_TYPE: openvpn
+              VPN_INTERFACE: tun0
+              VPN_SERVICE_PROVIDER: ${SECRET_VPN_GATEWAY_PROVIDER}
+              OPENVPN_USER: ${SECRET_VPN_GATEWAY_USER}
+              OPENVPN_PASSWORD: ${SECRET_VPN_GATEWAY_PASSWORD}
+              # pod-gateway owns the firewall. FIREWALL, DOT and
+              # DNS_KEEP_NAMESERVER are obsolete.
+              FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT: "off"
+              TZ: ${TIMEZONE}
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /gluetun-entrypoint
+                      - healthcheck
+                  initialDelaySeconds: 120
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 4
+            resources:
+              limits:
+                cpu: "1"
