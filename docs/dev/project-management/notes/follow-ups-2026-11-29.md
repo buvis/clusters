@@ -1,0 +1,39 @@
+# Follow-ups after the radarr 503 (2026-11-29)
+
+Tick an item when it is done. Order is by risk, highest first.
+
+## Rule until item 1 is done
+
+Do not restart the VPN apps together. If all sidecars show `AUTH_FAILED`:
+scale the nine to zero, wait 15 minutes, start one at a time.
+
+## Plan
+
+- [ ] 1. **One VPN connection.** Spike pod-gateway in a test namespace. If it
+      fails, plan the Cilium egress gateway instead. Interim option: keep the
+      sidecar only on qbittorrent and prowlarr.
+      See `vpn-gateway-vs-sidecars.md`.
+- [ ] 2. **Rotate secrets** shown in the agent session: VPN-A service
+      credentials, radarr API key, Kopia password (Kopia needs a repository
+      password change, not only a new value).
+- [ ] 3. **Fix the `charts.buvis.net` certificate** in the GitHub Pages
+      settings. Zettelkasten, mopidy and snapserver cannot reconcile until
+      then.
+- [ ] 4. **Migrate Kyverno policies to CEL**, then remove the 3.9.2 pin and
+      the Renovate hold. Spike first. See `kyverno-cel-migration.md`.
+      Smaller if item 1 removes the sidecar policy.
+- [ ] 5. **Grow the worker disks** (22.8 GiB now). A large batch of updates
+      evicts pods.
+- [ ] 6. **Let Renovate see longhorn and minio charts**: move the
+      `# renovate:` comment above `chart:`. Decide first whether a Longhorn
+      minor upgrade may automerge.
+- [ ] 7. **Replace qbrr** (unmaintained, author points to `qui`), or rename
+      `qbrr.yaml` so Renovate sees it.
+- [ ] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
+      `koolna/test-private`; commit `docs/` (it is untracked); check why
+      pushes to `master` bypass the `lint` check.
+
+## Checks nobody ran yet
+
+- Log in to one app through authentik.
+- Open each database after the cnpg chart jump (authentik, windmill, linkace).
