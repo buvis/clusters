@@ -43,9 +43,10 @@ spec:
     settings:
       NOT_ROUTED_TO_GATEWAY_CIDRS: "${NETWORK_CIDR_K8S_CLUSTER} ${NETWORK_CIDR_K8S_SERVICE} ${NETWORK_CIDR_K8S_SERVICE_EXTERNAL} ${NETWORK_CIDR_HOST}"
       VPN_LOCAL_CIDRS: "${NETWORK_CIDR_K8S_CLUSTER} ${NETWORK_CIDR_K8S_SERVICE} ${NETWORK_CIDR_K8S_SERVICE_EXTERNAL} ${NETWORK_CIDR_HOST}"
-      VPN_INTERFACE: tun0
+      VPN_INTERFACE: wg0
       VPN_BLOCK_OTHER_TRAFFIC: true
-      VPN_TRAFFIC_PORT: 1194
+      # WireGuard server port.
+      VPN_TRAFFIC_PORT: 51820
       # dnsmasq DNSSEC validation fails against cluster DNS (no root DNSKEY).
       GATEWAY_ENABLE_DNSSEC: false
       VXLAN_ID: 43
@@ -61,11 +62,11 @@ spec:
               repository: ghcr.io/qdm12/gluetun
               tag: latest@sha256:e524bca063181a11a56302669cb82b3e62217e379deeb5f52933ae2a8f80bf5b
             env:
-              VPN_TYPE: openvpn
-              VPN_INTERFACE: tun0
+              # WireGuard authenticates by key: no login for VPN-A to throttle.
+              VPN_TYPE: wireguard
+              VPN_INTERFACE: wg0
               VPN_SERVICE_PROVIDER: ${SECRET_VPN_GATEWAY_PROVIDER}
-              OPENVPN_USER: ${SECRET_VPN_GATEWAY_USER}
-              OPENVPN_PASSWORD: ${SECRET_VPN_GATEWAY_PASSWORD}
+              WIREGUARD_PRIVATE_KEY: ${SECRET_VPN_GATEWAY_KEY}
               # pod-gateway owns the firewall. FIREWALL, DOT and
               # DNS_KEEP_NAMESERVER are obsolete.
               FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT: "off"
