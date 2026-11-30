@@ -10,15 +10,15 @@ Source: `docs/dev/project-management/spikes/pod-gateway-cilium/SPEC.md` (graduat
 ## Overview
 
 ### Problem Statement
-Nine media apps each run a gluetun sidecar, so the cluster holds nine VPN-A sessions. On 2026-11-29 failed logins from the nine sidecars made VPN-A throttle the account; the whole media stack lost egress for 10 hours. One tunnel removes that failure.
+Nine media apps each run a gluetun sidecar, so the cluster holds nine VPN-A sessions. On 2026-11-29 failed logins from the nine sidecars made VPN-A throttle the account; the whole media stack lost egress for 10 hours. One tunnel removes that failure. qbittorrent is the exception (decided 2026-11-30): it needs an inbound BitTorrent port, VPN-A forwards none, so qbittorrent gets its own gluetun container on VPN-B with port forwarding, declared in its own HelmRelease.
 
 ### Target Users
 The cluster operator. The media apps (bazarr, lidarr, prowlarr, qbittorrent, radarr, radarr-cz, sabnzbd, sonarr, sonarr-cz) must keep VPN egress and fail closed.
 
 ### Success Metrics
-- One VPN-A session: `kubectl get pods -A -o jsonpath='{..containers[*].name}'` names exactly one `gluetun` container.
-- Each of the nine apps reports the gateway's public IP, and that IP differs from the IP of a pod that is not routed.
-- No `gluetun` container in namespace `media`.
+- One VPN-A session: `kubectl get pods -A -o jsonpath='{..containers[*].name}'` names exactly two `gluetun` containers, the gateway's and qbittorrent's.
+- Each of the eight routed apps reports the gateway's public IP, and that IP differs from the IP of a pod that is not routed.
+- The only `gluetun` container in namespace `media` is the one in the qbittorrent pod, and qBittorrent listens on the port that VPN-B forwards.
 
 Every `kubectl` and `flux` command in this PRD takes `--kubeconfig cluster-home/infrastructure/.kube/kubeconfig`. Flux applies `master`: each task ends with commit, push, `flux reconcile kustomization flux-system --with-source`, then its acceptance check.
 
@@ -45,13 +45,19 @@ One pod that owns the tunnel and routes client pods through it.
 - **Behavior**: the probe of the sidecar policy, unchanged: exec `/gluetun-entrypoint healthcheck`, `initialDelaySeconds: 120`, `periodSeconds: 30`, `timeoutSeconds: 10`, `failureThreshold: 4`. Set through the bjw-s common keys `probes.liveness.enabled: true`, `custom: true`, `spec: {...}` (guess: key names; the acceptance check reads the rendered Deployment). `resources.limits.cpu: "1"`; the `gluetun` exception in `remove-cpu-limits` keeps it.
 
 ### Capability: App routing
-Move the nine apps from the sidecar to the gateway, one commit per batch, each reversible by `git revert`.
+Move eight apps from the sidecar to the gateway, and give qbittorrent its own port-forwarding tunnel, one commit per batch, each reversible by `git revert`.
 
 #### Feature: Route an app
 - **Description**: an app pod gets its default route through the gateway instead of a sidecar.
 - **Inputs**: the app's `helmrelease.yaml`.
 - **Outputs**: pod with `gateway-init` and `gateway-sidecar` containers and no `gluetun` container.
 - **Behavior**: under `values.defaultPodOptions`, replace the two lines `annotations:` / `vpn/gluetun-inject: "true"` with `labels:` / `setGateway: "true"`. Nothing else changes. The injected containers run as root with `NET_ADMIN` (observed), so the pod-level `runAsUser: 568` stays.
+
+#### Feature: qbittorrent port-forwarding tunnel
+- **Description**: qbittorrent keeps a gluetun container in its own pod, on VPN-B WireGuard with port forwarding, and qBittorrent listens on the forwarded port.
+- **Inputs**: `SECRET_QB_VPN_KEY` (VPN-B WireGuard private key, from a config generated with "port forwarding" on; the user adds it to `cluster-secrets.yaml` and reconciles twice before this task, because Flux substitutes before it applies the secret), `SECRET_QB_USERNAME`, `SECRET_QB_PASSWORD`, `CLUSTER_DNS`, `TIMEZONE`, the four `NETWORK_CIDR_*` values.
+- **Outputs**: container `gluetun` under `values.controllers.qbittorrent.containers` in `cluster-home/operations/media/qbittorrent/helmrelease.yaml`; the `vpn/gluetun-inject` annotation removed from the same file, so Kyverno injects nothing.
+- **Behavior**: start from the container in `add-vpn-sidecar.yaml` (same image digest, the `iptables -F; ip6tables -F; exec /gluetun-entrypoint` command, `DNS_ADDRESS`, `FIREWALL_INPUT_PORTS: "8080"`, `FIREWALL_OUTBOUND_SUBNETS`, `TZ`, the liveness probe, `limits.cpu: 300m`), with these changes: `VPN_SERVICE_PROVIDER: ${SECRET_QB_VPN_PROVIDER}`, `VPN_TYPE: wireguard`, `WIREGUARD_PRIVATE_KEY: ${SECRET_QB_VPN_KEY}`, `SERVER_COUNTRIES: ${SECRET_VPN_COUNTRIES}`, `VPN_PORT_FORWARDING: "on"`, `PORT_FORWARD_ONLY: "on"`, and `VPN_PORT_FORWARDING_UP_COMMAND` that sets qBittorrent's `listen_port` to `{{PORTS}}` and `current_network_interface` to `wg0` through `http://127.0.0.1:8080/api/v2/app/setPreferences`, retrying until qBittorrent answers (it may start after gluetun). No OpenVPN env, no `VPN_PORT_FORWARDING_LISTENING_PORT`, no `/dev/net` hostPath, not privileged: `securityContext` `runAsUser: 0` with capability `NET_ADMIN` (WireGuard runs in the kernel; the gateway proves `NET_ADMIN` is enough). Shell `$` in the command must be written `$$` (Flux substitution). Premise: qBittorrent accepts the API call from `127.0.0.1` without login (`WebUI\LocalHostAuth=false`); if not, log in with `SECRET_QB_USERNAME`/`SECRET_QB_PASSWORD` in the up command instead.
 
 ### Capability: Sidecar retirement
 Remove what only the sidecars needed.
@@ -74,7 +80,7 @@ cluster-home/operations/
 ├── media/bazarr/helmrelease.yaml                         # Maps to: Route an app
 ├── media/lidarr/helmrelease.yaml
 ├── media/prowlarr/helmrelease.yaml
-├── media/qbittorrent/helmrelease.yaml
+├── media/qbittorrent/helmrelease.yaml                     # Maps to: qbittorrent port-forwarding tunnel
 ├── media/radarr/helmrelease.yaml
 ├── media/radarr-cz/helmrelease.yaml
 ├── media/sabnzbd/helmrelease.yaml
@@ -134,16 +140,17 @@ No dependencies - built first.
 **Stop rule**: if the gluetun log shows `AUTH_FAILED`, scale the gateway Deployment to 0 at once and report. Do not retry; retries feed the VPN-A throttle.
 
 ### Phase 1: Core
-**Goal**: all nine apps leave through the gateway.
+**Goal**: eight apps leave through the gateway; qbittorrent leaves through its own VPN-B tunnel with a forwarded port.
 
 **Tasks**:
 - [ ] Route `radarr-cz` (canary) (depends on: Phase 0) - Acceptance: the app check below passes for `radarr-cz`.
 - [ ] Route `bazarr`, `lidarr`, `radarr`, `sabnzbd`, `sonarr`, `sonarr-cz` in one commit (depends on: canary) - Acceptance: the app check passes for each.
-- [ ] Route `prowlarr` and `qbittorrent` in one commit (depends on: previous task) - Acceptance: the app check passes for each.
+- [ ] Route `prowlarr` (depends on: previous task) - Acceptance: the app check passes for `prowlarr`.
+- [ ] Give `qbittorrent` its own VPN-B gluetun container per "qbittorrent port-forwarding tunnel" (depends on: previous task; precondition: `SECRET_QB_VPN_KEY` is in `cluster-secret-vars`) - Acceptance: `kubectl rollout status -n media deploy/qbittorrent` succeeds; the pod has exactly one `gluetun` container and no `gateway-sidecar`; the gluetun log contains `port forwarded is`; `wget -qO- http://ifconfig.me` from the `gluetun` container differs from the gateway's IP and from the netshoot pod's IP; qBittorrent's `/api/v2/app/preferences` reports `listen_port` equal to the forwarded port.
 
 **App check** (per app `X`): `kubectl rollout status -n media` of `X` succeeds; the pod has no `gluetun` container and has `gateway-sidecar`; `kubectl exec -n media <pod> -c gateway-sidecar -- wget -qO- http://ifconfig.me` equals the same command run in the gateway's `main` container, and differs from it run in a throwaway `ghcr.io/nicolaka/netshoot:v0.14` pod in namespace `default`; `kubectl exec -n media <pod> -c gateway-sidecar -- wget -qO- http://sonarr.media.svc.cluster.local:8989/ping` succeeds.
 
-**Exit Criteria**: `rg -c "vpn/gluetun-inject" cluster-home/operations/media` finds nothing; `rg -l 'setGateway: "true"' cluster-home/operations/media` lists nine files.
+**Exit Criteria**: `rg -c "vpn/gluetun-inject" cluster-home/operations/media` finds nothing; `rg -l 'setGateway: "true"' cluster-home/operations/media` lists eight files (not qbittorrent).
 
 **Rollback**: if an app check fails, `git revert` that commit, push, reconcile, and report. The sidecar policy still exists in this phase, so the revert restores the sidecar.
 
@@ -151,7 +158,7 @@ No dependencies - built first.
 **Goal**: no sidecar machinery left.
 
 **Tasks**:
-- [ ] Delete `add-vpn-sidecar.yaml` and `gluetun-watchdog/cronjob.yaml`; in `remove-cpu-limits.yaml` change the comment at the `gluetun` exception to name the `vpn` gateway instead of `add-vpn-sidecar`. Premise: Phase 1 exit criteria hold and `kubectl get pods -n media -o jsonpath='{..containers[*].name}'` has no `gluetun`; skip and report if not (depends on: Phase 1) - Acceptance: `kubectl get clusterpolicy add-vpn-sidecar` and `kubectl get cronjob -n media gluetun-watchdog` return NotFound.
+- [ ] Delete `add-vpn-sidecar.yaml` and `gluetun-watchdog/cronjob.yaml`; in `remove-cpu-limits.yaml` change the comment at the `gluetun` exception to name the `vpn` gateway and the qbittorrent HelmRelease instead of `add-vpn-sidecar`. Premise: Phase 1 exit criteria hold and the only `gluetun` container in `media` is the qbittorrent pod's own one (from its HelmRelease, not injected); skip and report if not (depends on: Phase 1) - Acceptance: `kubectl get clusterpolicy add-vpn-sidecar` and `kubectl get cronjob -n media gluetun-watchdog` return NotFound.
 - [ ] Delete `docs/dev/project-management/spikes/pod-gateway-cilium/` and tick item 1 in `follow-ups-2026-11-29.md` (depends on: previous task) - Acceptance: the directory is absent; item 1 reads `- [x]`.
 
 **Exit Criteria**: the three Success Metrics hold; `flux get kustomizations` and `flux get helmreleases -n media` show every row Ready.
@@ -171,4 +178,5 @@ No dependencies - built first.
 - **DNS does not use the VPN**: the gateway forwards to cluster DNS, as the sidecars do today (`DNS_ADDRESS`). No change in exposure.
 - **CPU limit of 1 core is a guess**: raise it if qbittorrent throughput through the gateway is throttled.
 - **`latest@sha256` gluetun pin**: same as the sidecar today; Renovate behaviour for it is unchanged.
-- **No inbound BitTorrent port (open, raised 2026-11-30)**: VPN-A offers no port forwarding, so the sidecar's `VPN_PORT_FORWARDING_LISTENING_PORT` never worked and qbittorrent has had no inbound port through the VPN. This PRD keeps that state. A real inbound port needs a provider that forwards ports (VPN-C static port with pod-gateway `publicPorts`, or VPN-B dynamic port forwarding). The provider choice is the user's; it becomes a follow-up PRD.
+- **Inbound BitTorrent port**: VPN-A offers no port forwarding, so the sidecar's `VPN_PORT_FORWARDING_LISTENING_PORT` never worked. Decided 2026-11-30 (user, option 3 of 3: VPN-C gateway, VPN-B gateway, separate qbittorrent tunnel): qbittorrent uses the user's VPN-B subscription in its own gluetun container. The forwarded port changes when gluetun reconnects; the up command re-applies it each time.
+- **qBittorrent before its tunnel**: gluetun is a normal container, so qBittorrent may start first. gluetun's firewall (policy DROP) blocks egress until the tunnel is up, as with the sidecar today.
