@@ -171,3 +171,4 @@ No dependencies - built first.
 - **DNS does not use the VPN**: the gateway forwards to cluster DNS, as the sidecars do today (`DNS_ADDRESS`). No change in exposure.
 - **CPU limit of 1 core is a guess**: raise it if qbittorrent throughput through the gateway is throttled.
 - **`latest@sha256` gluetun pin**: same as the sidecar today; Renovate behaviour for it is unchanged.
+- **No inbound BitTorrent port (open, raised 2026-11-30)**: NordVPN offers no port forwarding, so the sidecar's `VPN_PORT_FORWARDING_LISTENING_PORT` never worked and qbittorrent has had no inbound port through the VPN. This PRD keeps that state. A real inbound port needs a provider that forwards ports (AirVPN static port with pod-gateway `publicPorts`, or ProtonVPN dynamic NAT-PMP). The provider choice is the user's; it becomes a follow-up PRD.
