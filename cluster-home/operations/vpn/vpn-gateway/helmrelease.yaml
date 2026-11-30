@@ -69,6 +69,9 @@ spec:
               VPN_INTERFACE: wg0
               VPN_SERVICE_PROVIDER: ${SECRET_VPN_GATEWAY_PROVIDER}
               WIREGUARD_PRIVATE_KEY: ${SECRET_VPN_GATEWAY_KEY}
+              SERVER_COUNTRIES: Germany
+              # pod-gateway's dnsmasq owns port 53 and serves the clients.
+              DNS_SERVER: "off"
               # pod-gateway owns the firewall. FIREWALL, DOT and
               # DNS_KEEP_NAMESERVER are obsolete.
               FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT: "off"
