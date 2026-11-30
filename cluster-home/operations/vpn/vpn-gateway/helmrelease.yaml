@@ -74,6 +74,7 @@ spec:
               DNS_SERVER: "off"
               # Required by gluetun when DNS_SERVER is off.
               DNS_UPSTREAM_RESOLVER_TYPE: plain
+              DNS_UPSTREAM_PLAIN_ADDRESSES: ${CLUSTER_DNS}:53
               # pod-gateway owns the firewall. FIREWALL, DOT and
               # DNS_KEEP_NAMESERVER are obsolete.
               FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT: "off"
