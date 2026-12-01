@@ -34,7 +34,9 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       pushes to `master` bypass the `lint` check.
 - [ ] 9. **Investigate the Flux Git source hang.** On 2026-12-01 it stayed
       reconciling for over seven minutes despite a 60-second timeout.
-      Restarting `source-controller` restored it; the cause remains unknown.
+      Restarting `source-controller` restored it briefly, then it hung again.
+      SSH handshakes to `github.com:22` failed from workers 04 and 05;
+      `ssh.github.com:443` worked. The cause remains unknown.
 
 ## Checks nobody ran yet
 
