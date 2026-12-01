@@ -21,6 +21,7 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
+    force: true
     preserveValues: false
     remediation:
       retries: 5

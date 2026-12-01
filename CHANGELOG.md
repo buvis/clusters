@@ -8,4 +8,4 @@
 
 ### Fixed
 
-- **media**: clear Sabnzbd's stale sidecar annotation during gateway migration
+- **media**: replace Sabnzbd resources to clear the stale sidecar annotation
