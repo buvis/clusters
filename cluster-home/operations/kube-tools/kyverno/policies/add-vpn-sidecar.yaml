@@ -25,7 +25,7 @@ spec:
               spec:
                 containers:
                   - name: gluetun
-                    image: ghcr.io/qdm12/gluetun@sha256:e524bca063181a11a56302669cb82b3e62217e379deeb5f52933ae2a8f80bf5b
+                    image: ghcr.io/qdm12/gluetun@sha256:588669f087afa1c57199bd82dcb9160a141cf1285a3eb8a0baa0d513feca98fa
                     # gluetun appends its firewall rules on every start and never
                     # clears them. A liveness restart reuses the pod's network
                     # namespace, so rules pile up (75k after 8k restarts,
