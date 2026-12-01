@@ -22,8 +22,8 @@ spec:
       mutate:
         foreach:
           - list: "request.object.spec.containers"
-            # gluetun (added by add-vpn-sidecar) carries a deliberate CPU limit
-            # to contain a stuck VPN sidecar; don't strip it back off.
+            # gluetun in the vpn gateway and qbittorrent HelmRelease carries a
+            # deliberate CPU limit to contain a stuck VPN client.
             preconditions:
               all:
                 - key: "{{ element.name }}"
