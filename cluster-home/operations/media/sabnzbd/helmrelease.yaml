@@ -37,8 +37,8 @@ spec:
       interval: 5m
   values:
     defaultPodOptions:
-      labels:
-        setGateway: "true"
+      annotations:
+        vpn/gluetun-inject: "true"
       nodeSelector:
         node-role.kubernetes.io/worker: "true"
       affinity:
