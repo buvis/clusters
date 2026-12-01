@@ -12,9 +12,10 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [x] 1. **One NordVPN connection.** Eight media apps use pod-gateway.
       qBittorrent uses a separate ProtonVPN tunnel for port forwarding.
       See `vpn-gateway-vs-sidecars.md`.
-- [ ] 2. **Rotate secrets** shown in the agent session: NordVPN service
-      credentials, radarr API key, Kopia password (Kopia needs a repository
-      password change, not only a new value).
+- [ ] 2. **Rotate exposed secrets.** Verify rotation of the NordVPN gateway
+      WireGuard key and rotate the NordVPN service credentials, radarr API key
+      and Kopia password shown in an agent session. Kopia needs a repository
+      password change, not only a new value.
 - [ ] 3. **Fix the `charts.buvis.net` certificate** in the GitHub Pages
       settings. Zettelkasten, mopidy and snapserver cannot reconcile until
       then.
