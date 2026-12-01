@@ -22,7 +22,6 @@ spec:
   upgrade:
     timeout: 15m
     preserveValues: false
-    force: true
     remediation:
       retries: 5
       remediateLastFailure: true
@@ -82,7 +81,8 @@ spec:
               - -c
               - iptables -F; ip6tables -F; exec /gluetun-entrypoint
             env:
-              DNS_ADDRESS: "${CLUSTER_DNS}"
+              DNS_UPSTREAM_RESOLVER_TYPE: plain
+              DNS_UPSTREAM_PLAIN_ADDRESSES: "${CLUSTER_DNS}:53"
               FIREWALL_INPUT_PORTS: "8080"
               FIREWALL_OUTBOUND_SUBNETS: "${NETWORK_CIDR_K8S_CLUSTER},${NETWORK_CIDR_K8S_SERVICE},${NETWORK_CIDR_K8S_SERVICE_EXTERNAL},${NETWORK_CIDR_HOST}"
               VPN_SERVICE_PROVIDER: protonvpn
@@ -96,7 +96,7 @@ spec:
                 /bin/sh -c 'until wget -qO- --timeout=10 --tries=1 --post-data
                 "json={\"listen_port\":{{ "{{PORTS}}" }},\"current_network_interface\":\"wg0\",\"random_port\":false,\"upnp\":false}"
                 http://127.0.0.1:8080/api/v2/app/setPreferences; do
-                echo "Waiting for qBittorrent API" >&2; sleep 5; done'
+                echo "Waiting for qBittorrent API"; sleep 5; done'
               VPN_PORT_FORWARDING_DOWN_COMMAND: >-
                 /bin/sh -c 'wget -qO- --timeout=10 --tries=1 --post-data
                 "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}"
