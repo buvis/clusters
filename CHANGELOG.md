@@ -8,4 +8,4 @@
 
 ### Fixed
 
-- **media**: replace Sabnzbd resources to clear the stale sidecar annotation
+- **media**: prevent Sabnzbd's legacy VPN sidecar from conflicting with the gateway
