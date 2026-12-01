@@ -9,9 +9,8 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 
 ## Plan
 
-- [ ] 1. **One VPN connection.** Spike pod-gateway in a test namespace. If it
-      fails, plan the Cilium egress gateway instead. Interim option: keep the
-      sidecar only on qbittorrent and prowlarr.
+- [x] 1. **One NordVPN connection.** Eight media apps use pod-gateway.
+      qBittorrent uses a separate ProtonVPN tunnel for port forwarding.
       See `vpn-gateway-vs-sidecars.md`.
 - [ ] 2. **Rotate secrets** shown in the agent session: NordVPN service
       credentials, radarr API key, Kopia password (Kopia needs a repository

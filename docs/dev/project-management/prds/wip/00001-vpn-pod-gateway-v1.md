@@ -5,7 +5,7 @@ model_tier_rationale: transcription only - exact values given from a passing spi
 ---
 # One VPN gateway for the media apps
 
-Source: `docs/dev/project-management/spikes/pod-gateway-cilium/SPEC.md` (graduated spike; reference only, spike code never merges). Background: `docs/dev/project-management/notes/vpn-gateway-vs-sidecars.md`.
+Source: the graduated `pod-gateway-cilium` spike (removed after rollout; available in Git history). Background: `docs/dev/project-management/notes/vpn-gateway-vs-sidecars.md`.
 
 ## Overview
 
@@ -161,8 +161,8 @@ No dependencies - built first.
 **Goal**: no sidecar machinery left.
 
 **Tasks**:
-- [ ] Delete `add-vpn-sidecar.yaml` and `gluetun-watchdog/cronjob.yaml`; in `remove-cpu-limits.yaml` change the comment at the `gluetun` exception to name the `vpn` gateway and the qbittorrent HelmRelease instead of `add-vpn-sidecar`. Premise: Phase 1 exit criteria hold and the only `gluetun` container in `media` is the qbittorrent pod's own one (from its HelmRelease, not injected); skip and report if not (depends on: Phase 1) - Acceptance: `kubectl get clusterpolicy add-vpn-sidecar` and `kubectl get cronjob -n media gluetun-watchdog` return NotFound.
-- [ ] Delete `docs/dev/project-management/spikes/pod-gateway-cilium/` and tick item 1 in `follow-ups-2026-11-29.md` (depends on: previous task) - Acceptance: the directory is absent; item 1 reads `- [x]`.
+- [x] Delete `add-vpn-sidecar.yaml` and `gluetun-watchdog/cronjob.yaml`; in `remove-cpu-limits.yaml` change the comment at the `gluetun` exception to name the `vpn` gateway and the qbittorrent HelmRelease instead of `add-vpn-sidecar`. Premise: Phase 1 exit criteria hold and the only `gluetun` container in `media` is the qbittorrent pod's own one (from its HelmRelease, not injected); skip and report if not (depends on: Phase 1) - Acceptance: `kubectl get clusterpolicy add-vpn-sidecar` and `kubectl get cronjob -n media gluetun-watchdog` return NotFound.
+- [x] Delete `docs/dev/project-management/spikes/pod-gateway-cilium/` and tick item 1 in `follow-ups-2026-11-29.md` (depends on: previous task) - Acceptance: the directory is absent; item 1 reads `- [x]`.
 
 **Exit Criteria**: the three Success Metrics hold; `flux get kustomizations` and `flux get helmreleases -n media` show every row Ready.
 
