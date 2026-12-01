@@ -10,6 +10,7 @@
 
 ### Fixed
 
+- **flux**: keep Git sync working when SSH port 22 is blocked
 - **media**: prevent Sabnzbd's legacy VPN sidecar from conflicting with the gateway
 - **media**: remove Prowlarr's stale VPN sidecar after gateway routing
 - **media**: restore qBittorrent's VPN tunnel after a sidecar restart
