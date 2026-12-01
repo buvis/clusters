@@ -81,6 +81,7 @@ spec:
               - -c
               - iptables -F; ip6tables -F; exec /gluetun-entrypoint
             env:
+              DNS_SERVER: "off"
               DNS_UPSTREAM_RESOLVER_TYPE: plain
               DNS_UPSTREAM_PLAIN_ADDRESSES: "${CLUSTER_DNS}:53"
               FIREWALL_INPUT_PORTS: "8080"
