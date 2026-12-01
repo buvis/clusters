@@ -36,7 +36,8 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       reconciling for over seven minutes despite a 60-second timeout.
       Restarting `source-controller` restored it briefly, then it hung again.
       SSH handshakes to `github.com:22` failed from workers 04 and 05;
-      `ssh.github.com:443` worked. The cause remains unknown.
+      `ssh.github.com:443` worked. Flux now uses port 443 with the same
+      verified GitHub host key. The port 22 failure remains unexplained.
 
 ## Checks nobody ran yet
 
