@@ -144,7 +144,7 @@ No dependencies - built first.
 
 **Tasks**:
 - [ ] Route `radarr-cz` (canary) (depends on: Phase 0) - Acceptance: the app check below passes for `radarr-cz`.
-- [ ] Route `bazarr`, `lidarr`, `radarr`, `sabnzbd`, `sonarr`, `sonarr-cz` in one commit (depends on: canary) - Acceptance: the app check passes for each.
+- [x] Route `bazarr`, `lidarr`, `radarr`, `sabnzbd`, `sonarr`, `sonarr-cz` in one commit (depends on: canary) - Acceptance: the app check passes for each.
 - [ ] Route `prowlarr` (depends on: previous task) - Acceptance: the app check passes for `prowlarr`.
 - [ ] Give `qbittorrent` its own ProtonVPN gluetun container per "qbittorrent port-forwarding tunnel" (depends on: previous task; precondition: `SECRET_QB_VPN_KEY` is in `cluster-secret-vars`) - Acceptance: `kubectl rollout status -n media deploy/qbittorrent` succeeds; the pod has exactly one `gluetun` container and no `gateway-sidecar`; the gluetun log contains `port forwarded is`; `wget -qO- http://ifconfig.me` from the `gluetun` container differs from the gateway's IP and from the netshoot pod's IP; qBittorrent's `/api/v2/app/preferences` reports `listen_port` equal to the forwarded port.
 
