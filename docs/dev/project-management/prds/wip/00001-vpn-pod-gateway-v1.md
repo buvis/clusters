@@ -137,6 +137,8 @@ No dependencies - built first.
 
 **Exit Criteria**: `kubectl get pods -n media` shows every app pod unchanged (same names as before the phase).
 
+The historical pod-name comparison was not recovered during task 8.
+
 **Stop rule**: if the gluetun log shows `AUTH_FAILED`, scale the gateway Deployment to 0 at once and report. Do not retry; retries feed the VPN-A throttle.
 
 ### Phase 1: Core
