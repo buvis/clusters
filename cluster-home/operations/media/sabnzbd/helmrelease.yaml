@@ -38,6 +38,7 @@ spec:
       interval: 5m
   values:
     defaultPodOptions:
+      annotations: null
       labels:
         setGateway: "true"
       nodeSelector:
