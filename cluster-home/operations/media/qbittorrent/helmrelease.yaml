@@ -21,6 +21,8 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
+    preserveValues: false
+    force: true
     remediation:
       retries: 5
       remediateLastFailure: true
@@ -37,8 +39,7 @@ spec:
       interval: 5m
   values:
     defaultPodOptions:
-      annotations:
-        vpn/gluetun-inject: "true"
+      annotations: null
       securityContext:
         runAsUser: 568
         runAsGroup: 568
@@ -53,6 +54,15 @@ spec:
             image:
               repository: ghcr.io/home-operations/qbittorrent
               tag: 5.3.1@sha256:fcdbc4ac4a66d8c205ac67e4fe1b578158aaee0a50369c3d04918977f4f359c4
+            command:
+              - /bin/sh
+              - -c
+              - |
+                until wget -qO- -T 2 http://127.0.0.1:9999 >/dev/null; do
+                  echo "Waiting for VPN health"
+                  sleep 5
+                done
+                exec /usr/bin/catatonit -- /entrypoint.sh
             env:
               UMASK: "022"
               QBT_TORRENTING_PORT: ${SECRET_VPN_BT_FORWARD_PORT}
@@ -63,6 +73,56 @@ spec:
                 memory: 765Mi
               limits:
                 memory: 1426Mi
+          gluetun:
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: latest@sha256:588669f087afa1c57199bd82dcb9160a141cf1285a3eb8a0baa0d513feca98fa
+            command:
+              - /bin/sh
+              - -c
+              - iptables -F; ip6tables -F; exec /gluetun-entrypoint
+            env:
+              DNS_ADDRESS: "${CLUSTER_DNS}"
+              FIREWALL_INPUT_PORTS: "8080"
+              FIREWALL_OUTBOUND_SUBNETS: "${NETWORK_CIDR_K8S_CLUSTER},${NETWORK_CIDR_K8S_SERVICE},${NETWORK_CIDR_K8S_SERVICE_EXTERNAL},${NETWORK_CIDR_HOST}"
+              VPN_SERVICE_PROVIDER: ${SECRET_QB_VPN_PROVIDER}
+              VPN_TYPE: wireguard
+              VPN_INTERFACE: wg0
+              WIREGUARD_PRIVATE_KEY: "${SECRET_QB_VPN_KEY}"
+              SERVER_COUNTRIES: ${SECRET_VPN_COUNTRIES}
+              VPN_PORT_FORWARDING: "on"
+              PORT_FORWARD_ONLY: "on"
+              VPN_PORT_FORWARDING_UP_COMMAND: >-
+                /bin/sh -c 'until wget -qO- --timeout=10 --tries=1 --post-data
+                "json={\"listen_port\":{{ "{{PORTS}}" }},\"current_network_interface\":\"wg0\",\"random_port\":false,\"upnp\":false}"
+                http://127.0.0.1:8080/api/v2/app/setPreferences; do
+                echo "Waiting for qBittorrent API" >&2; sleep 5; done'
+              VPN_PORT_FORWARDING_DOWN_COMMAND: >-
+                /bin/sh -c 'wget -qO- --timeout=10 --tries=1 --post-data
+                "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}"
+                http://127.0.0.1:8080/api/v2/app/setPreferences'
+              TZ: ${TIMEZONE}
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /gluetun-entrypoint
+                      - healthcheck
+                  initialDelaySeconds: 120
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 4
+            resources:
+              limits:
+                cpu: 300m
+            securityContext:
+              runAsUser: 0
+              capabilities:
+                add:
+                  - NET_ADMIN
     hostname: torr
     settings:
       automaticPortSetup: false
