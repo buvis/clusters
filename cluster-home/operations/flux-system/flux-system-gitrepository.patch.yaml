@@ -5,6 +5,8 @@ metadata:
   name: flux-system
   namespace: flux-system
 spec:
+  # Bootstrap Flux with this URL so its SSH Secret trusts [ssh.github.com]:443.
+  url: ssh://git@ssh.github.com:443/buvis/clusters
   ref:
     branch: master
   ignore: |
