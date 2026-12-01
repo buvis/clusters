@@ -32,6 +32,9 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [ ] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
       pushes to `master` bypass the `lint` check.
+- [ ] 9. **Investigate the Flux Git source hang.** On 2026-12-01 it stayed
+      reconciling for over seven minutes despite a 60-second timeout.
+      Restarting `source-controller` restored it; the cause remains unknown.
 
 ## Checks nobody ran yet
 
