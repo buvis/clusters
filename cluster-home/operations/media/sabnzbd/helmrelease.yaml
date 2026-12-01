@@ -21,6 +21,7 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
+    preserveValues: false
     remediation:
       retries: 5
       remediateLastFailure: true
@@ -37,8 +38,8 @@ spec:
       interval: 5m
   values:
     defaultPodOptions:
-      annotations:
-        vpn/gluetun-inject: "true"
+      labels:
+        setGateway: "true"
       nodeSelector:
         node-role.kubernetes.io/worker: "true"
       affinity:
