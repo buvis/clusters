@@ -5,6 +5,7 @@
 ### Added
 
 - **media**: route six media apps through the shared VPN gateway
+- **media**: route Prowlarr through the shared VPN gateway
 
 ### Fixed
 
