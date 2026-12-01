@@ -13,6 +13,7 @@
 - The failed 3.10.0 upgrade (Renovate, 2026-11-11) left the `kyverno`
   HelmRelease not ready. `authentik` depends on it and about 20 releases
   depend on `authentik`, so nothing reconciled for 17 days.
+- PRD 00001 retires `add-vpn-sidecar`, so it needs no CEL migration.
 
 ## What must move to `policies.kyverno.io`
 
@@ -23,7 +24,6 @@ chart moves.
 
 | Policy | Type | Hard part |
 |---|---|---|
-| `add-vpn-sidecar` | mutate Deployment/StatefulSet | Conditional strategic-merge on a pod-template annotation. A miss means an app egresses without the VPN kill switch. |
 | `inject-timezone` | mutate Pod | `(name): "*"` anchor patches every container. |
 | `remove-cpu-limits` | mutate Pod | `foreach` with JSON patch, plus the `gluetun` exception. |
 | `add-authentik-ingress-annotations` | mutate Ingress | `+()` add-if-absent anchors, host taken from the request. |
@@ -33,9 +33,9 @@ chart moves.
 
 ## Why this is not a PRD yet
 
-The CEL forms of the two risky policies (VPN sidecar, snapshot generator) are
-not known well enough to write acceptance criteria that a headless run can
-check. Next step: `/spike` one mutate and the generate policy in a scratch
+The CEL form of the snapshot generator is not known well enough to write
+acceptance criteria that a headless run can check. Next step: `/spike` one
+mutate and the generate policy in a scratch
 namespace against the live 1.19.2, then `/elicit-requirements` and
 `/create-prd`.
 

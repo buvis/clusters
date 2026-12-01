@@ -13,3 +13,7 @@
 - **media**: prevent Sabnzbd's legacy VPN sidecar from conflicting with the gateway
 - **media**: remove Prowlarr's stale VPN sidecar after gateway routing
 - **media**: restore qBittorrent's VPN tunnel after a sidecar restart
+
+### Removed
+
+- **vpn**: retire legacy Gluetun sidecar injection and its watchdog
