@@ -40,6 +40,13 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       verified GitHub host key. The port 22 failure remains unexplained.
 - [ ] 10. **Refresh the project capsule.** Its VPN section still describes
       the retired sidecars. Preserve its unrelated uncommitted changes.
+- [ ] 11. **Keep the VPN private keys out of pod specs.** Change the VPN-A
+      gateway and qBittorrent HelmReleases to reference namespace-local
+      Secrets. Coordinate with item 2 and verify both tunnels after rollout.
+- [ ] 12. **Check qBittorrent's legacy LAN port.** The LoadBalancer retains
+      a static peer port. qBittorrent binds to the dynamic VPN-B port on
+      `wg0`. Verify whether any LAN client needs the static Service before
+      removing it.
 
 ## Checks nobody ran yet
 

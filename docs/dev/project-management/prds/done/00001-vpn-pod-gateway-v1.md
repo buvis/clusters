@@ -137,7 +137,14 @@ No dependencies - built first.
 
 **Exit Criteria**: `kubectl get pods -n media` shows every app pod unchanged (same names as before the phase).
 
-The historical pod-name comparison was not recovered during task 8.
+Recovered the before and after pod lists from the Phase 0 tool records
+(2026-11-29, queries at 16:17:09 and 21:01:58 CET). The lists shared 29
+names. Prowlarr was the only app pod replaced, from
+`prowlarr-5c49ffd4b-zsqdn` to `prowlarr-56c6db47c7-hpkw5`. It had a
+separate Byparr memory-limit change in `9d92983a` and an explicit Prowlarr
+reconcile at 16:18:08 CET. The watchdog and tagging job also changed.
+The literal same-name criterion did not hold. The records show no other
+app pod replacement in this window.
 
 **Stop rule**: if the gluetun log shows `AUTH_FAILED`, scale the gateway Deployment to 0 at once and report. Do not retry; retries feed the VPN-A throttle.
 
@@ -152,12 +159,20 @@ The historical pod-name comparison was not recovered during task 8.
   - The first upgrade retained Prowlarr's legacy `gluetun` container and failed readiness. The prescribed rollback was not performed; a forced Deployment replacement cleared it, and the temporary force setting was removed. All app checks passed.
 - [x] Give `qbittorrent` its own VPN-B gluetun container per "qbittorrent port-forwarding tunnel" (depends on: previous task; precondition: `SECRET_QB_VPN_KEY` is in `cluster-secret-vars`) - Acceptance: `kubectl rollout status -n media deploy/qbittorrent` succeeds; the pod has exactly one `gluetun` container and no `gateway-sidecar`; the gluetun log contains `port forwarded is`; `wget -qO- http://ifconfig.me` from the `gluetun` container differs from the gateway's IP and from the netshoot pod's IP; qBittorrent's `/api/v2/app/preferences` reports `listen_port` equal to the forwarded port.
   - Verified an external TCP connection and a Gluetun restart: qBittorrent stayed running and adopted the new forwarded port. VPN-B's port forwarding external address can differ from its outbound IP, so use the port forwarding address for inbound checks.
+  - Review fix `92a1bdf6` removed the fixed app startup port. On
+    2026-12-02, qBittorrent restarted once in place and kept the forwarded
+    port and `wg0` binding. The same pod and Gluetun container stayed up.
 
 **App check** (per app `X`): `kubectl rollout status -n media` of `X` succeeds; the pod has no `gluetun` container and has `gateway-sidecar`; `kubectl exec -n media <pod> -c gateway-sidecar -- wget -qO- http://ifconfig.me` equals the same command run in the gateway's `main` container, and differs from it run in a throwaway `ghcr.io/nicolaka/netshoot:v0.14` pod in namespace `default`; `kubectl exec -n media <pod> -c gateway-sidecar -- wget -qO- http://sonarr.media.svc.cluster.local:8989/ping` succeeds.
 
 **Exit Criteria**: `rg -c "vpn/gluetun-inject" cluster-home/operations/media` finds nothing; `rg -l 'setGateway: "true"' cluster-home/operations/media` lists eight files (not qbittorrent).
 
 **Rollback**: if an app check fails, `git revert` that commit, push, reconcile, and report. The sidecar policy still exists in this phase, so the revert restores the sidecar.
+
+After Phase 2, keep the affected workload stopped before changing its VPN
+routing. An annotation-only revert cannot restore the retired injector.
+Restore and verify a VPN path before resuming the workload. Apply the
+VPN-A stop rule and resume one workload at a time.
 
 ### Phase 2: Integration
 **Goal**: no sidecar machinery left.
@@ -168,12 +183,30 @@ The historical pod-name comparison was not recovered during task 8.
 
 **Exit Criteria**: the three Success Metrics hold; `flux get kustomizations` and `flux get helmreleases -n media` show every row Ready.
 
+On 2026-12-02, all 17 Flux Kustomizations and all 15 media HelmReleases
+were Ready and active. Flux reported `ddb0c75f`, which has the same
+operations manifests as the review head `7a82e38d`. All eight routed pods
+were Ready, matched gateway egress, and could reach Sonarr by service name.
+Gateway, qBittorrent, and unrouted Jellyseerr egress addresses differed.
+Only the gateway and qBittorrent pods contained Gluetun. The qBittorrent
+API confirmed its current VPN-B port and `wg0` binding. The gateway
+health check passed, and its IPv4 `FORWARD` chain defaulted to `DROP` and
+allowed new forwarding only through `wg0`. The legacy policy, watchdog,
+spike namespaces, and spike webhook were absent.
+
+After review fix `92a1bdf6`, all 17 Kustomizations applied that revision,
+all 15 media HelmReleases were Ready and active, and only the gateway and
+qBittorrent pods contained Gluetun.
+
 ## Test Strategy
 
 ### Critical Scenarios
+- **Startup port regression**: run `bash cluster-home/tests/qbittorrent-port.sh`
+  with `yq` installed. It checks that the manifest has no startup port
+  override. The live restart check above verified the saved port.
 - **Happy path**: routed app asks `http://ifconfig.me` → Expected: the gateway's VPN-A IP.
-- **Edge case**: gateway pod is deleted while apps run → Expected: apps lose internet, keep cluster access, and recover alone in about 80 s once the new gateway is Ready (observed). Check on `radarr-cz` after the canary task with `kubectl delete pod -n vpn -l app.kubernetes.io/controller=main`: this is one extra VPN-A login; run it once.
-  - The earlier run could not be verified from the available records. The test was not repeated during task 8.
+- **Edge case**: gateway pod is deleted while apps run → Expected: apps lose internet, keep cluster access, and recover on their own once the new gateway is Ready. Run once on `radarr-cz` after the canary task. This adds one VPN-A login.
+  - The one permitted run occurred on 2026-11-30 at 20:32:56 CET. The canary tool record confirms the gateway pod deletion. `radarr-cz` could reach Jellyseerr by service IP during the outage. External and cluster service names failed to resolve while gateway DNS was down. The replacement reached Ready at 20:33:17 CET, and egress matched the gateway again by 20:33:26 CET without restarting the client. Do not repeat this test.
 - **Error case**: tunnel down, gateway pod alive → Expected: no client traffic leaves; asserted by the `FORWARD` policy check in Phase 0, not by cutting the tunnel.
 
 ## Risks
