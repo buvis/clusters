@@ -145,6 +145,7 @@ spec:
             port: 8080
             protocol: TCP
             targetPort: 8080
+          # Legacy LAN port. ProtonVPN forwarding uses the dynamic port on wg0.
           bittorrent:
             enabled: true
             port: ${SECRET_VPN_BT_FORWARD_PORT}
