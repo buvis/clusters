@@ -21,7 +21,6 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
-    preserveValues: false
     remediation:
       retries: 5
       remediateLastFailure: true
@@ -38,7 +37,6 @@ spec:
       interval: 5m
   values:
     defaultPodOptions:
-      annotations: null
       securityContext:
         runAsUser: 568
         runAsGroup: 568
@@ -53,6 +51,7 @@ spec:
             image:
               repository: ghcr.io/home-operations/qbittorrent
               tag: 5.3.1@sha256:fcdbc4ac4a66d8c205ac67e4fe1b578158aaee0a50369c3d04918977f4f359c4
+            # Keep the home-operations image's original entrypoint after the VPN health wait.
             command:
               - /bin/sh
               - -c
@@ -64,7 +63,6 @@ spec:
                 exec /usr/bin/catatonit -- /entrypoint.sh
             env:
               UMASK: "022"
-              QBT_TORRENTING_PORT: ${SECRET_VPN_BT_FORWARD_PORT}
               QBT_WEBUI_PORT: 8080
             resources:
               requests:
@@ -93,6 +91,7 @@ spec:
               SERVER_COUNTRIES: ${SECRET_VPN_COUNTRIES}
               VPN_PORT_FORWARDING: "on"
               PORT_FORWARD_ONLY: "on"
+              # Helm emits the literal {{PORTS}} placeholder for Gluetun to expand.
               VPN_PORT_FORWARDING_UP_COMMAND: >-
                 /bin/sh -c 'until wget -qO- --timeout=10 --tries=1 --post-data
                 "json={\"listen_port\":{{ "{{PORTS}}" }},\"current_network_interface\":\"wg0\",\"random_port\":false,\"upnp\":false}"

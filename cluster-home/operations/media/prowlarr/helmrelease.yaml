@@ -21,7 +21,6 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
-    preserveValues: false
     remediation:
       retries: 5
       remediateLastFailure: true
@@ -38,7 +37,6 @@ spec:
       interval: 5m
   values:
     defaultPodOptions:
-      annotations: null
       labels:
         setGateway: "true"
       securityContext:
