@@ -13,7 +13,7 @@ nested dispatch. The doubt reviewer returned all five rubric verdicts.
 | F5 | Recovered the Phase 0 comparison and canary deletion transcript. Recorded the exact-name deviation, the DNS loss during the canary outage and the Phase 2 live checks in the PRD. |
 | F6 | Updated the VPN section and live state in the project capsule. The capsule stays unstaged with its prior local edits. |
 | F7 | Added changelog entries for the gateway and the Radarr CZ route. The separate Byparr change remains identifiable in Git. |
-| F8 | Follow-up items 2 and 11 track key rotation and the move to Secret references. |
+| F8 | The maintainer closed the rotation follow-up on 2026-12-03 after confirming the credentials stayed private. Item 11 tracks the move to Secret references. |
 | F9 | The current live qBittorrent API returned the forwarded port and the `wg0` binding using localhost. The `lo` target on tunnel teardown is the reset used for the earlier successful Gluetun restart test. |
 | F11 | Keep the cert-manager dependency. The gateway webhook needs cert-manager to issue its certificate. |
 
@@ -35,5 +35,5 @@ stayed the same. The API still reported the same VPN-B port on `wg0`.
 | F4 | Added the Byparr changelog entry. |
 | F5 | Recorded the app-only restart and the Flux revision in the completed PRD. |
 | F6, F7, F8 | Kept the existing port setup, forwarding-hook options and startup health wait. The live restart and previous tunnel reconnect verified this combination. |
-| F9 | Follow-up items 2 and 11 cover rotation and Secret references. |
+| F9 | The maintainer closed item 2. Item 11 tracks Secret references. |
 | F10 | Accepted the recorded Phase 0 deviation. The sole app replacement followed a separate Byparr reconcile. The one-time canary test has already run. |

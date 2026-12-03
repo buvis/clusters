@@ -12,10 +12,9 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [x] 1. **One VPN-A connection.** Eight media apps use pod-gateway.
       qBittorrent uses a separate VPN-B tunnel for port forwarding.
       See `vpn-gateway-vs-sidecars.md`.
-- [ ] 2. **Rotate exposed secrets.** Verify rotation of the VPN-A gateway
-      WireGuard key and rotate the VPN-A service credentials, radarr API key
-      and Kopia password shown in an agent session. Kopia needs a repository
-      password change, not only a new value.
+- [x] 2. **Close the credential rotation follow-up.** On 2026-12-03, the
+      maintainer confirmed the credentials stayed private and decided
+      rotation was unnecessary.
 - [ ] 3. **Fix the `charts.buvis.net` certificate** in the GitHub Pages
       settings. Zettelkasten, mopidy and snapserver cannot reconcile until
       then.
@@ -42,7 +41,7 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       the retired sidecars. Preserve its unrelated uncommitted changes.
 - [ ] 11. **Keep the VPN private keys out of pod specs.** Change the VPN-A
       gateway and qBittorrent HelmReleases to reference namespace-local
-      Secrets. Coordinate with item 2 and verify both tunnels after rollout.
+      Secrets. Verify both tunnels after rollout.
 - [ ] 12. **Check qBittorrent's legacy LAN port.** The LoadBalancer retains
       a static peer port. qBittorrent binds to the dynamic VPN-B port on
       `wg0`. Verify whether any LAN client needs the static Service before
