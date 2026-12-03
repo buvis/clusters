@@ -43,7 +43,7 @@ Run notes:
 | X4 | [3/4] | 🟡 | Gateway-delete recovery and Phase 0 pod-name evidence were missing | ALICE, BLAKE, BOB | Resolved: evidence recovered, deviation accepted (resolution F5, cycle 2 F10). Do not repeat the one-time test. |
 | X5 | [2/4] | 🟡 | `annotations: null` and `preserveValues: false` leftovers | ALICE, BLAKE | Fixed in `92a1bdf6`. |
 | X6 | [2/4] | 🟡 | Exposed gateway key rotation still open | BOB, CARL | Closed by the maintainer on 2026-12-03 (follow-up 2). |
-| X7 | [2/4] | 🟡 | `SECRET_VPN_GATEWAY_USER` and `SECRET_VPN_GATEWAY_PASSWORD` stay in `cluster-secrets.yaml`, but no manifest reads them | ALICE, BLAKE | **Open, not tracked elsewhere.** Remove both keys with `sops`. Re-checked at `cdb3a69d`: `rg` finds them only in `cluster-secrets.yaml:33,35`. |
+| X7 | [2/4] | 🟡 | `SECRET_VPN_GATEWAY_USER` and `SECRET_VPN_GATEWAY_PASSWORD` stay in `cluster-secrets.yaml`, but no manifest reads them | ALICE, BLAKE | Resolved 2026-12-03: the maintainer removed both keys with `sops unset`; `SECRET_VPN_GATEWAY_KEY` stays. No manifest references remain. The maintainer confirmed the credentials stayed private, so no rotation was needed. |
 | X8 | [2/4] | 🟡 | `iptables -F; ip6tables -F; exec` continues after a failed flush | BOB, CARL | Rejected: PRD 00001 line 60 prescribes this exact command, copied from the retired sidecar. Gluetun installs its own rules. |
 | X9 | [1/4] | 🟠 | Reverting an app route after task 6 cannot restore the retired injector | BOB | Resolved: PRD line 173 states it. |
 | X10 | [1/4] | 🟡 | Non-media HelmReleases not Ready (zettelkasten, mopidy, snapserver, windmill) | BLAKE | Out of scope: follow-up 3 (`charts.buvis.net` certificate). |
@@ -69,5 +69,5 @@ D1: pass, D2: pass, D3: pass, D4: pass, D5: pass.
 
 See X1-X3, X6, X8. R1: fail, R10: fail, others pass.
 
-Verdict: 1 open finding (X7)
+Verdict: 0 open findings (X7 resolved 2026-12-03)
 Tests: pre-commit yamllint passed at 7a82e38d (manual; review-stage gate skipped, dirty tree)
