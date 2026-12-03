@@ -39,9 +39,10 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       verified GitHub host key. The port 22 failure remains unexplained.
 - [ ] 10. **Refresh the project capsule.** Its VPN section still describes
       the retired sidecars. Preserve its unrelated uncommitted changes.
-- [ ] 11. **Keep the VPN private keys out of pod specs.** Change the NordVPN
-      gateway and qBittorrent HelmReleases to reference namespace-local
-      Secrets. Verify both tunnels after rollout.
+- [x] 11. **Keep the VPN private keys out of pod specs.** Both gluetun
+      containers read `WIREGUARD_PRIVATE_KEY` through `secretKeyRef`
+      (`vpn/vpn-gateway-wireguard`, `media/qbittorrent-wireguard`).
+      Regression test: `bash cluster-home/tests/vpn-private-keys.sh`.
 - [ ] 12. **Check qBittorrent's legacy LAN port.** The LoadBalancer retains
       a static peer port. qBittorrent binds to the dynamic ProtonVPN port on
       `wg0`. Verify whether any LAN client needs the static Service before

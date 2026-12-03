@@ -18,6 +18,7 @@
 - **media**: remove Prowlarr's stale VPN sidecar after gateway routing
 - **media**: restore qBittorrent's VPN tunnel after a sidecar restart
 - **media**: keep qBittorrent's ProtonVPN port when only qBittorrent restarts
+- **vpn**: keep WireGuard private keys out of pod specs by reading them from Secrets
 
 ### Removed
 

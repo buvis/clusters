@@ -68,7 +68,11 @@ spec:
               VPN_TYPE: wireguard
               VPN_INTERFACE: wg0
               VPN_SERVICE_PROVIDER: ${SECRET_VPN_GATEWAY_PROVIDER}
-              WIREGUARD_PRIVATE_KEY: ${SECRET_VPN_GATEWAY_KEY}
+              WIREGUARD_PRIVATE_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: vpn-gateway-wireguard
+                    key: WIREGUARD_PRIVATE_KEY
               SERVER_COUNTRIES: Germany
               # pod-gateway's dnsmasq owns port 53 and serves the clients.
               DNS_SERVER: "off"

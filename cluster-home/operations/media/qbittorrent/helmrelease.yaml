@@ -87,7 +87,11 @@ spec:
               VPN_SERVICE_PROVIDER: protonvpn
               VPN_TYPE: wireguard
               VPN_INTERFACE: wg0
-              WIREGUARD_PRIVATE_KEY: "${SECRET_QB_VPN_KEY}"
+              WIREGUARD_PRIVATE_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: qbittorrent-wireguard
+                    key: WIREGUARD_PRIVATE_KEY
               SERVER_COUNTRIES: Germany
               VPN_PORT_FORWARDING: "on"
               PORT_FORWARD_ONLY: "on"
