@@ -37,7 +37,7 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       SSH handshakes to `github.com:22` failed from workers 04 and 05;
       `ssh.github.com:443` worked. Flux now uses port 443 with the same
       verified GitHub host key. The port 22 failure remains unexplained.
-- [ ] 10. **Refresh the project capsule.** Its VPN section still describes
+- [x] 10. **Refresh the project capsule.** Done 2026-12-04. Its VPN section still describes
       the retired sidecars. Preserve its unrelated uncommitted changes.
 - [x] 11. **Keep the VPN private keys out of pod specs.** Both gluetun
       containers read `WIREGUARD_PRIVATE_KEY` through `secretKeyRef`

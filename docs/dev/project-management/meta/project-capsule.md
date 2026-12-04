@@ -1,46 +1,54 @@
 # Project Capsule: buvis/clusters (cluster-home)
 
-Generated: 2026-11-29
+Generated: 2026-12-04
 
 ## Key Invariants
 
 - Flux applies `master` of this repo. A change is live only after commit, push, `flux reconcile kustomization flux-system --with-source`. No `kustomization.yaml` per app dir: the flux-system Kustomization picks up every manifest under `cluster-home/operations/`, so a new dir needs no registration.
 - Flux `postBuild.substituteFrom` replaces every `${VAR}` in every manifest (cluster-secrets, cluster-config). Inline shell needs `$${VAR}`. `${NETWORK_CIDR_*}`, `${TIMEZONE}`, `${SECRET_*}` are the substitution inputs.
 - Every `kubectl`/`flux` call from an agent shell needs `--kubeconfig cluster-home/infrastructure/.kube/kubeconfig`.
+- `cluster-secrets.yaml` is SOPS/PGP. The agent sandbox cannot read `~/.gnupg` and warrant does not trust the `sops` binary, so SOPS edits are a hand-off to the maintainer.
 - VPN-A account throttles on repeated failed logins from many clients. Never restart VPN workloads together. `AUTH_FAILED` = stop, scale to zero, do not retry.
-- Kyverno is held at chart 3.9.2; `remove-cpu-limits` strips `limits.cpu` from every pod except named containers (`gluetun`).
-- Namespace `media` carries label `routed-gateway: "true"` (2024 leftover). Any pod-gateway webhook with default selector selects it.
+- Kyverno is held at chart 3.9.2; `remove-cpu-limits` strips `limits.cpu` from every pod except containers named `gluetun`.
+- Namespace `media` carries label `routed-gateway: "true"` (2024 leftover). The gateway webhook runs with `gatewayDefault: false`, so only pods labelled `setGateway: "true"` are routed.
 
 ## Architecture Decisions
 
-- Media apps use bjw-s `app-template` 3.7.3; VPN egress today comes from the Kyverno policy `add-vpn-sidecar`, triggered by pod annotation `vpn/gluetun-inject: "true"` under `defaultPodOptions`.
-- PRD 00001 replaces the nine sidecars with one angelnu `pod-gateway` 7.1.1 gateway in namespace `vpn` (Cilium needs `VXLAN_PORT: 4789`, DNSSEC off). Spike results: `docs/dev/project-management/spikes/pod-gateway-cilium/SPEC.md`.
+- Eight media apps (bazarr, lidarr, prowlarr, radarr, radarr-cz, sabnzbd, sonarr, sonarr-cz) use angelnu `pod-gateway` 7.1.1 in namespace `vpn`, one VPN-A tunnel. Their HelmReleases opt in with `setGateway: "true"`. Cilium needs `VXLAN_PORT: 4789`; the gateway's dnsmasq uses cluster DNS with DNSSEC disabled.
+- PRD 00001 retired the Kyverno sidecar injection policy, its watchdog, and the pod-gateway spike. A revert of an app route cannot bring the sidecar back.
+- Gateway tunnel is WireGuard, servers in one country, gluetun DNS server off; `127.0.0.0/8` must stay in `VPN_LOCAL_CIDRS` or the kill switch blocks gluetun's health server and the probe restart-loops it (2026-11-29). OpenVPN logins locked the account.
+- qBittorrent uses its own VPN-B WireGuard gluetun container with port forwarding. The up hook sets `listen_port` to the forwarded port on `wg0`; the port changes on every tunnel reconnect.
+- WireGuard keys reach gluetun through `secretKeyRef` (`vpn/vpn-gateway-wireguard`, `media/qbittorrent-wireguard`), never as literal env. Test: `bash cluster-home/tests/vpn-private-keys.sh`.
+- Never print secret values. Check Secrets by key name and length only.
 
 ## Component Boundaries
 
 - `cluster-home/infrastructure/` Talos + Terraform, not Flux.
 - `cluster-home/operations/<namespace>/<app>/` Flux-managed; `flux-system/sources/*.yaml` hold HelmRepositories.
-- `kube-tools/kyverno/policies/` cluster policies that mutate media pods.
+- `kube-tools/kyverno/policies/` cluster policies that mutate pods.
+- `cluster-home/tests/` manual manifest checks (`qbittorrent-port.sh`, `vpn-private-keys.sh`).
 
 ## Active Work
 
-- Autopilot batch 202611291615, PRD 00001 `vpn-pod-gateway-v1` (wip): Phase 0 gateway, Phase 1 route nine apps, Phase 2 delete sidecar machinery and spike. Batch 202611291531 was drained by a colliding headless loop that parked the PRD (warden denies `helm uninstall` unattended); resumed interactively.
-- Spike release `spike` and namespaces `spike-vpn`, `spike-vpn-client` removed 2026-11-29 16:1x (PRD task 1).
+- None in flight. PRD 00001 (VPN gateway) is done; autopilot batch 202611291615 is at `phase: done`.
+- Open items live in `docs/dev/project-management/notes/follow-ups-2026-11-29.md`: 3 charts.buvis.net certificate, 4 Kyverno CEL, 5 worker disks, 6 Renovate for longhorn/minio, 7 qbrr, 8 small cleanups, 9 Flux port-22 hang, 12 qBittorrent legacy LAN port.
+- Flux pulls from GitHub SSH on port 443 with the existing identity and trusted host key.
 
 ## Related context
 
-- engram repo query "One VPN gateway for the media apps": no relevant hits (top hits were buvisctl functions, score ~0.016). Portfolio query not run. Relevant prior context is in project memories (vpn-login-throttle, feynman-gluetun-steal) and `docs/dev/project-management/notes/vpn-gateway-vs-sidecars.md`.
+- engram repo query "vpn pod gateway" (2026-11-30): no relevant hits. Relevant prior context is in project memories (vpn-login-throttle, feynman-gluetun-steal) and `docs/dev/project-management/notes/vpn-gateway-vs-sidecars.md`.
 
 ## GitHub State
 
-- 0 open issues.
-- Open PRs: #5074 gluetun digest 6d21823 -> e524bca (automerge on; would also move the PRD's gateway pin later via Renovate), #4975 prowlarr v3 (master commit c4a11c02 already moved prowlarr to v3), #4940 radarr v7, #4876/#4875 tdarr v3 (manual), #4511 lock file maintenance (stale, blocked).
-- Last master workflow failure 2026-05-07 (GitHub 504 on auto-merge), not recurring. PR checks green.
+- 0 open issues (#5076 prowlarr follow-ups closed 2026-12-03).
+- Open PRs: #4940 radarr v7, #4876/#4875 tdarr v3 (manual), #4511 lock file maintenance (stale, blocked).
+- Scheduled `Update flux @home` runs green through 2026-12-04.
 
 ## Project Health
 
-- CI green on PR checks. Master pushes bypass the `lint` check (follow-ups item 8).
-- Media stack recovering from a 10 h VPN-A lockout on 2026-11-28/29.
+- Master pushes bypass the required `lint` check (follow-ups item 8).
+- VPN verified 2026-12-04: routed apps egress via the VPN-A network, unrouted apps via the home IP, qBittorrent via the VPN-B network with `listen_port` equal to the forwarded port.
+- All Flux Kustomizations and media HelmReleases Ready on 2026-12-04. Not Ready: gtd/zettelkasten, radio/mopidy, radio/snapserver (no chart artifact from charts.buvis.net, item 3).
 
 ## Project Memories
 
