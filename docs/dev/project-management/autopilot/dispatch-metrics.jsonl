@@ -6,3 +6,20 @@
 {"id":"487517e5","ended_at":1795965473,"elapsed_s":53,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"resume","at":1796056055,"phase":"build","prd":"00001-vpn-pod-gateway-v1.md"}
 {"kind":"handoff","site":"build","edge":"resume","at":1796481756,"phase":"build","prd":"00003-cluster-hygiene-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1796482062,"phase":"build","prd":"00003-cluster-hygiene-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1796482074,"phase":"build","prd":"00003-cluster-hygiene-v1.md"}
+{"id":"7eac7a4b","kind":"ivan","task":"1","queued_at":1796482220,"prompt_bytes":5051}
+{"id":"7eac7a4b","ended_at":1796482248,"elapsed_s":28,"outcome":"ok","detail":null}
+{"id":"d591ea78","kind":"tess","task":"2","queued_at":1796482288,"prompt_bytes":13095}
+{"id":"d591ea78","ended_at":1796482504,"elapsed_s":216,"outcome":"ok","detail":null}
+{"id":"885e0f34","kind":"tess","task":"2","queued_at":1796482513,"prompt_bytes":5389}
+{"id":"885e0f34","ended_at":1796482640,"elapsed_s":127,"outcome":"ok","detail":null}
+{"id":"b2c4c93a","kind":"devon","task":"2","queued_at":1796482658,"prompt_bytes":2772}
+{"id":"b2c4c93a","ended_at":1796482745,"elapsed_s":87,"outcome":"ok","detail":null}
+{"id":"cc088e23","kind":"tess","task":"2","queued_at":1796482757,"prompt_bytes":7690}
+{"id":"cc088e23","ended_at":1796484279,"elapsed_s":1522,"outcome":"timeout","detail":"no transcript progress for 25 min; work on disk verified by orchestrator"}
+{"id":"03ecd861","kind":"ivan","task":"2","queued_at":1796484326,"prompt_bytes":5415}
+{"id":"03ecd861","ended_at":1796485244,"elapsed_s":918,"outcome":"ok","detail":null}
+{"id":"5c56b731","kind":"pat","task":"2","queued_at":1796485278,"prompt_bytes":8212}
+{"id":"5c56b731","ended_at":1796485304,"elapsed_s":26,"outcome":"ok","detail":"sonnet-run.sh OAuth expired twice; ran as native sonnet subagent"}
+{"kind":"handoff","site":"build","edge":"leave","at":1796505552,"phase":"review","prd":"00003-cluster-hygiene-v1.md"}

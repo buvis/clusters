@@ -1,6 +1,6 @@
 # Project Capsule: buvis/clusters (cluster-home)
 
-Generated: 2026-12-04
+Generated: 2026-12-05
 
 ## Key Invariants
 
@@ -37,13 +37,13 @@ Generated: 2026-12-04
 
 ## Related context
 
-- engram repo query "vpn pod gateway" (2026-11-30): no relevant hits. Relevant prior context is in project memories (vpn-login-throttle, feynman-gluetun-steal) and `docs/dev/project-management/notes/vpn-gateway-vs-sidecars.md`.
+- engram repo query "cluster hygiene after the VPN rollout" (2026-12-05): only stale hits on PRD 00001 (an old index path under `prds/wip/`), none relevant. Staleness stamp not taken. Source for PRD 00003 is `docs/dev/project-management/notes/follow-ups-2026-11-29.md`.
 
 ## GitHub State
 
-- 0 open issues (#5076 prowlarr follow-ups closed 2026-12-03).
-- Open PRs: #4940 radarr v7, #4876/#4875 tdarr v3 (manual), #4511 lock file maintenance (stale, blocked).
-- Scheduled `Update flux @home` runs green through 2026-12-04.
+- 0 open issues.
+- Open PRs: #5095 pin flux controller digests (automerge), #4940 radarr v7, #4876/#4875 tdarr v3 (manual), #4511 lock file maintenance (stale, blocked).
+- PR checks on master green 2026-12-05; last failed master workflow is 2026-05-07 (GitHub 504, transient).
 
 ## Project Health
 
