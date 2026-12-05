@@ -60,11 +60,28 @@ The original December 1 command results add detail to commits `bfb6cc1c` and `64
 
 Worker 05 could open TCP on port 22 at the earlier sample. The later key scans discarded stderr, so the exact failing SSH step is unknown. The workstation control establishes that GitHub served SSH on port 22 during the comparison. It cannot locate the failure on either Proxmox host.
 
-## Open questions
+## Live measurement, December 6
+
+Seven scratch pods ran on cluster-home from 00:08 to 00:10 CET. All reached the same IPv4 address for each endpoint. Each worker made one SSH attempt per endpoint. Port 22 used `140.82.121.3`. Port 443 used `140.82.121.36`. [Timestamped probe output (UTC)](worker-measurement-2026-12-06.txt)
+
+| Workers | Proxmox host | Port 22 | Port 443 |
+| --- | --- | --- | --- |
+| 01, 02 | higgs | Completed key exchange | Completed key exchange |
+| 03 | higgs | Waited for the server's ECDH key exchange reply until the probe deadline | Completed key exchange |
+| 04, 05 | feynman | Completed key exchange | Completed key exchange |
+| 06, 07 | feynman | TCP connection timed out | Completed key exchange |
+
+All seven workers received both 84-byte IPv4 ping replies from the port 22 peer. All seven reported `sendmsg: Message too large` for both 1500-byte IPv4 packets with fragmentation disabled. The send errors occurred on workers with both SSH outcomes. They do not establish an MTU black hole. All three UDP traces on failed SSH paths hit their time limit.
+
+Port 22 failures crossed Proxmox hosts and occurred at two protocol stages. Workers 04 and 05, which failed on December 1, passed this time. The December 1 TCP check on worker 05 also used a different GitHub IP. This single sample cannot identify the cause of the earlier incident or establish a failure rate.
+
+Flux reported its Git source Ready on port 443 before and after the probes. The scratch namespace was removed and its absence verified. Six pods finished in Succeeded phase. Pod 03 finished in Failed phase after emitting both SSH outcomes and both packet-size summaries. Its final termination reason was not captured.
+
+## Measurement criteria
 
 - Does the failure still reproduce, at which step, and on which workers?
 - Do affected workers show packet-size-dependent loss to the same resolved address? What do healthy workers show?
 
 Compare worker results from the same time window. Record the peer IPv4 address, last SSH step, and replies at each packet size. Compare workers that reached the same address with the same payload sizes. If both sizes time out, ICMP filtering and path loss remain indistinguishable. If all handshakes pass, record the incident as unreproduced during that window.
 
-Sandbox verification on December 6: the healthy fixture completed both handshakes. The stalled fixture stopped after sending key exchange init on port 22 and completed port 443. Both fixtures received two of two replies at both 56 and 1472 bytes of payload. These are loopback results. The latest available worker evidence is from December 1.
+Sandbox verification on December 6: the healthy fixture completed both handshakes. The stalled fixture stopped after sending key exchange init on port 22 and completed port 443. Both fixtures received two of two replies at both 56 and 1472 bytes of payload.
