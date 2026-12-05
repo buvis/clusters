@@ -1,0 +1,49 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: trial
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsUser: 568, runAsGroup: 568, fsGroup: 568}
+  volumes:
+    - {name: scripts, configMap: {name: fixture}}
+    - {name: credentials, secret: {secretName: fixture-login}}
+    - {name: qbt-data, emptyDir: {}}
+    - {name: qui-data, emptyDir: {}}
+  initContainers:
+    - name: configure
+      image: &python python:3.13-alpine
+      command: [python, /lab/fixture.py, configure]
+      volumeMounts: &fixtureMounts
+        - {name: scripts, mountPath: /lab, readOnly: true}
+        - {name: credentials, mountPath: /creds, readOnly: true}
+        - {name: qbt-data, mountPath: /config}
+  containers:
+    - name: qbt
+      image: ghcr.io/home-operations/qbittorrent:5.3.1@sha256:fcdbc4ac4a66d8c205ac67e4fe1b578158aaee0a50369c3d04918977f4f359c4
+      readinessProbe:
+        exec: {command: [sh, -c, 'wget -qO /dev/null http://127.0.0.1:8080/']}
+        periodSeconds: 2
+      volumeMounts:
+        - {name: qbt-data, mountPath: /config}
+    - name: fixture
+      image: *python
+      command: [python, -u, /lab/fixture.py, serve]
+      volumeMounts: *fixtureMounts
+    - name: qbrr
+      image: ghcr.io/buroa/qbrr:0.1.6@sha256:50baeb6633f144b7220777c56a8d501ea708d43043e28eb416d93e4e96efe06b
+      env:
+        - {name: QBITTORRENT_HOST, value: 'http://127.0.0.1:8081'}
+        - {name: QBITTORRENT_USERNAME, valueFrom: {secretKeyRef: {name: fixture-login, key: username}}}
+        - {name: QBITTORRENT_PASSWORD, valueFrom: {secretKeyRef: {name: fixture-login, key: password}}}
+    - name: qui
+      image: ghcr.io/autobrr/qui:v1.37.0
+      readinessProbe:
+        tcpSocket: {port: 7476}
+        periodSeconds: 2
+      env:
+        - {name: QUI__CHECK_FOR_UPDATES, value: 'false'}
+        - {name: QUI__TRACKER_ICONS_FETCH_ENABLED, value: 'false'}
+      volumeMounts:
+        - {name: qui-data, mountPath: /config}
