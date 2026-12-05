@@ -10,6 +10,10 @@
 - **media**: route Prowlarr through the shared VPN gateway
 - **media**: use ProtonVPN port forwarding for qBittorrent
 
+### Changed
+
+- **gtd**: serve the knowledge base as BUVIS InfoMesh from the `bim` repo at bim.buvis.net (was zkn.buvis.net)
+
 ### Fixed
 
 - **flux**: keep Git sync working when SSH port 22 is blocked
