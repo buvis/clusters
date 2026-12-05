@@ -16,8 +16,8 @@ spec:
     cleanupOnFail: true
   chart:
     spec:
-      chart: minio
       # renovate: registryUrl=https://charts.min.io/
+      chart: minio
       version: 5.0.14
       sourceRef:
         kind: HelmRepository
