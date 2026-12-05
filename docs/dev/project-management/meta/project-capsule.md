@@ -30,8 +30,8 @@ Generated: 2026-12-04
 
 ## Active Work
 
-- None in flight. PRD 00001 (VPN gateway) is done; autopilot batch 202611291615 is at `phase: done`.
-- Backlog: PRD 00002 gated Longhorn upgrades (buvisctl gate, then 1.9.1 to 1.13.0 catch-up), PRD 00003 cluster hygiene. Spike specs in `docs/dev/project-management/spikes/`: kyverno-cel, worker-disks, qbrr-to-qui, flux-ssh-port22.
+- PRD 00003 (cluster hygiene) entered build on 2026-12-05 in batch 202612051542.
+- Backlog: PRD 00002 gated Longhorn upgrades (buvisctl gate, then 1.9.1 to 1.13.0 catch-up). Spike specs in `docs/dev/project-management/spikes/`: kyverno-cel, worker-disks, qbrr-to-qui, flux-ssh-port22.
 - Open items live in `docs/dev/project-management/notes/follow-ups-2026-11-29.md`: 3 charts.buvis.net certificate, 4 Kyverno CEL, 5 worker disks, 6 Renovate for longhorn/minio, 7 qbrr, 8 small cleanups, 9 Flux port-22 hang, 12 qBittorrent legacy LAN port.
 - Flux pulls from GitHub SSH on port 443 with the existing identity and trusted host key.
 

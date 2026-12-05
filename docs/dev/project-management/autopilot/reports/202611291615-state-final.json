@@ -1,0 +1,103 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "id": "202611291615",
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00001-vpn-pod-gateway-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 2,
+        "escalated_decisions": 0,
+        "tasks_completed": 8,
+        "tasks_total": 8,
+        "lane": "full",
+        "lane_reason": "uncardable",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.4.1",
+      "warden@buvis-plugins": "0.14.1"
+    },
+    "catchup_completed_at": "2026-11-30T11:45:00Z",
+    "catchup_head_sha": "624e1a34176f13fee70d5596a881d9f75a318c8e",
+    "parks_consecutive": 0
+  },
+  "prd_budget_since": "2026-11-29T15:15:46Z",
+  "prd": "00001-vpn-pod-gateway-v1.md",
+  "catchup_mode": "run",
+  "design_mode": "skip",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "uncardable",
+  "lane_effective": "full",
+  "work_start_sha": "791e6b2963faadd855ff7b3f8e37b847492d24b5",
+  "repo_root": "/Users/bob/git/src/github.com/buvis/clusters",
+  "tasks": [],
+  "tasks_total": 0,
+  "tasks_completed": 0,
+  "autonomous_decisions": [
+    {
+      "issue": "VPN-A account lockout 2026-11-29 ~21:00 during task 2",
+      "action": "restart gateway alone after the wait, then route apps via tasks 3-5; resume each app HelmRelease only after its routing commit",
+      "reason": "user chose gateway-first over sidecars-first",
+      "cycle": 0,
+      "severity": "high"
+    },
+    {
+      "issue": "Helm upgrade leaves the Kyverno-injected gluetun container in the live Deployment/StatefulSet after the annotation is removed (Helm never owned it)",
+      "action": "after each routing commit + HR resume, remove the gluetun container from the live controller with a JSON patch that first tests the container name; verify the pod has no gluetun",
+      "reason": "a leftover gluetun sidecar would open a VPN-A OpenVPN session and defeat the one-session goal; deleting the policy in task 6 does not remove already-injected containers",
+      "cycle": 0,
+      "severity": "high"
+    }
+  ],
+  "catchup_probe": {
+    "batch_id": "202611291615",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-11-30T16:27:54Z"
+  },
+  "qwen_preflight": {
+    "batch_id": "202611291615",
+    "verdict": "healthy",
+    "detail": null,
+    "checked_at": "2026-11-30T11:50:00Z"
+  },
+  "cycle": 2,
+  "review_lenses": {
+    "consensus": "done",
+    "blind": "done",
+    "doubt": "done"
+  },
+  "doubts_rubric_verdicts": [
+    {
+      "rule_id": "D1",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D2",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D3",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D4",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D5",
+      "verdict": "pass"
+    }
+  ],
+  "contract_card": "# PRD 00001 closeout\n\n- PRD moved to done after two review cycles.\n- Consensus, blind and doubt/de-slop lenses completed.\n- The one-time VPN-A gateway deletion test already ran. Do not repeat it.\n- The maintainer closed the rotation follow-up. Secret references remain in the follow-up note.\n- Batch drained. No next phase."
+}
