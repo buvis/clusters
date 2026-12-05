@@ -33,3 +33,4 @@
 {"id":"a5da5f84","kind":"pat","task":"6","queued_at":1796506175,"prompt_bytes":8672}
 {"id":"a5da5f84","ended_at":1796506199,"elapsed_s":24,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1796506241,"phase":"done","prd":"00003-cluster-hygiene-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1796506464,"phase":"done","prd":"00003-cluster-hygiene-v1.md"}

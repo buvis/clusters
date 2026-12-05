@@ -30,9 +30,13 @@ Generated: 2026-12-05
 
 ## Active Work
 
-- PRD 00003 (cluster hygiene) entered build on 2026-12-05 in batch 202612051542.
-- Backlog: PRD 00002 gated Longhorn upgrades (buvisctl gate, then 1.9.1 to 1.13.0 catch-up). Spike specs in `docs/dev/project-management/spikes/`: kyverno-cel, worker-disks, qbrr-to-qui, flux-ssh-port22.
-- Open items live in `docs/dev/project-management/notes/follow-ups-2026-11-29.md`: 3 charts.buvis.net certificate, 4 Kyverno CEL, 5 worker disks, 6 Renovate for longhorn/minio, 7 qbrr, 8 small cleanups, 9 Flux port-22 hang, 12 qBittorrent legacy LAN port.
+### Batch 202612051542
+- [x] 00003-cluster-hygiene-v1 (1 cycle)
+- [ ] 00002-longhorn-gated-upgrades-v1 (backlog: buvisctl gate, then Longhorn 1.9.1 to 1.13.0 catch-up)
+
+Observations: sonnet-run.sh OAuth expired during PRD 00003 review; native subagents stood in. Spike specs in `docs/dev/project-management/spikes/`: kyverno-cel, worker-disks, qbrr-to-qui, flux-ssh-port22.
+
+- Open items live in `docs/dev/project-management/notes/follow-ups-2026-11-29.md`: 3 charts.buvis.net certificate, 4 Kyverno CEL, 5 worker disks, 6 Renovate for longhorn (MinIO part done), 7 qbrr, 9 Flux port-22 hang. Items 8 and 12 closed by PRD 00003.
 - Flux pulls from GitHub SSH on port 443 with the existing identity and trusted host key.
 
 ## Related context
