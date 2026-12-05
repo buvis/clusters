@@ -22,3 +22,31 @@ Flux stays on port 443. No firewall or node config changes.
 ## Graduates to
 
 Either a PRD that fixes the MTU or bridge setting on feynman, or a closing note in follow-up item 9 that port 443 is the permanent choice with the evidence attached.
+
+## Run the prototype
+
+From this directory, run `bash demo.sh`. Docker runs the probe in a container with only loopback networking. Its port 22 listener sends an SSH banner and then stalls. Its port 443 listener runs OpenSSH with a temporary host key.
+
+Run `bash render.sh` to print the scratch namespace and seven node-pinned pods. Each pod logs both endpoints, the actual IPv4 address, the last SSH step, and the final diagnostic line. Rendering requires no cluster access.
+
+## Observed in the sandbox
+
+| Endpoint | Last step | Handshake |
+| --- | --- | --- |
+| Loopback 22 | Client sent key exchange init | Incomplete at deadline |
+| Loopback 443 | Server refused login without credentials | Complete |
+
+Both small and large IPv4 packets passed on the deliberately stalled path. The probe sent two packets of each size. A stall at key exchange alone cannot identify an MTU fault. UDP tracepath and ICMP ping use different protocols from SSH and can encounter different filtering.
+
+## Assumptions
+
+- IPv4 covers the path of interest (guess). The probe records each peer address because the GitHub hostnames can resolve differently.
+- Receiving the server's new keys with its ED25519 host key verified counts as a completed SSH handshake (guess). The pod trusts the [published GitHub key](https://api.github.com/meta) and sends no credentials.
+- A pod in the scratch namespace can represent the source-controller network path (guess). Namespace policy, node placement, and SSH client differences can affect the result.
+
+## Open questions
+
+- Does the failure still reproduce, at which step, and on which workers?
+- Do affected workers show packet-size-dependent loss to the same resolved address? What do healthy workers show?
+
+Only the fixture has run. The seven worker manifests rendered locally. The December 1 observations remain the only cluster evidence for this spike.
