@@ -39,7 +39,6 @@ spec:
       tag: v0.6.0@sha256:892800fc6ebfa825560488b98086e6627698f38774f99a252899f3d768334c97
     securityContext:
       runAsUser: 1001
-      fsGroup: 1001
       runAsNonRoot: true
     resources:
       requests:
