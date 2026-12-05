@@ -297,6 +297,19 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual(result["end"] - result["start"], 120)
         self.assert_summary(result, "failed", "stopped", "playing", 2)
 
+    def test_playing_observed_after_deadline_retains_failure_evidence(self):
+        # A forward clock jump crosses the deadline during the first recovery probe.
+        result = self.run_watchdog(recovery=["playing"], latency=121)
+        self.assertEqual(result["code"], 1, result["output"])
+        self.assert_restarts(result)
+        self.assert_notifications(result, "high")
+        recovery = [event for event in self.select(result, "mopidy") if event["recovery"]]
+        self.assertEqual([event["time"] - result["start"] for event in recovery], [0])
+        self.assertEqual(result["end"] - result["start"], 121)
+        self.assertEqual([event for event in self.select(result, "sleep")
+                          if event["time"] >= result["start"] + 120], [])
+        self.assert_summary(result, "failed", "playing", "playing", 1)
+
     def test_restart_and_rollout_failures_are_kept_separate(self):
         for field in ("snapserver_restart", "snapserver_rollout", "mopidy_restart", "mopidy_rollout"):
             with self.subTest(field=field):
