@@ -153,7 +153,7 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 
 ## Checks nobody ran yet
 
-- [x] Log in to one app through authentik: the maintainer applied the
-  authentik Terraform on 2026-12-05 and reported it working.
+- Log in to one app through authentik. The maintainer applied the bim
+  Terraform change on 2026-12-05; no login was tested yet.
 - [x] Open each database after the cnpg chart jump: on 2026-12-05 authentik
   (244 tables), windmill (147) and linkace (23) opened on `buvis-pg-cluster`.
