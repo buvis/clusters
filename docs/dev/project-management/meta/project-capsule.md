@@ -49,7 +49,7 @@ Generated: 2026-12-04
 
 - Master pushes bypass the required `lint` check by design (admin exemption); lint also runs on push to `master` since 2026-12-05.
 - VPN verified 2026-12-04: routed apps egress via the VPN-A network, unrouted apps via the home IP, qBittorrent via the VPN-B network with `listen_port` equal to the forwarded port.
-- All Flux Kustomizations and media HelmReleases Ready on 2026-12-04. Not Ready: gtd/zettelkasten, radio/mopidy, radio/snapserver (no chart artifact from charts.buvis.net, item 3).
+- All HelmReleases Ready on 2026-12-05 except gtd/zettelkasten (expired GitLab token, follow-ups item 13). charts.buvis.net serves a valid GitHub Pages certificate with HTTPS enforced.
 
 ## Project Memories
 
