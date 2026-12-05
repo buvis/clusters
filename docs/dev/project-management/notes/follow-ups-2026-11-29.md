@@ -78,7 +78,9 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       GitHub PAT that no workspace uses now. The same PAT sits in the
       gitignored, never committed `cluster-home/test-area/koolna-test-private.yaml`.
       It was never public, so no rotation is needed. Delete the Secret; let
-      the PAT expire or delete it on GitHub as tidy-up.
+      the PAT expire or delete it on GitHub as tidy-up. Secret deleted
+      2026-12-05 (no Koolna left, no workload referenced it). Open: the
+      local file and the PAT itself.
 - [ ] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
       (SOPS, maintainer hand-off). Nothing uses it since PRD 00003.
 - [x] 17. **Investigate the two failed radio watchdog Jobs.** Both pods entered
