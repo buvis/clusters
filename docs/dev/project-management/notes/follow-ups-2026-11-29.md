@@ -15,7 +15,7 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [x] 2. **Close the credential rotation follow-up.** On 2026-12-03, the
       maintainer confirmed the credentials stayed private and decided
       rotation was unnecessary.
-- [ ] 3. **Fix the `charts.buvis.net` certificate** in the GitHub Pages
+- [x] 3. **Fix the `charts.buvis.net` certificate** in the GitHub Pages
       settings. Zettelkasten, mopidy and snapserver cannot reconcile until
       then. Cause (2026-12-05): Pages for `buvis/helm-charts` has the CNAME
       but GitHub never issued a certificate (`https_enforced: false`), so it
@@ -58,6 +58,13 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       `wg0`. Verify whether any LAN client needs the static Service before
       removing it. Verified dead 2026-12-04: gluetun admits only 8080
       inbound. Removal: PRD 00003.
+- [ ] 13. **Renew the zettelkasten GitLab token.** `SECRET_ZETTELKASTEN_REPO_CREDENTIALS`
+      fails with "HTTP Basic: Access denied" (2026-12-05), so the
+      mkdocs-git-sync pod crash-loops and gtd/zettelkasten stays not Ready.
+      Replace the value with SOPS, push, then force-reconcile the release.
+- [ ] 14. **Fix the windmill certificate.** The HTTP-01 challenge for
+      `windmill.bobiste.cz` has been pending for 222 days. The name resolves to
+      Cloudflare proxy addresses, so the challenge never reaches the cluster.
 
 ## Checks nobody ran yet
 
