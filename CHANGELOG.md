@@ -27,3 +27,4 @@
 ### Removed
 
 - **vpn**: retire legacy Gluetun sidecar injection and its watchdog
+- **media**: drop qBittorrent's unused LAN peer port
