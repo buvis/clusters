@@ -36,8 +36,10 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [ ] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
       pushes to `master` bypass the `lint` check. Pods and test-private:
-      PRD 00003. `docs/` is tracked now. Lint bypass: the agent token cannot
-      read branch protection; check the admin bypass in the repo settings.
+      PRD 00003. `docs/` is tracked now. Lint bypass (2026-12-05): classic branch protection requires `lint`
+      with `enforcement_level: non_admins`, so admin pushes skip it by design,
+      and `pr-check.yml` ran only on PRs. Lint now also runs on push to
+      `master`, so a bad direct push shows a red run.
 - [ ] 9. **Investigate the Flux Git source hang.** On 2026-12-01 it stayed
       reconciling for over seven minutes despite a 60-second timeout.
       Restarting `source-controller` restored it briefly, then it hung again.

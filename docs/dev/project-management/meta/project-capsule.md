@@ -47,7 +47,7 @@ Generated: 2026-12-04
 
 ## Project Health
 
-- Master pushes bypass the required `lint` check (follow-ups item 8).
+- Master pushes bypass the required `lint` check by design (admin exemption); lint also runs on push to `master` since 2026-12-05.
 - VPN verified 2026-12-04: routed apps egress via AS136787 PacketHub (NordVPN), unrouted apps via the home IP, qBittorrent via AS208172 Proton AG with `listen_port` equal to the forwarded port.
 - All Flux Kustomizations and media HelmReleases Ready on 2026-12-04. Not Ready: gtd/zettelkasten, radio/mopidy, radio/snapserver (no chart artifact from charts.buvis.net, item 3).
 
