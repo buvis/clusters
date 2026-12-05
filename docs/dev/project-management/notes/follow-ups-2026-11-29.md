@@ -88,12 +88,13 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       the PAT expire or delete it on GitHub as tidy-up. Secret deleted
       2026-12-05 (no Koolna left, no workload referenced it). Open: the
       local file and the PAT itself.
-- [ ] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
+- [x] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
       (SOPS, maintainer hand-off). Nothing uses it since PRD 00003.
       Inbound peers now reach qBittorrent through VPN-B's forwarded port
       (dynamic, in the gluetun log as `port forwarded is`), never through the
       home connection. Also remove any UniFi or cluster-router port forward
       for the old static port to `SVC_IP_BITTORRENT`: nothing listens there.
+      Done 2026-12-05: key dropped from SOPS, UniFi and pf forwards removed.
 - [x] 17. **Investigate the two failed radio watchdog Jobs.** Both pods entered
       `Failed`. Their watchdog containers terminated with `Error`, exit 1, and
       zero restarts. Times below are UTC.
