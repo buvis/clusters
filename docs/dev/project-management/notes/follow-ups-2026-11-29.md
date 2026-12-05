@@ -66,13 +66,20 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       removing it. Verified dead 2026-12-04: gluetun admits only 8080
       inbound. Removal: PRD 00003. Removed 2026-12-05; the live Service
       exposes only `http`. `SECRET_VPN_BT_FORWARD_PORT` is now unused.
-- [ ] 13. **Renew the zettelkasten GitLab token.** `SECRET_ZETTELKASTEN_REPO_CREDENTIALS`
+- [x] 13. **Renew the zettelkasten GitLab token.** `SECRET_ZETTELKASTEN_REPO_CREDENTIALS`
       fails with "HTTP Basic: Access denied" (2026-12-05), so the
       mkdocs-git-sync pod crash-loops and gtd/zettelkasten stays not Ready.
       Replace the value with SOPS, push, then force-reconcile the release.
+      Done 2026-12-05: the site is now `bim` (repo `gitlab.com/buvis/bim`,
+      `SECRET_BIM_REPO_CREDENTIALS`, bim.buvis.net, folder `notes`) and the
+      clone works. The build still fails in the mkdocs-zettelkasten plugin:
+      see item 20.
 - [ ] 14. **Fix the windmill certificate.** The HTTP-01 challenge for
       `windmill.bobiste.cz` has been pending for 222 days. The name resolves to
       Cloudflare proxy addresses, so the challenge never reaches the cluster.
+      Cause (2026-12-05): the TLS host was an old leftover; the ingress serves
+      windmill.buvis.net. Fixed to that host. Issuance now fails like every
+      other new order: item 18 (PRD 00004).
 - [ ] 15. **Remove the test-private leftovers.** The Secret
       `koolna/test-private-git` (created 2026-04-14, no owner) still holds a
       GitHub PAT that no workspace uses now. The same PAT sits in the
@@ -83,6 +90,10 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       local file and the PAT itself.
 - [ ] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
       (SOPS, maintainer hand-off). Nothing uses it since PRD 00003.
+      Inbound peers now reach qBittorrent through ProtonVPN's NAT-PMP port
+      (dynamic, in the gluetun log as `port forwarded is`), never through the
+      home connection. Also remove any UniFi or cluster-router port forward
+      for the old static port to `SVC_IP_BITTORRENT`: nothing listens there.
 - [x] 17. **Investigate the two failed radio watchdog Jobs.** Both pods entered
       `Failed`. Their watchdog containers terminated with `Error`, exit 1, and
       zero restarts. Times below are UTC.
@@ -121,9 +132,25 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       be `playing`. Test that sequence for exit 0 and no high alert. Test
       persistent `stopped` and `unreachable` for exit 1, one high alert and
       the recorded cause. In each case assert only one restart per deployment.
+- [ ] 18. **ACME HTTP-01 fails for every new order.** Since 2026-12-05 Let's
+      Encrypt's secondary validation gets a Cloudflare 522 for every
+      `*.buvis.net` host. All other certificates renew from 2026-12-29 and
+      expire from 2027-01-28. Fix: PRD 00004 (DNS-01 through Cloudflare).
+      It waits for `SECRET_CLOUDFLARE_DNS_TOKEN` (maintainer, SOPS).
+- [ ] 19. **Split the Flux root Kustomization from the apps**, so a new
+      `SECRET_*` key no longer stalls every Kustomization. Next: spike
+      `spikes/flux-layout-split/SPEC.md`.
+- [ ] 20. **Make mkdocs-zettelkasten build the bim vault.** 0.6.1 and master
+      crash on three different notes patterns. Next: spike
+      `docs/dev/project-management/spikes/real-vault-build/SPEC.md` in
+      buvis/mkdocs-zettelkasten.
+- [ ] 21. **Decide on windmill.** It runs one job (`f/personal/vim_tip_daily`,
+      daily 06:06) and costs nine pods and a database. Keep it or remove it.
+- [ ] 22. **Radio watchdog recovery window** (item 17 fix): PRD 00005.
 
 ## Checks nobody ran yet
 
-- Log in to one app through authentik.
+- [x] Log in to one app through authentik: the maintainer applied the
+  authentik Terraform on 2026-12-05 and reported it working.
 - [x] Open each database after the cnpg chart jump: on 2026-12-05 authentik
   (244 tables), windmill (147) and linkace (23) opened on `buvis-pg-cluster`.
