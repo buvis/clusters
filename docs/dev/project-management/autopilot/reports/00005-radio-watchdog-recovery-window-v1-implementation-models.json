@@ -1,0 +1,111 @@
+{
+  "fingerprint": "00c58f22802d68b2a1fa6ef5ef991d06a9458537f4321471a8da38b635270f30",
+  "snapshot": {
+    "prd": "00005-radio-watchdog-recovery-window-v1.md",
+    "cycle": 1,
+    "work_start_sha": "d1f284e172e0e23c870b1cf11d3be579c3f195a0",
+    "tasks": [
+      {
+        "id": "1",
+        "attempts": [
+          {
+            "attempt": 1,
+            "actual_model": "gpt-6.1-sol",
+            "actual_provider": "openai",
+            "implementor": "codex",
+            "outcome": "completed"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "attempts": [
+          {
+            "attempt": 1,
+            "actual_model": "gpt-6.1-sol",
+            "actual_provider": "openai",
+            "implementor": "codex",
+            "outcome": "escalated"
+          },
+          {
+            "attempt": 2,
+            "actual_model": "gpt-6-astra",
+            "actual_provider": "openai",
+            "implementor": "codex",
+            "outcome": "completed"
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "attempts": [
+          {
+            "attempt": 1,
+            "actual_model": "gpt-6.1-sol",
+            "actual_provider": "openai",
+            "implementor": "codex",
+            "outcome": "completed"
+          }
+        ]
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "task": "1",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-1-model.jsonl",
+      "line": 1,
+      "sha256": "17ef15be6d9262d466193ec2edd5b8fe6cbea6e9f8f987bc636ad79ab42cab88"
+    },
+    {
+      "task": "1",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-1-tess-model.jsonl",
+      "line": 1,
+      "sha256": "18fd8f005c345821812b2f2ee11fb73a6c0e89e9212ea100364a3b5779a4648d"
+    },
+    {
+      "task": "2",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-2-tess-model.jsonl",
+      "line": 1,
+      "sha256": "1d30cefe34b2c1be4bfa96093b0f7754cd8ac1bc97954676180733a9c1e84d85"
+    },
+    {
+      "task": "2",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-2-tess-deadline-model.jsonl",
+      "line": 1,
+      "sha256": "5ecddcdb1edd2f24e44a720f3f1ca45c0e1e08d6b6cae67541657ae0757b1f2d"
+    },
+    {
+      "task": "2",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-2-ivan-initial-model.jsonl",
+      "line": 1,
+      "sha256": "5255635f80b21010c606a1126f53755c902037d3ba8e42f1881e1ef816145f23"
+    },
+    {
+      "task": "2",
+      "role": "implementation",
+      "model": "gpt-6-astra",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-2-ivan-repair-model.jsonl",
+      "line": 1,
+      "sha256": "2632719a21e772d14945f2768b0e49c7e58ca697ad4e40f9b42e0cc8f651793c"
+    },
+    {
+      "task": "3",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-3-model.jsonl",
+      "line": 1,
+      "sha256": "961705fee6fca2c7a99c88ee7b6ac88ff87e40c60239043e7c378a541468432e"
+    }
+  ]
+}

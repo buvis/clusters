@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-12-05T22:52:45.267480+00:00",
+  "cronjob_uid": "fd405723-c79b-4eca-94a6-559c403f9a6a",
+  "schedule": "*/2 * * * *",
+  "lastScheduleTime": "2026-12-05T22:52:00Z",
+  "termination_write_present": false,
+  "recovery_sleep_30": true,
+  "failed_pods": [
+    {
+      "name": "snapcast-watchdog-29915080-lws8m",
+      "uid": "f7cb0d5f-cbe9-4fb8-b44f-f2674cd4efba"
+    },
+    {
+      "name": "snapcast-watchdog-29917474-whkcc",
+      "uid": "8385991c-0311-4c86-968b-14a38132c7a7"
+    }
+  ]
+}
