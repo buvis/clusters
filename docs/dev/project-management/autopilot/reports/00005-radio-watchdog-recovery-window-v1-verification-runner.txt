@@ -1,0 +1,31 @@
+import re
+import subprocess
+import sys
+commands = [
+    ["bash", "cluster-home/tests/snapcast-watchdog.sh"],
+    ["bash", "cluster-home/tests/qbittorrent-port.sh"],
+    ["bash", "cluster-home/tests/vpn-private-keys.sh"],
+]
+failed = 0
+passed = 0
+skipped = 0
+for index, command in enumerate(commands):
+    result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=600)
+    output = result.stdout + result.stderr
+    print("COMMAND: " + " ".join(command), flush=True)
+    print(output, end="", flush=True)
+    print("COMMAND_EXIT: " + str(result.returncode), flush=True)
+    if index == 0:
+        count = re.search(r"Ran (\d+) tests?", output)
+        if count is None:
+            print("Cannot parse unittest test count", flush=True)
+            failed += 1
+        elif result.returncode == 0:
+            passed = int(count.group(1))
+        else:
+            failed += 1
+    elif result.returncode != 0:
+        failed += 1
+exit_code = int(failed > 0)
+print(f"PASS {passed} FAIL {failed} SKIP {skipped} EXIT {exit_code}", flush=True)
+sys.exit(exit_code)
