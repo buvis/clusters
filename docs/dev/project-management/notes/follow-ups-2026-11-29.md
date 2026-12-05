@@ -35,8 +35,8 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       auto-merges; `buvisctl` gates each step (PRD 00002). MinIO: PRD 00003.
       MinIO part done 2026-12-05 (PRD 00003): the comment sits above
       `chart: minio`. Longhorn stays open under PRD 00002.
-- [ ] 7. **Replace qbrr** (unmaintained, author points to `qui`), or rename
-      `qbrr.yaml` so Renovate sees it. Next: spike `spikes/qbrr-to-qui/SPEC.md`.
+- [ ] 7. **Replace qbrr with qui for newly added torrents.** The spike verified
+      tracker recovery. Cutover is tracked in [PRD 00006](../prds/backlog/00006-qbrr-to-qui-v1.md).
 - [x] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
       pushes to `master` bypass the `lint` check. Pods and test-private:
