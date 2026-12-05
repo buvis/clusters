@@ -81,8 +81,44 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       the PAT expire or delete it on GitHub as tidy-up.
 - [ ] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
       (SOPS, maintainer hand-off). Nothing uses it since PRD 00003.
-- [ ] 17. **Two Failed `radio/snapcast-watchdog` job pods** (2026-11-17,
-      2026-11-19) are not evictions. Check why the job failed.
+- [x] 17. **Investigate the two failed radio watchdog Jobs.** Both pods entered
+      `Failed`. Their watchdog containers terminated with `Error`, exit 1, and
+      zero restarts. Times below are UTC.
+
+      | Pod | Node | Pod start | Watchdog start / finish | Job marked failed |
+      |---|---|---|---|---|
+      | `snapcast-watchdog-29915080-lws8m` | buvis-worker-07 | Nov 17 08:40:00 | 08:40:03 / 08:41:17 | 08:41:20 |
+      | `snapcast-watchdog-29917474-whkcc` | buvis-worker-01 | Nov 19 00:34:00 | 00:34:03 / 00:35:46 | 00:35:49 |
+
+      Both Jobs recorded `BackoffLimitExceeded` after one failure with zero
+      retries. The containers ran for 74 s and 103 s, below the 600 s deadline.
+      Neither recorded an OOM kill. Both retained scripts have one explicit
+      exit 1: after two unhealthy checks, attempt to restart snapserver then
+      Mopidy, wait 30 s, and alert if one Mopidy probe does not return
+      `playing`. An unreachable API takes the same path as stopped playback.
+
+      Kubernetes could no longer serve either container log or any matching
+      Job or pod events. The retained rollout histories start on Nov 29 for
+      snapserver and Dec 5 for Mopidy. The script tolerates rollout errors,
+      so successful restarts at the incident times cannot be confirmed.
+      ntfy's 12-hour cache had expired and its current log starts Nov 28.
+      Delivery of either manual-intervention alert, the exact probe results,
+      and any link to CPU steal on feynman remain unknown.
+
+      At Dec 5 21:29 UTC the CronJob retained three failed Jobs (`29915080`,
+      `29917474`, `29931770`) and one success (`29941768`, Dec 5 21:28).
+      These are the configured history limits. The Nov 28 22:50 failure also
+      recorded `BackoffLimitExceeded`, but its pod was gone and its exit cause
+      is unknown. Both November 17/19 pods were kept. The cluster stayed read-only.
+
+      **Proposed fix and regression test.** Poll Mopidy for a bounded recovery
+      window after the rollouts. On failure, write the rollout results and
+      final probe state to the container termination message. A local replay
+      of the retained script with mocked commands confirmed that it exits 1
+      after the first post-restart `stopped` even when the next reply would
+      be `playing`. Test that sequence for exit 0 and no high alert. Test
+      persistent `stopped` and `unreachable` for exit 1, one high alert and
+      the recorded cause. In each case assert only one restart per deployment.
 
 ## Checks nobody ran yet
 

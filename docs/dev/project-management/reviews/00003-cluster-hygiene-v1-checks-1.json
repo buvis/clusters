@@ -1,0 +1,18 @@
+[
+  {
+    "cycle": 1,
+    "finding": "The recorded live Service result covers its port name. The review also requires Flux readiness after the push. Check the post-push record for `Ready=True` on every Flux Kustomization and media HelmRelease. The corresponding checks are `kubectl get kustomizations.kustomize.toolkit.fluxcd.io -A` and `kubectl -n media get helmreleases.helm.toolkit.fluxcd.io`, using the cluster-home kubeconfig.",
+    "file": null,
+    "command": "kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig wait kustomizations.kustomize.toolkit.fluxcd.io -A --all --for=condition=Ready --timeout=60s",
+    "source": "bob",
+    "result": {"exit": 0}
+  },
+  {
+    "cycle": 1,
+    "finding": "The recorded live Service result covers its port name. The review also requires Flux readiness after the push. Check the post-push record for `Ready=True` on every Flux Kustomization and media HelmRelease. The corresponding checks are `kubectl get kustomizations.kustomize.toolkit.fluxcd.io -A` and `kubectl -n media get helmreleases.helm.toolkit.fluxcd.io`, using the cluster-home kubeconfig.",
+    "file": null,
+    "command": "kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n media wait helmreleases.helm.toolkit.fluxcd.io --all --for=condition=Ready --timeout=60s",
+    "source": "bob",
+    "result": {"exit": 0}
+  }
+]
