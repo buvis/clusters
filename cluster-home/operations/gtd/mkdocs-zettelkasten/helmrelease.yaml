@@ -50,8 +50,8 @@ spec:
       repo: https://gitlab.com/buvis/bim.git
       credentials: ${SECRET_BIM_REPO_CREDENTIALS}
       branch: master
-      docsDir: bim
-      editUri: https://gitlab.com/buvis/bim/edit/master/bim
+      docsDir: notes
+      editUri: https://gitlab.com/buvis/bim/edit/master/notes
       updateInterval: 60
       logLevel: warning
       siteName: BUVIS InfoMesh
