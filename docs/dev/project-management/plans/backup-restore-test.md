@@ -420,7 +420,7 @@ This stage deletes the live data of one app and restores it.
 ## Findings to fix (input for a PRD)
 
 Found by reading. Nothing is fixed. F1 to F14 are in order of risk. F15 to
-F17 came later (2026-12-05); F15 and F16 are high.
+F18 came later (2026-12-05); F15 and F16 are high.
 
 - [ ] F1. **`buvisctl restore` can empty a volume and not restore it.** The
       job script has no `set -e`, so `rm -rf` runs after a failed repository
@@ -496,12 +496,27 @@ F17 came later (2026-12-05); F15 and F16 are high.
       high. Move the caches out of the repository path.
 - [ ] F15. **One control plane node, and no etcd backup.** `buvis-master`
       is the only control plane node. That is a decision
-      (`src/cluster/high-availability.md` in buvis/docs). No job takes an
-      etcd snapshot (repo and CronJob list, 2026-12-05). If the disk of that
-      VM is lost, the cluster state is lost. The recovery is then a rebuild
-      from git and a restore of all volumes and of Postgres. A backup of the
-      VM on Proxmox: see resolved question 8. Fix: a scheduled
-      `talosctl etcd snapshot` to the NAS, or a VM backup.
+      (`src/cluster/high-availability.md` in buvis/docs). No etcd backup
+      exists (user, 2026-12-05; repo and CronJob list). The volume data is
+      on the data disks of the workers. Longhorn keeps its index of that
+      data in etcd.
+      - Control plane VM lost, workers intact: the data stays on the disks,
+        but without etcd Longhorn cannot use it. The recovery is a rebuild
+        from git and a restore of all volumes (up to 24 hours lost) and of
+        Postgres. With a recent etcd snapshot,
+        `talosctl bootstrap --recover-from` brings the cluster and the
+        volumes back with current data.
+      - House lost: an etcd snapshot does not help. Git holds the cluster
+        state.
+
+      Fix: an etcd snapshot every few hours, stored on the NAS and
+      encrypted in B2, with a copy of the control plane machine config
+      (`generated-config/controlplane.yaml`, which is only on the
+      workstation). Talos needs the same secret material so that the
+      workers join the recovered control plane. Test the recovery in a
+      throwaway Talos cluster. Limit from the Longhorn documentation: copies
+      that Longhorn rebuilt after the snapshot need manual work, so the
+      snapshot must be recent. Not tested here.
 - [ ] F16. **The published rebuild procedure is stale.**
       `src/cluster/recreate.md` in buvis/docs names the commands
       `backup-pvcs`, `recreate-backup-jobs`, `restore-pvcs` and
@@ -515,6 +530,15 @@ F17 came later (2026-12-05); F15 and F16 are high.
       sets no `encryption`, so the protection is the B2 access control and
       the bucket default. The Kopia backups are encrypted with the
       repository password. Check the bucket encryption setting in step 12.
+- [ ] F18. **14 of 27 Longhorn volumes have all copies on one Proxmox
+      host.** The control plane and workers 01 to 03 are on higgs. Workers
+      04 to 07 are on feynman. No node has a zone label, so Longhorn cannot
+      spread the copies over the two hosts (measured 2026-12-05). A loss of
+      higgs loses these 14 volumes and the control plane. A loss of feynman
+      loses no volume. Fix: label each node with its host as zone, so that
+      Longhorn keeps a copy on each host. One copy of each volume is about
+      306 GiB nominal; feynman has 680 GB. Not checked against the Longhorn
+      scheduling limits.
 
 ## Out of scope
 
@@ -542,6 +566,9 @@ F17 came later (2026-12-05); F15 and F16 are high.
 - <https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys>
 - buvis/docs (docs.buvis.net): `src/cluster/recreate.md`,
   `src/cluster/high-availability.md`
+- <https://docs.siderolabs.com/talos/v1.13/build-and-extend-talos/cluster-operations-and-maintenance/disaster-recovery.md>
+- <https://documentation.suse.com/cloudnative/storage/latest/en/snapshots-backups/restore-cluster-rancher-snapshot.html>
+- <https://longhorn.io/kb/restoring-data-from-an-orphaned-replica-directory/>
 
 ## Decisions (2026-12-05)
 
@@ -650,9 +677,10 @@ Look at D3 again after stage C and after the fix of F15.
    in step 20.
 6. **Place of the runbook**: decision D2.
 7. **Full rebuild rehearsal**: decision D3.
-8. **Backup of the control plane VM** (new, F15): open. See "Unresolved
-   questions". The agent cannot read the Proxmox backup jobs (SSH from its
-   sandbox is refused).
+8. **Backup of the control plane state** (new, F15): none. No etcd backup
+   exists (user, 2026-12-05). The agent takes this as: no backup of the VM
+   either. The agent cannot read the Proxmox backup jobs (SSH from its
+   sandbox is refused). The fix is in F15; it does not change a test step.
 
 ## Seen outside the scope (2026-12-05)
 
@@ -662,6 +690,4 @@ Look at D3 again after stage C and after the fix of F15.
 
 ## Unresolved questions
 
-1. Does Proxmox or another tool back up the control plane VM
-   `buvis-master` (F15)? Asked 2026-12-05; the user wants to clarify the
-   question first.
+None (2026-12-05). All eight questions are in "Resolved questions".
