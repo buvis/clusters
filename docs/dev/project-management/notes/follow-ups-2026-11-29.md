@@ -31,15 +31,22 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       `# renovate:` comment above `chart:`. Decide first whether a Longhorn
       minor upgrade may automerge. Decided 2026-12-05: Longhorn never
       auto-merges; `buvisctl` gates each step (PRD 00002). MinIO: PRD 00003.
+      MinIO part done 2026-12-05 (PRD 00003): the comment sits above
+      `chart: minio`. Longhorn stays open under PRD 00002.
 - [ ] 7. **Replace qbrr** (unmaintained, author points to `qui`), or rename
       `qbrr.yaml` so Renovate sees it. Next: spike `spikes/qbrr-to-qui/SPEC.md`.
-- [ ] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
+- [x] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
       pushes to `master` bypass the `lint` check. Pods and test-private:
       PRD 00003. `docs/` is tracked now. Lint bypass (2026-12-05): classic branch protection requires `lint`
       with `enforcement_level: non_admins`, so admin pushes skip it by design,
       and `pr-check.yml` ran only on PRs. Lint now also runs on push to
       `master`, so a bad direct push shows a red run.
+      Done 2026-12-05 (PRD 00003): deleted 26 Evicted June pods (10
+      kube-tools/kyverno-reports-controller, 8 openfaas/prometheus, 8
+      storage/csi-attacher) and the `koolna/test-private` Koolna with its
+      pod, Service and both PVCs. No premise failed. The Secret
+      `koolna/test-private-git` has no owner, so it remains: see item 15.
 - [ ] 9. **Investigate the Flux Git source hang.** On 2026-12-01 it stayed
       reconciling for over seven minutes despite a 60-second timeout.
       Restarting `source-controller` restored it briefly, then it hung again.
@@ -53,11 +60,12 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       containers read `WIREGUARD_PRIVATE_KEY` through `secretKeyRef`
       (`vpn/vpn-gateway-wireguard`, `media/qbittorrent-wireguard`).
       Regression test: `bash cluster-home/tests/vpn-private-keys.sh`.
-- [ ] 12. **Check qBittorrent's legacy LAN port.** The LoadBalancer retains
+- [x] 12. **Check qBittorrent's legacy LAN port.** The LoadBalancer retains
       a static peer port. qBittorrent binds to the dynamic VPN-B port on
       `wg0`. Verify whether any LAN client needs the static Service before
       removing it. Verified dead 2026-12-04: gluetun admits only 8080
-      inbound. Removal: PRD 00003.
+      inbound. Removal: PRD 00003. Removed 2026-12-05; the live Service
+      exposes only `http`. `SECRET_VPN_BT_FORWARD_PORT` is now unused.
 - [ ] 13. **Renew the zettelkasten GitLab token.** `SECRET_ZETTELKASTEN_REPO_CREDENTIALS`
       fails with "HTTP Basic: Access denied" (2026-12-05), so the
       mkdocs-git-sync pod crash-loops and gtd/zettelkasten stays not Ready.
@@ -65,6 +73,16 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [ ] 14. **Fix the windmill certificate.** The HTTP-01 challenge for
       `windmill.bobiste.cz` has been pending for 222 days. The name resolves to
       Cloudflare proxy addresses, so the challenge never reaches the cluster.
+- [ ] 15. **Remove the test-private leftovers.** The Secret
+      `koolna/test-private-git` (created 2026-04-14, no owner) still holds a
+      GitHub PAT. The same PAT sits in plain text in the gitignored, never
+      committed `cluster-home/test-area/koolna-test-private.yaml`. Revoke
+      the PAT on GitHub if it is still live, then delete the Secret and the
+      local file.
+- [ ] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
+      (SOPS, maintainer hand-off). Nothing uses it since PRD 00003.
+- [ ] 17. **Two Failed `radio/snapcast-watchdog` job pods** (2026-11-17,
+      2026-11-19) are not evictions. Check why the job failed.
 
 ## Checks nobody ran yet
 
