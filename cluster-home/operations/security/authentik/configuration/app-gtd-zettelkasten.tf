@@ -6,19 +6,19 @@ resource "authentik_group" "gtd_zettelkasten_users" {
 
 resource "authentik_provider_proxy" "gtd_zettelkasten" {
   name               = "gtd-zettelkasten"
-  external_host      = "https://zkn.buvis.net"
+  external_host      = "https://bim.buvis.net"
   mode               = "forward_single"
   authorization_flow = data.authentik_flow.default_authorization_flow.id
   access_token_validity = "hours=24"
 }
 
 resource "authentik_application" "gtd_zettelkasten" {
-  name              = "Bob's Zettelkasten"
-  slug              = "zkn"
+  name              = "BUVIS InfoMesh"
+  slug              = "bim"
   group             = "GTD"
   protocol_provider = resource.authentik_provider_proxy.gtd_zettelkasten.id
   meta_icon         = "https://forum.zettelkasten.de/uploads/editor/rr/lpcpgexiuejl.png"
-  meta_description  = "Zettelkasten"
+  meta_description  = "BUVIS InfoMesh"
   open_in_new_tab   = true
 }
 
