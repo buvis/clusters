@@ -75,10 +75,10 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       Cloudflare proxy addresses, so the challenge never reaches the cluster.
 - [ ] 15. **Remove the test-private leftovers.** The Secret
       `koolna/test-private-git` (created 2026-04-14, no owner) still holds a
-      GitHub PAT. The same PAT sits in plain text in the gitignored, never
-      committed `cluster-home/test-area/koolna-test-private.yaml`. Revoke
-      the PAT on GitHub if it is still live, then delete the Secret and the
-      local file.
+      GitHub PAT that no workspace uses now. The same PAT sits in the
+      gitignored, never committed `cluster-home/test-area/koolna-test-private.yaml`.
+      It was never public, so no rotation is needed. Delete the Secret; let
+      the PAT expire or delete it on GitHub as tidy-up.
 - [ ] 16. **Drop `SECRET_VPN_BT_FORWARD_PORT`** from `cluster-secrets.yaml`
       (SOPS, maintainer hand-off). Nothing uses it since PRD 00003.
 - [ ] 17. **Two Failed `radio/snapcast-watchdog` job pods** (2026-11-17,
