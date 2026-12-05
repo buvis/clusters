@@ -49,7 +49,7 @@ spec:
         memory: 512Mi
     config:
       repo: https://gitlab.com/buvis/bim.git
-      credentials: ${SECRET_BIM_REPO_CREDENTIALS}
+      credentials: ${SECRET_BIM_REPO_CREDENTIALS:=}
       branch: master
       docsDir: bim
       editUri: https://gitlab.com/buvis/bim/edit/master/bim
