@@ -72,34 +72,40 @@ elif name == "kubectl":
     sys.exit(config.get(key, 0))
 elif name == "curl":
     url = args[-1]
+    event("request", url=url)
     recovery = (root / "recovery_start").exists()
-    if url == "http://fixture/mopidy":
+    data = next((args[i + 1] for i, value in enumerate(args)
+                 if value in ("-d", "--data", "--data-raw")), "")
+    if url == config["endpoints"]["mopidy"]:
         assert args[args.index("--max-time") + 1] == "5", args
         key = "recovery" if recovery else "initial"
         index = count(key + "_mopidy_count")
         states = config[key]
         state = states[min(index, len(states) - 1)]
-        event("mopidy", recovery=recovery, state=state)
+        event("mopidy", recovery=recovery, state=state,
+              method=json.loads(data).get("method"))
         if recovery:
             advance(config.get("latency", 0))
         if state == "unreachable":
             sys.exit(28)
         print(json.dumps({"result": state}))
-    elif url == "http://fixture/snapserver":
+    elif url == config["endpoints"]["snapserver"]:
         state = config.get("snapserver", "playing")
-        event("snapserver", recovery=recovery, state=state)
+        event("snapserver", recovery=recovery, state=state,
+              method=json.loads(data).get("method"))
         body = "" if state == "unreachable" else json.dumps(
             {"result": {"server": {"streams": [{"status": state}]}}})
         Path(args[args.index("-o") + 1]).write_text(body)
         print("HTTP=200 BYTES=" + str(len(body)) + " TIME=0")
         if not body:
             sys.exit(7)
-    elif url == "http://fixture/ntfy":
+    elif url == config["endpoints"]["notify"]:
         headers = [args[i + 1] for i, value in enumerate(args) if value == "-H"]
         priority = next(value.split(": ", 1)[1] for value in headers
                         if value.startswith("Priority: "))
         summary = root / "termination-log"
-        event("notify", priority=priority,
+        timeout = args[args.index("--max-time") + 1] if "--max-time" in args else None
+        event("notify", priority=priority, headers=headers, body=data, timeout=timeout,
               summary=summary.read_text() if summary.exists() else "")
         if priority == "high" and config.get("fail_high", False):
             sys.exit(22)
@@ -121,7 +127,10 @@ else:
 
 class WatchdogTests(unittest.TestCase):
     def run_watchdog(self, **config):
-        config = dict(initial=["stopped", "stopped"], recovery=["playing"]) | config
+        config = dict(initial=["stopped", "stopped"], recovery=["playing"],
+                      endpoints=dict(mopidy="http://fixture/mopidy",
+                                     snapserver="http://fixture/snapserver",
+                                     notify="http://fixture/ntfy"), token="offline-fixture") | config
         with tempfile.TemporaryDirectory(prefix="snapcast-watchdog-") as temporary:
             root = Path(temporary)
             (root / "bin").mkdir()
@@ -142,8 +151,9 @@ class WatchdogTests(unittest.TestCase):
             result = subprocess.run(
                 ["/bin/sh", str(script)], text=True, errors="replace", capture_output=True, timeout=10,
                 env=dict(os.environ, PATH=str(root / "bin"), FIXTURE=str(root), LC_ALL="C",
-                         MOPIDY_URL="http://fixture/mopidy", SNAPSERVER_URL="http://fixture/snapserver",
-                         NTFY_URL="http://fixture/ntfy", NTFY_TOKEN="offline-fixture"))
+                         MOPIDY_URL=config["endpoints"]["mopidy"],
+                         SNAPSERVER_URL=config["endpoints"]["snapserver"],
+                         NTFY_URL=config["endpoints"]["notify"], NTFY_TOKEN=config["token"]))
             events = [json.loads(line) for line in (root / "events").read_text().splitlines()]
             summary = root / "termination-log"
             return dict(code=result.returncode, output=result.stdout + result.stderr, events=events,
@@ -187,13 +197,18 @@ class WatchdogTests(unittest.TestCase):
         self.assertGreaterEqual(diagnostic[0]["time"], recovery[-1]["time"] + latency)
         self.assertLessEqual(recovery[-1]["time"] + latency - result["start"], 120)
 
-    def test_healthy_initial_or_second_probe_does_not_restart_or_notify(self):
+    def test_initial_health_requires_both_services(self):
         for states in (["playing"], ["stopped", "playing"]):
             with self.subTest(states=states):
                 result = self.run_watchdog(initial=states)
                 self.assertEqual(result["code"], 0, result["output"])
                 self.assertEqual(self.select(result, "kubectl"), [])
                 self.assertEqual(self.select(result, "notify"), [])
+        with self.subTest(mopidy="playing", snapserver="idle"):
+            result = self.run_watchdog(initial=["playing"], snapserver="idle")
+            self.assertEqual(result["code"], 0, result["output"])
+            self.assert_restarts(result)
+            self.assert_notifications(result, "low")
 
     def test_delayed_recovery_including_last_attempt_exits_successfully(self):
         for attempts, snapserver in ((3, "playing"), (12, "playing"), (12, "unreachable")):
@@ -201,23 +216,32 @@ class WatchdogTests(unittest.TestCase):
                 result = self.run_watchdog(recovery=["stopped"] * (attempts - 1) + ["playing"],
                                            latency=5, snapserver=snapserver)
                 self.assertEqual(result["code"], 0, "delayed recovery must succeed: " + result["output"])
+                self.assertEqual({event["method"] for event in self.select(result, "mopidy")},
+                                 {"core.playback.get_state"})
                 self.assert_restarts(result)
                 self.assert_notifications(result, "low")
                 self.assert_polling(result, attempts, latency=5)
                 self.assert_summary(result, "recovered", "playing", snapserver, attempts)
 
     def test_immediate_recovery_uses_only_mopidy(self):
+        endpoints = dict(mopidy="http://alternate.invalid/playback/rpc",
+                         snapserver="http://alternate.invalid/audio/jsonrpc",
+                         notify="http://alerts.invalid/topic")
         for snapserver in ("unreachable", "idle"):
             with self.subTest(snapserver=snapserver):
-                result = self.run_watchdog(snapserver=snapserver)
+                result = self.run_watchdog(snapserver=snapserver, endpoints=endpoints)
                 self.assertEqual(result["code"], 0, result["output"])
+                self.assertEqual({event["url"] for event in self.select(result, "request")},
+                                 set(endpoints.values()))
+                self.assertEqual({event["method"] for event in self.select(result, "snapserver")},
+                                 {"Server.GetStatus"})
                 self.assert_restarts(result)
                 self.assert_notifications(result, "low")
                 self.assert_polling(result, 1)
                 self.assert_summary(result, "recovered", "playing", snapserver, 1)
 
     def test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe(self):
-        for state in ("stopped", "unreachable"):
+        for state in ("stopped", "unreachable", "paused"):
             with self.subTest(state=state):
                 result = self.run_watchdog(recovery=[state], latency=5)
                 self.assertEqual(result["code"], 1, result["output"])
@@ -246,9 +270,20 @@ class WatchdogTests(unittest.TestCase):
                 self.assert_summary(result, "recovered", "playing", "playing", 1, **{field: 7})
 
     def test_failed_high_delivery_keeps_failure_summary(self):
-        result = self.run_watchdog(recovery=["stopped"], fail_high=True)
+        token = "different-offline-bearer-token"
+        result = self.run_watchdog(recovery=["stopped"], fail_high=True, token=token)
         self.assertEqual(result["code"], 1, result["output"])
         self.assert_notifications(result, "high")
+        notifications = self.select(result, "notify")
+        for notification in notifications:
+            self.assertEqual([header for header in notification["headers"]
+                              if header.lower().startswith("authorization:")],
+                             ["Authorization: Bearer " + token])
+            self.assertEqual(notification["timeout"], "10")
+        body = notifications[-1]["body"].lower()
+        self.assertIn("stopped", body)
+        self.assertIn("playing", body)
+        self.assertRegex(body, r"fail|unhealthy|not.*recover|manual.*intervention|still.*stopped")
         self.assert_summary(result, "failed", "stopped", "playing", 12)
 
 
