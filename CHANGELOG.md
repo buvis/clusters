@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- **windmill**: request the TLS certificate for windmill.buvis.net instead of an old host
 - **flux**: keep Git sync working when SSH port 22 is blocked
 - **media**: give Byparr 2 GiB to handle Cloudflare challenges
 - **media**: prevent Sabnzbd's legacy VPN sidecar from conflicting with the gateway

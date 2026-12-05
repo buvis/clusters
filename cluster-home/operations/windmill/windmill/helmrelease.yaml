@@ -110,5 +110,5 @@ spec:
         nginx.ingress.kubernetes.io/proxy-body-size: 50m
       tls:
         - hosts:
-            - windmill.bobiste.cz
+            - windmill.buvis.net
           secretName: windmill-crt
