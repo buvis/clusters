@@ -35,19 +35,19 @@ probe() {
 probe github.com 22
 probe ssh.github.com 443
 
+ip=$(sed -n 's/^debug1: Connecting to github\.com \[\([0-9.]*\)\].*/\1/p' "$scratch/22.log" | tail -n 1)
+if [[ -z "$ip" ]]; then
+  echo "Path checks unavailable: SSH recorded no IPv4 address."
+  exit 0
+fi
 if ! grep -Fq 'SSH2_MSG_NEWKEYS received' "$scratch/22.log"; then
-  ip=$(sed -n 's/^debug1: Connecting to github\.com \[\([0-9.]*\)\].*/\1/p' "$scratch/22.log" | head -n 1)
-  if [[ -z "$ip" ]]; then
-    echo "Path checks unavailable: SSH recorded no IPv4 address."
-    exit 0
-  fi
   echo "UDP tracepath to $ip (initial destination port 22)"
   timeout 15 tracepath -4 -n -m 15 -p 22 "$ip" || echo "tracepath exit=$?"
-  dev=$(ip -4 route get "$ip" | awk '{for (i=1;i<NF;i++) if ($i=="dev") {print $(i+1); exit}}')
-  mtu=$(cat "/sys/class/net/$dev/mtu")
-  # Include the 20-byte IPv4 and 8-byte ICMP headers in the packet budget.
-  for size in 56 "$(( (mtu < 1500 ? mtu : 1500) - 28 ))"; do
-    echo "IPv4 DF ping to $ip payload=$size interface=$dev mtu=$mtu"
-    ping -4 -n -M 'do' -s "$size" -c 2 -W 1 "$ip" || echo "ping exit=$?"
-  done
 fi
+dev=$(ip -4 route get "$ip" | awk '{for (i=1;i<NF;i++) if ($i=="dev") {print $(i+1); exit}}')
+mtu=$(cat "/sys/class/net/$dev/mtu")
+# Include the 20-byte IPv4 and 8-byte ICMP headers in the packet budget.
+for size in 56 "$(( (mtu < 1500 ? mtu : 1500) - 28 ))"; do
+  echo "IPv4 DF ping to $ip payload=$size interface=$dev mtu=$mtu"
+  ping -4 -n -M 'do' -s "$size" -c 2 -W 1 "$ip" || echo "ping exit=$?"
+done
