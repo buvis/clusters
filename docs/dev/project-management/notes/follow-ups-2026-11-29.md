@@ -27,6 +27,8 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       Next: spike `spikes/kyverno-cel/SPEC.md`.
 - [ ] 5. **Grow the worker disks** (22.8 GiB now). A large batch of updates
       evicts pods. Next: spike `spikes/worker-disks/SPEC.md`.
+      2026-12-05: growing is ruled out (Proxmox host disks fully allocated,
+      no rebuild wanted). The spike now tunes kubelet image GC instead.
 - [ ] 6. **Let Renovate see longhorn and minio charts**: move the
       `# renovate:` comment above `chart:`. Decide first whether a Longhorn
       minor upgrade may automerge. Decided 2026-12-05: Longhorn never
