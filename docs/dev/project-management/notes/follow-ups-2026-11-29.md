@@ -17,26 +17,34 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       rotation was unnecessary.
 - [ ] 3. **Fix the `charts.buvis.net` certificate** in the GitHub Pages
       settings. Zettelkasten, mopidy and snapserver cannot reconcile until
-      then.
+      then. Cause (2026-12-05): Pages for `buvis/helm-charts` has the CNAME
+      but GitHub never issued a certificate (`https_enforced: false`), so it
+      serves its `*.github.io` one. Remove and re-add the custom domain in
+      that repo's Pages settings, wait for the certificate, then enforce HTTPS.
 - [ ] 4. **Migrate Kyverno policies to CEL**, then remove the 3.9.2 pin and
       the Renovate hold. Spike first. See `kyverno-cel-migration.md`.
-      Smaller if item 1 removes the sidecar policy.
+      Smaller now: item 1 removed the sidecar policy.
+      Next: spike `spikes/kyverno-cel/SPEC.md`.
 - [ ] 5. **Grow the worker disks** (22.8 GiB now). A large batch of updates
-      evicts pods.
+      evicts pods. Next: spike `spikes/worker-disks/SPEC.md`.
 - [ ] 6. **Let Renovate see longhorn and minio charts**: move the
       `# renovate:` comment above `chart:`. Decide first whether a Longhorn
-      minor upgrade may automerge.
+      minor upgrade may automerge. Decided 2026-12-05: Longhorn never
+      auto-merges; `buvisctl` gates each step (PRD 00002). MinIO: PRD 00003.
 - [ ] 7. **Replace qbrr** (unmaintained, author points to `qui`), or rename
-      `qbrr.yaml` so Renovate sees it.
+      `qbrr.yaml` so Renovate sees it. Next: spike `spikes/qbrr-to-qui/SPEC.md`.
 - [ ] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
-      pushes to `master` bypass the `lint` check.
+      pushes to `master` bypass the `lint` check. Pods and test-private:
+      PRD 00003. `docs/` is tracked now. Lint bypass: the agent token cannot
+      read branch protection; check the admin bypass in the repo settings.
 - [ ] 9. **Investigate the Flux Git source hang.** On 2026-12-01 it stayed
       reconciling for over seven minutes despite a 60-second timeout.
       Restarting `source-controller` restored it briefly, then it hung again.
       SSH handshakes to `github.com:22` failed from workers 04 and 05;
       `ssh.github.com:443` worked. Flux now uses port 443 with the same
       verified GitHub host key. The port 22 failure remains unexplained.
+      Next: spike `spikes/flux-ssh-port22/SPEC.md`.
 - [x] 10. **Refresh the project capsule.** Done 2026-12-04. Its VPN section still describes
       the retired sidecars. Preserve its unrelated uncommitted changes.
 - [x] 11. **Keep the VPN private keys out of pod specs.** Both gluetun
@@ -46,9 +54,11 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [ ] 12. **Check qBittorrent's legacy LAN port.** The LoadBalancer retains
       a static peer port. qBittorrent binds to the dynamic VPN-B port on
       `wg0`. Verify whether any LAN client needs the static Service before
-      removing it.
+      removing it. Verified dead 2026-12-04: gluetun admits only 8080
+      inbound. Removal: PRD 00003.
 
 ## Checks nobody ran yet
 
 - Log in to one app through authentik.
-- Open each database after the cnpg chart jump (authentik, windmill, linkace).
+- [x] Open each database after the cnpg chart jump: on 2026-12-05 authentik
+  (244 tables), windmill (147) and linkace (23) opened on `buvis-pg-cluster`.
