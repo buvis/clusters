@@ -1097,10 +1097,14 @@ of the PRD".
       can lose data (not confirmed that the 2024 build is affected). Upgrade
       traps: the F2 flags are refused from 0.23.0, and LZ4 support is gone
       (the policy here is zstd). Run step 7 before and after an upgrade.
+      Fix: upgrade to the newest release, with an image tag that the
+      Renovate rule permits, so that Renovate sees the next releases.
 - [ ] F6. **Backup scripts hide failures.** No `set -e`. The exit code comes
       from `kopia repo disconnect`. A failed snapshot or a failed B2 sync
       ends as a completed Job. In the snapshot script, thaw the file system
-      in a `trap`, or a failed snapshot leaves the app volume frozen.
+      in a `trap`, or a failed snapshot leaves the app volume frozen. Fix:
+      `set -euo pipefail` in each backup script, the exit code of the
+      backup command as the exit code of the Job, and the thaw in a `trap`.
 - [ ] F7. **Postgres cannot restore from git.** `buvis-pg-cluster.yaml` has
       no `bootstrap.recovery`. A recovered cluster needs a new `serverName`
       to archive ("Expected empty archive"). Step 15 gives the manifest.
@@ -1147,7 +1151,8 @@ of the PRD".
       default is `default`, not an error. `bin/restore-pvcs` runs the tool
       in a `while read` loop, so the tool's question about a manual stop
       reads the list of volumes as its answer (`console.py:36`,
-      `bin/restore-pvcs:6-11`).
+      `bin/restore-pvcs:6-11`). Fix: repair the four defects together with
+      F1.
 - [ ] F14. **Sync log noise.** Kopia cache directories are inside the
       repository path. The sync lists their files as blobs and skips them
       ("ignoring BLOB not found: cache..."). The counts in the log are too
@@ -1181,7 +1186,9 @@ of the PRD".
       in `bin/` of this repo. The gaps: the page lists app backups for
       baikal (replaced by radicale) and linkace (now in Postgres). It has no
       Postgres recovery and no B2 path. It assumes a fresh backup and a live
-      NAS. Its restore step has the defects F1, F12 and F13.
+      NAS. Its restore step has the defects F1, F12 and F13. Fix: repair
+      the page and add the disaster branch (decisions D2 and D3, task 13
+      of the PRD).
 - [ ] F17. **Postgres backups have no encryption setting.** The ObjectStore
       sets no `encryption`, so the protection is the B2 access control and
       the bucket default. The Kopia backups are encrypted with the
