@@ -13,7 +13,10 @@ not start a test yet.
 - 2026-12-05: correction. The rebuild scripts exist in `bin/` (the user gave
   the path). An earlier version said that they were not found. See F16.
 
-Each test stage (B, C, D) needs the user's go-ahead before its first step.
+- 2026-12-05: the user decided D4. The in-place drill is not part of this
+  plan.
+
+Each test stage (B, C) needs the user's go-ahead before its first step.
 No stage starts while "Unresolved questions" has an entry.
 
 Research (2026-12-05, read-only): manifests, `buvisctl` code, the scripts in
@@ -66,12 +69,14 @@ The cluster has one control plane node (finding F15).
    that is used most.
 2. B2 second. The volume test is then a comparison with stage B. Postgres is
    the only new restore path.
-3. The in-place drill last. It deletes live data, and the tool has a defect
-   (finding F1). Decision D4 says where the drill goes.
+3. No in-place drill in this plan (decision D4). It deletes live data, and
+   the tool has a defect (finding F1). The PRD that repairs the tool gets
+   the drill as its acceptance test.
 
 ## No harm to the live cluster (reviewed 2026-12-05)
 
-Stages A, B, C and E obey these limits. Stage D does not: see decision D4.
+Each stage of this plan obeys these limits. The in-place drill does not, so
+it moved out of the plan (decision D4).
 
 1. They change no production object. They run no command in a production
    pod.
@@ -182,7 +187,7 @@ everything: steps 24 and 25.
    connect. Each Kopia client is the maintenance owner (`root@cluster`); a
    read-only client runs no maintenance.
 2. Restore to scratch volumes in namespace `restore-test`. Never to a live
-   PVC. The only exception is stage D.
+   PVC.
 3. Do not put the `snapshot.home.arpa/enabled` label on a scratch PVC.
    Kyverno would create a snapshot job that writes to the live repository.
    After each new claim, `kubectl -n restore-test get cronjobs` must show
@@ -680,35 +685,10 @@ everything: steps 24 and 25.
       the Postgres base backup completed, and `buvis-pg-cluster` still
       archives WAL (condition `ContinuousArchiving`).
 
-### Stage D: in-place drill with `buvisctl restore`
+### Stage D: not in this plan
 
-This stage deletes the live data of one app and restores it. Decision D4
-says if it stays in this plan.
-
-19. **Agent.** Check that finding F1 is fixed in
-    `buvisctl/commands/restore/`. If it is not fixed, do not do stage D: go
-    to step 24. The PRD of step 27 then gets this drill as the acceptance
-    test of the F1 fix.
-
-20. **User.** Select a low-value app. Default: PVC `jellyseerr-config` in
-    namespace `media`.
-
-21. **Agent.** Take a Longhorn snapshot of the volume of that PVC. Expected:
-    the snapshot shows in Longhorn. Without it, stop.
-
-22. **User.** Go to `cluster-home/`. Run
-    `test -n "$KOPIA_PASSWORD" && echo set`. Expected: `set`. If not, stop:
-    with an empty password the unfixed tool empties the volume. Then run:
-
-    ```sh
-    buvisctl restore jellyseerr-config -n media
-    ```
-
-    Expected: the tool reports the restore and starts the app.
-
-23. **Agent.** Check the app and its data. If the data is wrong, revert the
-    volume to the Longhorn snapshot. Delete the Longhorn snapshot after one
-    day.
+The in-place drill with `buvisctl restore` moved to the PRD of step 27
+(decision D4, user, 2026-12-05). The numbers 19 to 23 are not used.
 
 ### Stage E: close
 
@@ -745,7 +725,6 @@ says if it stays in this plan.
 | 15-16 Postgres recovery | | | | |
 | 17 Postgres point in time | | | | |
 | 18 backups after stage C | | | | |
-| 19-23 in-place drill | | | | |
 
 ## Findings to fix (input for a PRD)
 
@@ -762,7 +741,12 @@ F18 came later (2026-12-05); F15 and F16 are high.
       success. `bin/restore-pvcs` runs this tool for each of the 19 labelled
       volumes, with no question before the first delete. Fix: fail fast,
       check that the snapshot exists before the delete, stop when the job
-      fails.
+      fails. Acceptance test of the fix (decision D4): an in-place drill on
+      `media/jellyseerr-config` (512Mi, low value). Take a Longhorn snapshot
+      of the volume first. Check that `KOPIA_PASSWORD` is set. Run
+      `buvisctl restore jellyseerr-config -n media`. Check the app and its
+      data. If the data is wrong, revert the volume to the Longhorn
+      snapshot.
 - [ ] F2. **The Kopia server has no authentication.** It runs with
       `--insecure --without-password` on `0.0.0.0:80` and has a LoadBalancer
       IP (`operations/storage/kopia/helmrelease.yaml:72-89`). Kopia's text
@@ -1012,7 +996,8 @@ the app starts. The rebuild procedure uses the same tool for all 19 volumes
 (`bin/restore-pvcs`).
 
 - **A. Move the drill out of this plan. The PRD that repairs the tool gets
-  it as the acceptance test of the F1 fix. Recommended.** Good: this plan
+  it as the acceptance test of the F1 fix. Decided by the user,
+  2026-12-05.** Good: this plan
   then cannot change production data. Bad: the in-place tool stays unproven
   until that PRD is done. Ugly: the rebuild procedure depends on the same
   unproven tool for all 19 volumes.
@@ -1091,9 +1076,8 @@ rebuild and a restore of all volumes.
    machine makes backups through the server. The hostname goes through the
    ingress. Default: the fix of F2 removes the LoadBalancer; one revert
    restores it.
-5. **App for the in-place drill** (step 20): `media/jellyseerr-config`
-   (512Mi, 232 MB used, low value). Default; the user can name another app
-   in step 20. See decision D4.
+5. **App for the in-place drill**: `media/jellyseerr-config` (512Mi,
+   232 MB used, low value). The drill moved to the PRD (decision D4).
 6. **Place of the runbook**: decision D2.
 7. **Full rebuild rehearsal**: decision D3.
 8. **Backup of the control plane state** (F15): none. No etcd backup
@@ -1112,12 +1096,13 @@ rebuild and a restore of all volumes.
 
 ## Unresolved questions
 
-The user decides D1 to D6 in the walk-through of 2026-12-05. Until then
-each one is open:
+The user decides D1 to D6 in a walk-through. D4 is decided (2026-12-05).
+These are open:
 
-1. D4: where does the in-place drill go?
-2. D5: when are F1 and F2 fixed?
-3. D3: is a full rebuild rehearsal necessary now?
-4. D1: which Postgres backup history?
-5. D6: which backup of the control plane?
-6. D2: where is the runbook?
+1. D5: when are F1 and F2 fixed?
+2. D3: is a full rebuild rehearsal necessary now?
+3. D1: which Postgres backup history?
+4. D6: which backup of the control plane?
+5. D2: where is the runbook?
+6. The independent review of this plan for harm did not run: the two review
+   agents stopped at the usage limit (2026-12-06). Run it before stage A.
