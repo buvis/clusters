@@ -159,6 +159,41 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [ ] 21. **Decide on windmill.** It runs one job (`f/personal/vim_tip_daily`,
       daily 06:06) and costs nine pods and a database. Keep it or remove it.
 - [x] 22. **Radio watchdog recovery window** (PRD 00005). Deployed and verified on 2026-12-06. See item 17.
+- [ ] 23. **Test the restore of the backups.** No restore was ever tested:
+      not from the Kopia repository on the NAS, not from B2, not for
+      Postgres. Plan: `plans/backup-restore-test.md` (reviewed for harm on
+      2026-12-06; it changes no production object). Nothing ran. Next: the
+      maintainer's go-ahead for stage A.
+- [ ] 24. **Repair what the restore plan found.** 19 findings. The highest:
+      `buvisctl restore` can empty a volume, the Kopia server has no
+      authentication, no etcd backup exists, and the barman sidecar is
+      0.6.0 under an operator 0.16.0. Next: one PRD after item 23. The plan
+      lists its 13 tasks in order ("Tasks of the PRD").
+- [ ] 25. **Make the descheduler policy in git run.** The HelmRelease gives
+      the policy under `deschedulerPolicy.strategies`, the format of an old
+      API version. The descheduler reads only `profiles`, so the default
+      of chart 0.37.0 runs (measured 2026-12-06). Not in effect, for
+      example: `RemoveFailedPods` and the restart threshold of 50. Next:
+      write the same policy as `profiles`, compare the rendered ConfigMap
+      with the running one, then merge. `RemoveFailedPods` is the plugin
+      that removes `Evicted` pod records like those of item 8.
+- [ ] 26. **Find why four CronJobs do not succeed.** `media/tqm-tagging`
+      and `media/tqm-cleanup`: last success 2026-05-04. `media/tqm-orphan`
+      and `security/outpost-restart`: no success on record (measured
+      2026-12-05). In git each one has a schedule and is not suspended.
+      Next: read the Job and pod state and the logs (read-only). Then
+      repair the cause in git, or remove the CronJob if its purpose is
+      gone.
+- [ ] 27. **Remove the authentik redis leftovers.** The claim
+      `security/redis-data-authentik-redis-master-0` (8Gi) is detached, and
+      no redis StatefulSet exists (measured 2026-12-05). The HelmRelease
+      still has a `redis:` block with `persistence.enabled: false`. Next:
+      confirm that chart 2026.11.0 has no redis, remove the block, delete
+      the claim. The delete is permanent, so it needs the maintainer.
+
+Items 25 to 27 were seen during the work on item 23. Next for all three:
+one hygiene PRD after the restore tests, so that the tests have a quiet
+cluster.
 
 ## Checks nobody ran yet
 
