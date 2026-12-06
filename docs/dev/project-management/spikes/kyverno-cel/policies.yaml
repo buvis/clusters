@@ -1,0 +1,139 @@
+# Spike only. Namespaced CEL policies, confined to spike-kyverno.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: spike-kyverno
+---
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedMutatingPolicy
+metadata:
+  name: spike-remove-cpu-limits
+  namespace: spike-kyverno
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: IfNeeded
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  variables:
+    - name: initContainers
+      expression: object.spec.?initContainers.orValue([])
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |
+          object.spec.containers
+            .filter(c, c.name != "gluetun" && c.?resources.?limits.?cpu.hasValue())
+            .map(c, JSONPatch{op: "remove", path: "/spec/containers/" + string(object.spec.containers.indexOf(c)) + "/resources/limits/cpu"})
+          +
+          variables.initContainers
+            .filter(c, c.?resources.?limits.?cpu.hasValue())
+            .map(c, JSONPatch{op: "remove", path: "/spec/initContainers/" + string(variables.initContainers.indexOf(c)) + "/resources/limits/cpu"})
+          +
+          (has(object.metadata.annotations)
+            ? [JSONPatch{op: "add", path: "/metadata/annotations/spike.kyverno~1cel", value: "seen"}]
+            : [JSONPatch{op: "add", path: "/metadata/annotations", value: {"spike.kyverno/cel": "seen"}}])
+---
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedGeneratingPolicy
+metadata:
+  name: spike-snapshot-cronjob
+  namespace: spike-kyverno
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+    generateExisting:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [persistentvolumeclaims]
+    objectSelector:
+      matchExpressions:
+        - {key: snapshot.home.arpa/enabled, operator: In, values: ["true"]}
+        - {key: app.kubernetes.io/name, operator: Exists}
+        - {key: app.kubernetes.io/instance, operator: Exists}
+  variables:
+    - name: labels
+      expression: object.metadata.labels
+    - name: ns
+      expression: object.metadata.namespace
+    - name: claim
+      expression: object.metadata.name
+    - name: selectorExprs
+      expression: |
+        [
+          {"key": "app.kubernetes.io/name", "operator": "In", "values": [variables.labels["app.kubernetes.io/name"]]},
+          {"key": "app.kubernetes.io/instance", "operator": "In", "values": [variables.labels["app.kubernetes.io/instance"]]}
+        ] + (
+          "snapshot.home.arpa/component" in variables.labels
+            ? [{"key": "app.kubernetes.io/component", "operator": "In", "values": [variables.labels["snapshot.home.arpa/component"]]}]
+            : []
+        )
+    # Fixes the legacy defect: ignoreAffinity=true drops the affinity block.
+    - name: affinity
+      expression: |
+        variables.labels[?"snapshot.home.arpa/ignoreAffinity"].orValue("false") == "true"
+          ? {}
+          : {"podAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": [
+              {"topologyKey": "kubernetes.io/hostname", "labelSelector": {"matchExpressions": variables.selectorExprs}}
+            ]}}
+  generate:
+    - template:
+        interpolate: cel
+        value: |
+          apiVersion: batch/v1
+          kind: CronJob
+          metadata:
+            name: (( variables.ns ))-(( variables.claim ))-snapshot-cel
+            namespace: (( variables.ns ))
+            labels:
+              app.kubernetes.io/name: (( variables.labels["app.kubernetes.io/name"] ))
+              app.kubernetes.io/instance: (( variables.labels["app.kubernetes.io/instance"] ))
+            ownerReferences:
+              - apiVersion: v1
+                kind: PersistentVolumeClaim
+                name: (( variables.claim ))
+                uid: (( object.metadata.uid ))
+          spec:
+            schedule: "0 3 * * *"
+            suspend: true # spike: never run
+            concurrencyPolicy: Forbid
+            successfulJobsHistoryLimit: 1
+            failedJobsHistoryLimit: 2
+            jobTemplate:
+              spec:
+                ttlSecondsAfterFinished: 86400
+                template:
+                  spec:
+                    automountServiceAccountToken: false
+                    restartPolicy: OnFailure
+                    initContainers:
+                      - name: wait
+                        image: busybox:1.38
+                        command: ["sh", "-c", 'sleep_duration=$\((RANDOM % 901)); echo $sleep_duration']
+                    containers:
+                      - name: snapshot
+                        image: docker.io/kopia/kopia:20240412.0.225911
+                        env:
+                          - name: KOPIA_CACHE_DIRECTORY
+                            value: /snapshots/(( variables.ns ))/(( variables.claim ))/cache
+                        command: ["/bin/bash", "-c", "kopia snap create /data/(( variables.ns ))/(( variables.claim ))"]
+                        volumeMounts:
+                          - name: data
+                            mountPath: /data/(( variables.ns ))/(( variables.claim ))
+                    volumes:
+                      - name: data
+                        persistentVolumeClaim:
+                          claimName: (( variables.claim ))
+                    affinity: (( variables.affinity ))

@@ -1,0 +1,35 @@
+# Spike only. A pre-existing CronJob (stands in for a legacy-generated one),
+# then the PVC whose CEL output has the same name.
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: spike-kyverno-adopt-snapshot-cel
+  namespace: spike-kyverno
+  labels: {pre-existing: "yes"}
+spec:
+  schedule: "0 5 * * *"
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: old
+              image: busybox:1.38
+              command: ["true"]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: adopt
+  namespace: spike-kyverno
+  labels:
+    snapshot.home.arpa/enabled: "true"
+    app.kubernetes.io/name: spike
+    app.kubernetes.io/instance: spike
+spec:
+  storageClassName: spike-none
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Mi}}
