@@ -7,6 +7,16 @@ Source: `idea.md` and `qa-log.md` beside this file. The B0 result is in `pilot-d
 
 This item was recorded as intake 00001. It became 00008 on 2026-12-06 because PRD `00001-vpn-pod-gateway-v1` already had that number.
 
+## Decision
+
+Closed on 2026-12-06. No PRD is written for slice A or for slice B. The rest of this document is kept as the record of the analysis.
+
+- **Reason**: the dry run B0 found 11 removable values in 137 (8%), which removes 12 of 288 values lines (4%). The projection for all 36 releases is about 90 lines. This does not pay for a new CI check and 36 guarded commits.
+- **Slice A**: not built. Its purpose here was to guard removed values, and no value is removed. No chart default change has caused a problem in this cluster.
+- **Who decided**: the operator asked to close all open decisions on 2026-12-06 and did not select an option. The agent applied its recommendation (stop). The decision is reversible.
+- **Location**: the item is in `intake/processed/` so that it leaves the queue. It has no PRD.
+- **To reopen**: move the folder back to `intake/new/` and run `/create-prd 00008`. `pilot_dry_run.py` repeats the measurement on any release.
+
 This discovery is an epic with two slices. `/create-prd` writes one PRD for each slice: **A** (render-diff check), then **B** (cleanup). B depends on A. One step of B comes before A: the dry-run measurement B0, which commits nothing.
 
 ## Problem
@@ -111,15 +121,17 @@ Slice B: one-time cleanup
 
 ## Open Questions
 
-### Blocks slice A
+None is open. The item is closed (see Decision). The questions below were not answered and apply only if the item is reopened.
+
+### Slice A, if reopened
 
 - When the render itself fails in CI (chart fetch error, template error), does the PR lose automerge? Proposed: yes.
-- How does CI stop a Renovate automerge: a required status check on `master`, or a label? The branch protection state was not checked.
+- How does CI stop a Renovate automerge: a required status check on `master`, or a label? Known on 2026-12-06: `master` has a branch protection rule with the required status check `lint`, so a second required check is possible.
 - Do chart bumps leave the "all non-major dependencies" Renovate group so one blocked chart does not hold other updates?
 
-### Blocks slice B
+### Slice B
 
-- B0 ran on 2026-12-06 with ingress-nginx and descheduler (upstream), beets and sabnzbd (`app-template`): 11 of 137 leaf values are removable, 288 values lines become 276. See `pilot-dry-run.md`. Does the operator continue with slice A and slice B, keep only slice A, or stop? No decision is recorded yet.
+- Answered. B0 ran on 2026-12-06 with ingress-nginx and descheduler (upstream), beets and sabnzbd (`app-template`): 11 of 137 leaf values are removable, 288 values lines become 276. See `pilot-dry-run.md`. Decision: stop.
 
 ### Other
 
