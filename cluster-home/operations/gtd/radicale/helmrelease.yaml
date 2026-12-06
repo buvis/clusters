@@ -40,7 +40,7 @@ spec:
           app:
             image:
               repository: tomsquest/docker-radicale
-              tag: 3.9.2.0@sha256:cc586f75ec709d45d15dfbf20e53bab99e85ee5a4d7beafc7bbf852b2f07a2da
+              tag: 3.9.3.0@sha256:4b8544935aded8816b48d30461c5ed0117da96c296e703e9c672b2feb7be5e16
             resources:
               requests:
                 cpu: 15m
