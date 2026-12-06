@@ -51,7 +51,11 @@ def count(key):
 
 if name == "sleep":
     event("sleep", seconds=int(args[0]))
-    advance(int(args[0]))
+    recovery_start = root / "recovery_start"
+    if recovery_start.exists() and config.get("late_wake") is not None:
+        advance(max(int(args[0]), int(recovery_start.read_text()) + config["late_wake"] - now()))
+    else:
+        advance(int(args[0]))
 elif name == "date":
     assert args == ["+%s"], args
     print(now())
@@ -296,6 +300,22 @@ class WatchdogTests(unittest.TestCase):
         self.assertEqual([event["time"] - result["start"] for event in recovery], [0, 60])
         self.assertEqual(result["end"] - result["start"], 120)
         self.assert_summary(result, "failed", "stopped", "playing", 2)
+
+    def test_late_wake_requires_full_request_budget_before_another_probe(self):
+        for late_state in ("stopped", "playing"):
+            result = self.run_watchdog(recovery=["stopped", late_state], latency=5, late_wake=118)
+            recovery = [event for event in self.select(result, "mopidy") if event["recovery"]]
+            with self.subTest(late_state=late_state, check="request budget"):
+                self.assertTrue(all(event["time"] - result["start"] + 5 <= 120
+                                    for event in recovery),
+                                "a recovery RPC started without its full five-second budget")
+            with self.subTest(late_state=late_state, check="polling deadline"):
+                self.assertLessEqual(result["end"] - result["start"], 120)
+            with self.subTest(late_state=late_state, check="failure evidence"):
+                self.assertEqual(result["code"], 1, result["output"])
+                self.assert_restarts(result)
+                self.assert_notifications(result, "high")
+                self.assert_summary(result, "failed", "stopped", "playing", 1)
 
     def test_playing_observed_after_deadline_retains_failure_evidence(self):
         # A forward clock jump crosses the deadline during the first recovery probe.
