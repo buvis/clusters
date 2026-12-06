@@ -1,0 +1,508 @@
+{
+  "phase": "done",
+  "next_phase": "done",
+  "schema_version": 1,
+  "batch": {
+    "id": "202612051542",
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00003-cluster-hygiene-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 3,
+        "escalated_decisions": 0,
+        "tasks_completed": 6,
+        "tasks_total": 6,
+        "lane": "fast-track",
+        "lane_reason": "uncardable",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "warden@buvis-plugins": "0.14.1",
+      "aegis@buvis-plugins": "0.4.1"
+    },
+    "catchup_completed_at": "2026-12-05T22:51:08.408402+00:00",
+    "catchup_head_sha": "d1f284e172e0e23c870b1cf11d3be579c3f195a0",
+    "parks_consecutive": 0
+  },
+  "prd": "00005-radio-watchdog-recovery-window-v1.md",
+  "catchup_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "fast-track",
+  "lane_reason": "uncardable",
+  "lane_effective": "full",
+  "catchup_probe": {
+    "batch_id": "202612051542",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-05T14:48:05Z"
+  },
+  "tasks_total": 7,
+  "tasks_completed": 7,
+  "cycle": 2,
+  "applied_review_batches": [
+    "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/reviews/00003-cluster-hygiene-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/reviews/00003-cluster-hygiene-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/reviews/00005-radio-watchdog-recovery-window-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/reviews/00005-radio-watchdog-recovery-window-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/reviews/00005-radio-watchdog-recovery-window-v1-review-2.md::tail-sweep"
+  ],
+  "phases_completed": [
+    "review"
+  ],
+  "replan_count": 0,
+  "contract_card": "step: PRD00005 cycle2 Tail sweep complete; finalize handoff.\ninvariants: only PRD00005; no push from this checkout; no live changes or notifications; retain historical failed pods. Original review audit and receipts remain intact.\nnext: fresh finalize session for this PRD only. Parent owns GitOps publication on a separate release checkout and CI/rendered CronJob/next natural Job verification. Do not select another PRD.\nevidence: 7/7 tasks completed; cycle unchanged at2; task6 exact115/116 boundary tests and task7 one radio release note committed. Both Pat closure verdicts resolved. Full offline gate PASS11 FAIL0 SKIP0 EXIT0; YAML lint and full-range diff check pass. Tail-sweep companion audit validates phase=done candidate.",
+  "prd_budget_since": "2026-12-05T22:48:37Z",
+  "design_mode": "skipped",
+  "work_start_sha": "d1f284e172e0e23c870b1cf11d3be579c3f195a0",
+  "repo_root": "/Users/bob/git/src/github.com/buvis/clusters",
+  "tasks": [
+    {
+      "name": "Add offline radio watchdog regression tests",
+      "description": "Add offline radio watchdog regression tests\n\nLocation: /Users/bob/git/src/github.com/buvis/clusters/cluster-home/tests/snapcast-watchdog.sh\n\nReuse: existing inline shell and cluster-home shell-test conventions.\n\nContract (verbatim):\n## Functional Decomposition\n\n### Capability: Confirm recovery\n\n#### Feature: Poll Mopidy after one ordered restart\n\n- **Description**: Allow playback time to resume before raising a manual-intervention alert.\n- **Inputs**: The existing two-probe unhealthy decision and Mopidy playback RPC.\n- **Outputs**: The existing warning followed by either one recovery notification or one high-priority notification.\n- **Behavior**: Attempt snapserver restart and rollout wait first, then Mopidy restart and rollout wait, once each. Continue to Mopidy even if a snapserver command fails. Start the first recovery probe immediately after the rollout attempts. Start up to 12 probes at ten-second intervals within a 120-second window. Count request time toward the interval. Keep the existing five-second RPC timeout and stop when the window expires. Accept the first `playing`, including on the last attempt. Sample snapserver once after polling for diagnostic context. Only Mopidy decides recovery.\n\n### Capability: Explain failed recovery\n\n#### Feature: Preserve the last observation\n\n- **Description**: Make failure evidence readable after kubelet logs and ntfy messages expire.\n- **Inputs**: Result of each deployment's restart request and rollout wait, number of recovery probes, final Mopidy and snapserver states.\n- **Outputs**: One compact, human-readable termination message and log line on either recovery outcome. Keep the outcome, mopidy, snapserver, probes, snapserver_rollout and mopidy_rollout fields as space-separated key=value pairs. Add snapserver_restart and mopidy_restart for the restart request exit codes. The two rollout fields hold the wait exit codes.\n- **Behavior**: Record each command outcome separately. A successful wait cannot erase a failed restart request. Write the summary before attempting the final notification. An ntfy delivery failure still exits 1 with evidence intact. Include state and outcomes only. Kubernetes exposes the text written to `/dev/termination-log` in the terminated container status. [Kubernetes termination messages](https://kubernetes.io/docs/tasks/debug/debug-application/determine-reason-pod-failure/)\n\n## Test Strategy\n\n### Critical Scenarios\n\n- A healthy initial check, or a healthy second check, exits 0 without restarts or alerts.\n- Immediate recovery stops polling after one attempt. Recovery on the last attempt also exits 0. Both issue one warning and one low alert, including when snapserver's API is unreachable.\n- Persistent `stopped` and persistent `unreachable` each exhaust the polling window, exit 1, attempt exactly one high alert and retain the correct final observations. Use a simulated clock and five-second probe latency to verify attempt spacing, the 120-second cap and no sleep after the final attempt.\n- Exercise failed restart requests and failed rollout waits separately. Assert both deployments are attempted in order exactly once. A failed high-alert delivery leaves the original termination summary intact.\n\n## Risks\n\n- Slow RPC calls consume the Job budget. Limit polling to 120 seconds including probe time. Keep the existing 120-second rollout waits. Keep snapserver's retries outside the poll.\n- Kubernetes retains the message only while the pod record exists. Write a short summary of outcomes with no credentials, headers or raw response bodies.\n\nDetails:\nTouch only the listed file. No live mutations or notifications.\n\nAcceptance criteria:\nRecheck the premise that the manifest reads Mopidy once after the existing 30-second recovery wait and omits the termination summary. If either has changed, report the difference and skip the obsolete edit. Add the offline test. Acceptance: run `bash cluster-home/tests/snapcast-watchdog.sh` against the original manifest and observe a delayed-recovery assertion fail.\n\nVerify: bash cluster-home/tests/snapcast-watchdog.sh (expected red against original manifest)",
+      "files": [
+        "cluster-home/tests/snapcast-watchdog.sh"
+      ],
+      "blocked_by": [],
+      "estimated_tokens": 65000,
+      "est_context_peak": 85000,
+      "model": "opus",
+      "tier_reason": "floor",
+      "qwen_eligible": false,
+      "qwen_excluded_reason": "tier",
+      "id": "1",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "opus",
+          "outcome": "completed",
+          "review_cycle": null,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "full",
+          "red_check": "n/a:test-only-task",
+          "self_deslop": "skipped:test-only",
+          "style_gate": "clean",
+          "split_hygiene": "clean",
+          "review": "skipped:test-only",
+          "devon": "exploit_fixed",
+          "devon_exploit": "Eight isolated mutants bypassed endpoint, RPC, initial-health, notification and paused-recovery assertions",
+          "devon_weak_points": 8,
+          "devon_in_contract": []
+        }
+      ]
+    },
+    {
+      "name": "Implement bounded radio recovery polling and retained evidence",
+      "description": "Implement bounded radio recovery polling and retained evidence\n\nLocation: /Users/bob/git/src/github.com/buvis/clusters/cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml\n\nReuse: existing inline shell and cluster-home shell-test conventions.\n\nContract (verbatim):\n## Functional Decomposition\n\n### Capability: Confirm recovery\n\n#### Feature: Poll Mopidy after one ordered restart\n\n- **Description**: Allow playback time to resume before raising a manual-intervention alert.\n- **Inputs**: The existing two-probe unhealthy decision and Mopidy playback RPC.\n- **Outputs**: The existing warning followed by either one recovery notification or one high-priority notification.\n- **Behavior**: Attempt snapserver restart and rollout wait first, then Mopidy restart and rollout wait, once each. Continue to Mopidy even if a snapserver command fails. Start the first recovery probe immediately after the rollout attempts. Start up to 12 probes at ten-second intervals within a 120-second window. Count request time toward the interval. Keep the existing five-second RPC timeout and stop when the window expires. Accept the first `playing`, including on the last attempt. Sample snapserver once after polling for diagnostic context. Only Mopidy decides recovery.\n\n### Capability: Explain failed recovery\n\n#### Feature: Preserve the last observation\n\n- **Description**: Make failure evidence readable after kubelet logs and ntfy messages expire.\n- **Inputs**: Result of each deployment's restart request and rollout wait, number of recovery probes, final Mopidy and snapserver states.\n- **Outputs**: One compact, human-readable termination message and log line on either recovery outcome. Keep the outcome, mopidy, snapserver, probes, snapserver_rollout and mopidy_rollout fields as space-separated key=value pairs. Add snapserver_restart and mopidy_restart for the restart request exit codes. The two rollout fields hold the wait exit codes.\n- **Behavior**: Record each command outcome separately. A successful wait cannot erase a failed restart request. Write the summary before attempting the final notification. An ntfy delivery failure still exits 1 with evidence intact. Include state and outcomes only. Kubernetes exposes the text written to `/dev/termination-log` in the terminated container status. [Kubernetes termination messages](https://kubernetes.io/docs/tasks/debug/debug-application/determine-reason-pod-failure/)\n\n## Test Strategy\n\n### Critical Scenarios\n\n- A healthy initial check, or a healthy second check, exits 0 without restarts or alerts.\n- Immediate recovery stops polling after one attempt. Recovery on the last attempt also exits 0. Both issue one warning and one low alert, including when snapserver's API is unreachable.\n- Persistent `stopped` and persistent `unreachable` each exhaust the polling window, exit 1, attempt exactly one high alert and retain the correct final observations. Use a simulated clock and five-second probe latency to verify attempt spacing, the 120-second cap and no sleep after the final attempt.\n- Exercise failed restart requests and failed rollout waits separately. Assert both deployments are attempted in order exactly once. A failed high-alert delivery leaves the original termination summary intact.\n\n## Risks\n\n- Slow RPC calls consume the Job budget. Limit polling to 120 seconds including probe time. Keep the existing 120-second rollout waits. Keep snapserver's retries outside the poll.\n- Kubernetes retains the message only while the pod record exists. Write a short summary of outcomes with no credentials, headers or raw response bodies.\n\nDetails:\nImplement the deadline-aware recovery polling algorithm. Preserve schedule, resources and all unrelated behavior. Read-only tests: /Users/bob/git/src/github.com/buvis/clusters/cluster-home/tests/snapcast-watchdog.sh\n\nAcceptance criteria:\nImplement polling and capture the four rollout command outcomes in the existing inline script (depends on Phase 0). Acceptance: the shell test verifies the cases below, including command order, exact attempt limit and persisted evidence.\n\nVerify: bash cluster-home/tests/snapcast-watchdog.sh\nAdd the PRD release note in CHANGELOG.md in this same fix commit, per global blocking changelog rule. Phase 2 validates the note after behavior verification. Acceptance: the entry names the radio watchdog and its retained failure message.",
+      "files": [
+        "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml",
+        "CHANGELOG.md"
+      ],
+      "blocked_by": [
+        1
+      ],
+      "estimated_tokens": 65000,
+      "est_context_peak": 85000,
+      "model": "opus",
+      "tier_reason": "algorithmic_risk",
+      "qwen_eligible": false,
+      "qwen_excluded_reason": "tier",
+      "id": "2",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "opus",
+          "outcome": "escalated",
+          "review_cycle": null,
+          "cause": "gate_failure",
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "full",
+          "red_check": null,
+          "devon": "exploit_fixed",
+          "devon_weak_points": 8,
+          "devon_in_contract": [],
+          "devon_exploit": "Eight isolated mutants exposed confirmation, RPC, diagnostic timeout, success notification and unknown-state gaps"
+        },
+        {
+          "attempt": 2,
+          "model": "opus",
+          "outcome": "completed",
+          "review_cycle": null,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6-astra",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "lean",
+          "escalation_reason": "gate_failure",
+          "escalated_from": "opus",
+          "self_deslop": "skipped:trivial",
+          "style_gate": "clean",
+          "split_hygiene": "clean"
+        }
+      ]
+    },
+    {
+      "name": "Verify radio recovery release note and delivery",
+      "description": "Document and verify radio recovery delivery\n\nLocation: /Users/bob/git/src/github.com/buvis/clusters/CHANGELOG.md\n\nReuse: existing inline shell and cluster-home shell-test conventions.\n\nContract (verbatim):\n## Functional Decomposition\n\n### Capability: Confirm recovery\n\n#### Feature: Poll Mopidy after one ordered restart\n\n- **Description**: Allow playback time to resume before raising a manual-intervention alert.\n- **Inputs**: The existing two-probe unhealthy decision and Mopidy playback RPC.\n- **Outputs**: The existing warning followed by either one recovery notification or one high-priority notification.\n- **Behavior**: Attempt snapserver restart and rollout wait first, then Mopidy restart and rollout wait, once each. Continue to Mopidy even if a snapserver command fails. Start the first recovery probe immediately after the rollout attempts. Start up to 12 probes at ten-second intervals within a 120-second window. Count request time toward the interval. Keep the existing five-second RPC timeout and stop when the window expires. Accept the first `playing`, including on the last attempt. Sample snapserver once after polling for diagnostic context. Only Mopidy decides recovery.\n\n### Capability: Explain failed recovery\n\n#### Feature: Preserve the last observation\n\n- **Description**: Make failure evidence readable after kubelet logs and ntfy messages expire.\n- **Inputs**: Result of each deployment's restart request and rollout wait, number of recovery probes, final Mopidy and snapserver states.\n- **Outputs**: One compact, human-readable termination message and log line on either recovery outcome. Keep the outcome, mopidy, snapserver, probes, snapserver_rollout and mopidy_rollout fields as space-separated key=value pairs. Add snapserver_restart and mopidy_restart for the restart request exit codes. The two rollout fields hold the wait exit codes.\n- **Behavior**: Record each command outcome separately. A successful wait cannot erase a failed restart request. Write the summary before attempting the final notification. An ntfy delivery failure still exits 1 with evidence intact. Include state and outcomes only. Kubernetes exposes the text written to `/dev/termination-log` in the terminated container status. [Kubernetes termination messages](https://kubernetes.io/docs/tasks/debug/debug-application/determine-reason-pod-failure/)\n\n## Test Strategy\n\n### Critical Scenarios\n\n- A healthy initial check, or a healthy second check, exits 0 without restarts or alerts.\n- Immediate recovery stops polling after one attempt. Recovery on the last attempt also exits 0. Both issue one warning and one low alert, including when snapserver's API is unreachable.\n- Persistent `stopped` and persistent `unreachable` each exhaust the polling window, exit 1, attempt exactly one high alert and retain the correct final observations. Use a simulated clock and five-second probe latency to verify attempt spacing, the 120-second cap and no sleep after the final attempt.\n- Exercise failed restart requests and failed rollout waits separately. Assert both deployments are attempted in order exactly once. A failed high-alert delivery leaves the original termination summary intact.\n\n## Risks\n\n- Slow RPC calls consume the Job budget. Limit polling to 120 seconds including probe time. Keep the existing 120-second rollout waits. Keep snapserver's retries outside the poll.\n- Kubernetes retains the message only while the pod record exists. Write a short summary of outcomes with no credentials, headers or raw response bodies.\n\nDetails:\nTouch only the listed file. No live mutations or notifications.\n\nAcceptance criteria:\nAdd the Unreleased / Fixed entry (depends on Phase 1). Acceptance: the entry names the radio watchdog and its retained failure message.\n\nVerify: release note describes radio watchdog retained failure message; coordinator runs final YAML lint and read-only delivery checks\nThe release note is written atomically with the task 2 fix because global policy requires it in the fix commit. Validate it and write the delivery report only. Live checks are READ ONLY using the explicit kubeconfig. Never induce failure, restart or send notification.",
+      "files": [
+        "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-delivery.md"
+      ],
+      "blocked_by": [
+        2
+      ],
+      "estimated_tokens": 65000,
+      "est_context_peak": 85000,
+      "model": "opus",
+      "tier_reason": "floor",
+      "qwen_eligible": false,
+      "qwen_excluded_reason": "tier",
+      "id": "3",
+      "status": "completed",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "opus",
+          "outcome": "completed",
+          "review_cycle": null,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "full",
+          "red_check": "n/a:docs-only-task",
+          "self_deslop": "skipped:trivial",
+          "style_gate": "clean",
+          "split_hygiene": "skipped:no-tests"
+        }
+      ]
+    },
+    {
+      "name": "[D1] cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml",
+      "description": "### Findings (verbatim)\n- \ud83d\udfe1 cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:215: A late sleep wake can start a five-second recovery RPC at 118 seconds and finish polling at 123 seconds, violating the strict 120-second window. Reserve the full RPC budget before starting each probe. (found by: ALICE, BOB)\n\n### Contract and scope\nOnly PRD00005. No live mutations, notifications, restart, test Job, or forced reconciliation. Retain historical failed pods. Failure paths are tested offline. Do not stage the unrelated backup-restore plan, full host session transcripts, or extracted immutable reviewer outputs/receipts. Parent owns GitOps publication from a separate release checkout; do not push this checkout.\n\nPreserve five-second RPC timeout, immediate first recovery probe, at most 12 probes, request-time-aware ten-second spacing, strict 120-second window including probe time, final observations, and separate restart/wait exit statuses. Reserve the full request budget before starting each subsequent probe. Do not accept deliberately out-of-window playing responses; preserve test_playing_observed_after_deadline_retains_failure_evidence. Rejected reviewer suggestions are explained in the cycle-1 review.\n\n### Evidence retention\nAccepted Copilot Opus/xhigh raw evidence, exact reviewer outputs and receipts are committed inside reports/radio00005-c1-copilot-20261206-immutable-evidence.zip. The extracted originals remain local, byte-identical, and are receipt-bound. Do not normalize or stage these extracted files. Restore their exact bytes from that archive if needed. Use a scoped store commit instead of blanket record-store, which would stage the unrelated plan and modify receipt-bound outputs through formatting hooks.\n\n### Acceptance and verification\nDepends on task 5 regression and its observed red result. Implement the smallest bounded-loop fix in cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml. Update CHANGELOG.md in the same fix commit. Run bash cluster-home/tests/snapcast-watchdog.sh, repository YAML lint, Ruff and git diff --check. Preserve all prior failure-path tests. Complete the source work pipeline including per-task review and final verification. After both tasks complete, use phase-done --outcome rework, regenerate implementation provenance for cycle 2, and hand off to fresh completion review. Do not converge or execute another PRD here.\n",
+      "model": "sonnet",
+      "id": "4",
+      "status": "completed",
+      "files": [
+        "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml",
+        "CHANGELOG.md"
+      ],
+      "blocked_by": [
+        5
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "sonnet",
+          "outcome": "completed",
+          "review_cycle": 1,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "lean",
+          "red_check": "n/a:config-only-task",
+          "self_deslop": "skipped:trivial",
+          "style_gate": "clean",
+          "split_hygiene": "skipped:no-tests"
+        }
+      ]
+    },
+    {
+      "name": "[D1] cluster-home/tests/snapcast-watchdog.sh",
+      "description": "### Findings (verbatim)\n- \ud83d\udfe1 cluster-home/tests/snapcast-watchdog.sh:54: The offline sleep stub always wakes exactly on time. Add a late-wake regression that asserts no RPC starts without enough remaining budget and polling ends by 120 seconds. (found by: ALICE, BOB)\n\n### Contract and scope\nOnly PRD00005. No live mutations, notifications, restart, test Job, or forced reconciliation. Retain historical failed pods. Failure paths are tested offline. Do not stage the unrelated backup-restore plan, full host session transcripts, or extracted immutable reviewer outputs/receipts. Parent owns GitOps publication from a separate release checkout; do not push this checkout.\n\nPreserve five-second RPC timeout, immediate first recovery probe, at most 12 probes, request-time-aware ten-second spacing, strict 120-second window including probe time, final observations, and separate restart/wait exit statuses. Reserve the full request budget before starting each subsequent probe. Do not accept deliberately out-of-window playing responses; preserve test_playing_observed_after_deadline_retains_failure_evidence. Rejected reviewer suggestions are explained in the cycle-1 review.\n\n### Evidence retention\nAccepted Copilot Opus/xhigh raw evidence, exact reviewer outputs and receipts are committed inside reports/radio00005-c1-copilot-20261206-immutable-evidence.zip. The extracted originals remain local, byte-identical, and are receipt-bound. Do not normalize or stage these extracted files. Restore their exact bytes from that archive if needed. Use a scoped store commit instead of blanket record-store, which would stage the unrelated plan and modify receipt-bound outputs through formatting hooks.\n\n### Acceptance and verification\nAdd the offline late-wake regression to cluster-home/tests/snapcast-watchdog.sh. Exercise sleep waking at 118 seconds with a five-second RPC budget; cover stopped and playing late states as needed. Watch the regression fail against the current manifest before the fix. Keep existing deadline-crossing evidence tests. Run bash cluster-home/tests/snapcast-watchdog.sh and retain the expected red result. Do not weaken existing assertions to make the suite green. The dependent implementation task turns it green.\n",
+      "model": "sonnet",
+      "id": "5",
+      "status": "completed",
+      "files": [
+        "cluster-home/tests/snapcast-watchdog.sh"
+      ],
+      "blocked_by": [],
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "sonnet",
+          "outcome": "completed",
+          "review_cycle": 1,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "lean",
+          "red_check": "n/a:test-only-task",
+          "self_deslop": "skipped:test-only",
+          "style_gate": "clean",
+          "split_hygiene": "skipped:no-tests"
+        }
+      ]
+    },
+    {
+      "name": "[D2] Tail sweep: cluster-home/tests/snapcast-watchdog.sh",
+      "description": "### Findings (verbatim)\n- \u26aa cluster-home/tests/snapcast-watchdog.sh:304: The late-wake test lets the clock jump only to 118 s, so it does not pin the full 5-second reserve. If someone changes the check at cronjob.yaml:216 to `now + 3` or `now + 4`, the test still passes. A probe could then start at 116 or 117 s and run past 120 s. Fix: add a wake at 116 s, where no second probe may start. Add a wake at 115 s, where the second probe must start and end by 120 s. These two cases pin the reserve at exactly 5 s. (Prior findings R1 and R2 are resolved. The task-5 red run shows 6 subtest failures against the old manifest, and the suite is now green with 9 tests.) (found by: ALICE, BOB)\n\n\n### Scope and handoff contract\nOnly PRD00005. No live mutations, notifications, test Job, restarts or forced reconciliation. Retain historical failed pods. Parent owns GitOps publication from a separate release checkout; do not push this checkout. Do not stage unrelated plans/backup-restore-test.md or full host transcripts.\n\nThis is the converged cycle-2 Tail sweep. Keep original cycle-2 implementation-models.json and all review receipts intact. Use source work pipeline, offline verification and per-task review. Do not increment the cycle or run another completion review. Preserve all prior tests, especially the 118-second wake and after-deadline playing evidence. Boundary tests must cover 115-second wake (probe accepted, playing at 120 seconds) and 116-second wake (no new probe). Only touch the task's listed file.\n\nAfter all sweep tasks complete, build the host tail-sweep-models.json companion audit for the entire current task set, copying original evidence and appending log-backed sweep evidence. All new attempts must name review_cycle=2. Check adapter.review_gap on an in-memory phase=done candidate. Follow source Tail sweep step 4 and finalize handoff. Do not reopen review or select another PRD.\n\nCycle-2 exact raw evidence is retained in reports/radio00005-c2-20261206-immutable-evidence.zip. Keep extracted receipt-bound files byte-identical and unstaged. Use a scoped store commit.\n",
+      "model": "sonnet",
+      "id": "6",
+      "status": "completed",
+      "files": [
+        "cluster-home/tests/snapcast-watchdog.sh"
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "sonnet",
+          "outcome": "completed",
+          "review_cycle": 2,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "lean",
+          "red_check": "n/a:test-only-task",
+          "self_deslop": "skipped:test-only",
+          "style_gate": "clean",
+          "split_hygiene": "skipped:no-tests"
+        }
+      ]
+    },
+    {
+      "name": "[D2] Tail sweep: prose",
+      "description": "### Findings (verbatim)\n- \u26aa CHANGELOG.md:19: The PRD asks for \"One radio entry under Unreleased / Fixed\", but the changelog now has two radio entries. The new entry describes a fix to behavior that was never released, so users cannot see it as a separate change. Fold its meaning into the existing radio entry, for example \"...and never start a recovery probe that could run past the deadline\". (found by: ALICE, BLAKE, BOB)\n\n\n### Scope and handoff contract\nOnly PRD00005. No live mutations, notifications, test Job, restarts or forced reconciliation. Retain historical failed pods. Parent owns GitOps publication from a separate release checkout; do not push this checkout. Do not stage unrelated plans/backup-restore-test.md or full host transcripts.\n\nThis is the converged cycle-2 Tail sweep. Keep original cycle-2 implementation-models.json and all review receipts intact. Use source work pipeline, offline verification and per-task review. Do not increment the cycle or run another completion review. Preserve all prior tests, especially the 118-second wake and after-deadline playing evidence. Boundary tests must cover 115-second wake (probe accepted, playing at 120 seconds) and 116-second wake (no new probe). Only touch the task's listed file.\n\nAfter all sweep tasks complete, build the host tail-sweep-models.json companion audit for the entire current task set, copying original evidence and appending log-backed sweep evidence. All new attempts must name review_cycle=2. Check adapter.review_gap on an in-memory phase=done candidate. Follow source Tail sweep step 4 and finalize handoff. Do not reopen review or select another PRD.\n\nCycle-2 exact raw evidence is retained in reports/radio00005-c2-20261206-immutable-evidence.zip. Keep extracted receipt-bound files byte-identical and unstaged. Use a scoped store commit.\n",
+      "model": "sonnet",
+      "id": "7",
+      "status": "completed",
+      "files": [
+        "CHANGELOG.md"
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "sonnet",
+          "outcome": "completed",
+          "review_cycle": 2,
+          "cause": null,
+          "implementor": "codex",
+          "actual_model": "gpt-6.1-sol",
+          "actual_provider": "openai",
+          "preflight_outcome": null,
+          "pipeline": "lean",
+          "red_check": "n/a:docs-only-task",
+          "self_deslop": "skipped:trivial",
+          "style_gate": "clean",
+          "split_hygiene": "skipped:no-tests"
+        }
+      ]
+    }
+  ],
+  "review_lenses": {
+    "consensus": "done",
+    "blind": "done",
+    "doubt": "done",
+    "ui": "skipped",
+    "fable": "skipped"
+  },
+  "rework_task_ids": [
+    "6",
+    "7"
+  ],
+  "autonomous_decisions": [
+    {
+      "cycle": 1,
+      "issue": "A late sleep wake can start a five-second recovery RPC at 118 seconds and finish polling at 123 seconds, violating the strict 120-second window. Reserve the full RPC budget before starting each probe.",
+      "severity": "medium",
+      "action": "queued for rework",
+      "reason": "verified deadline defect; pending tasks 4 and 5, not yet fixed"
+    },
+    {
+      "cycle": 1,
+      "issue": "The offline sleep stub always wakes exactly on time. Add a late-wake regression that asserts no RPC starts without enough remaining budget and polling ends by 120 seconds.",
+      "severity": "medium",
+      "action": "queued for rework",
+      "reason": "verified deadline defect; pending tasks 4 and 5, not yet fixed"
+    },
+    {
+      "cycle": 1,
+      "issue": "A playing result received after the deadline is marked failed; reviewers propose accepting any playing result from a started probe.",
+      "severity": "medium",
+      "action": "discarded",
+      "reason": "strict 120-second deadline; preserve late-response evidence"
+    },
+    {
+      "cycle": 1,
+      "issue": "The deadline check before sleep is redundant because the post-sleep check also stops an expired window.",
+      "severity": "medium",
+      "action": "discarded",
+      "reason": "verified disposition in cycle-1 review"
+    },
+    {
+      "cycle": 1,
+      "issue": "The existing after-restart log line repeats the state fields printed by the new summary.",
+      "severity": "low",
+      "action": "discarded",
+      "reason": "verified disposition in cycle-1 review"
+    },
+    {
+      "cycle": 1,
+      "issue": "Notification regex alternatives and the RPC id type assertion are weak; reviewers suggest exact message fragments and removing the type assertion.",
+      "severity": "low",
+      "action": "discarded",
+      "reason": "verified disposition in cycle-1 review"
+    },
+    {
+      "cycle": 1,
+      "issue": "Reviewers cannot statically verify YAML lint, diff checks, and post-delivery CronJob and natural Job checks.",
+      "severity": "low",
+      "action": "discarded",
+      "reason": "local gates passed; parent-owned post-delivery verification remains in delivery report"
+    },
+    {
+      "cycle": 1,
+      "issue": "Pre-existing rollout restart requests have no request timeout and could consume the Job budget before retained evidence is written.",
+      "severity": "low",
+      "action": "discarded",
+      "reason": "pre-existing restart RPC timeout limitation outside this PRD"
+    },
+    {
+      "cycle": 1,
+      "issue": "The shell test embeds Python and stubs jq rather than testing real jq parsing.",
+      "severity": "low",
+      "action": "discarded",
+      "reason": "verified disposition in cycle-1 review"
+    },
+    {
+      "cycle": 1,
+      "issue": "Medium-only findings require ordinary rework and fresh completion review under the operator instruction",
+      "severity": "medium",
+      "action": "queued ordinary rework",
+      "reason": "operator explicitly requires rework and fresh review gates; no Tail sweep shortcut or cap increase"
+    },
+    {
+      "cycle": 2,
+      "issue": "The PRD asks for \"One radio entry under Unreleased / Fixed\", but the changelog now has two radio entries. The new entry describes a fix to behavior that was never released, so users cannot see it as a separate change. Fold its meaning into the existing radio entry, for example \"...and never start a recovery probe that could run past the deadline\".",
+      "severity": "low",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    },
+    {
+      "cycle": 2,
+      "issue": "The late-wake test lets the clock jump only to 118 s, so it does not pin the full 5-second reserve. If someone changes the check at cronjob.yaml:216 to `now + 3` or `now + 4`, the test still passes. A probe could then start at 116 or 117 s and run past 120 s. Fix: add a wake at 116 s, where no second probe may start. Add a wake at 115 s, where the second probe must start and end by 120 s. These two cases pin the reserve at exactly 5 s. (Prior findings R1 and R2 are resolved. The task-5 red run shows 6 subtest failures against the old manifest, and the suite is now green with 9 tests.)",
+      "severity": "low",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    },
+    {
+      "issue": "The PRD asks for \"One radio entry under Unreleased / Fixed\", but the changelog now has two radio entries. The new entry describes a fix to behavior that was never released, so users cannot see it as a separate change. Fold its meaning into the existing radio entry, for example \"...and never start a recovery probe that could run past the deadline\".",
+      "severity": "low",
+      "cycle": 2,
+      "action": "queued Tail sweep",
+      "reason": "Verified: two entries describe one unreleased radio change. Sweep into one user-visible entry, including retained outcome evidence."
+    },
+    {
+      "issue": "The late-wake test lets the clock jump only to 118 s, so it does not pin the full 5-second reserve. If someone changes the check at cronjob.yaml:216 to `now + 3` or `now + 4`, the test still passes. A probe could then start at 116 or 117 s and run past 120 s. Fix: add a wake at 116 s, where no second probe may start. Add a wake at 115 s, where the second probe must start and end by 120 s. These two cases pin the reserve at exactly 5 s. (Prior findings R1 and R2 are resolved. The task-5 red run shows 6 subtest failures against the old manifest, and the suite is now green with 9 tests.)",
+      "severity": "low",
+      "cycle": 2,
+      "action": "queued Tail sweep",
+      "reason": "Verified: the 118-second wake catches the original defect but does not pin the exact five-second reserve or equality at 120 seconds. Sweep 115/116 boundary cases while preserving the original late-wake regression."
+    },
+    {
+      "issue": "The Phase 2 exit criterion is still open: no one has verified the live CronJob after GitOps delivery or inspected the next scheduled Job. The coordinator says the parent does this after review convergence.",
+      "severity": "low",
+      "cycle": 2,
+      "action": "discarded",
+      "reason": "Discarded: parent owns GitOps publication from a separate release checkout and subsequent CI, rendered CronJob and next natural Job checks. Delivery report retains this required external dependency. Review must not mutate the cluster."
+    },
+    {
+      "issue": "The new check at line 216 makes the check before the sleep at line 212 unreachable. When `now >= deadline` after 11 or fewer probes, `delay` is negative, so the script does not sleep. Line 216 then breaks on the same pass. This is the cycle-1 finding R4, which was discarded. The new budget check makes the redundancy certain. Deleting line 212 does not change behavior.",
+      "severity": "low",
+      "cycle": 2,
+      "action": "discarded",
+      "reason": "Discarded: single-voice. Existing pre-sleep guard is bounded and retains explicit deadline handling. No behavior defect."
+    },
+    {
+      "issue": "The summary copies the `mopidy=` and `snapserver=` values unchanged from the JSON responses (`.result`, `.streams[0].status`). A value that is not a string, or that contains a space, breaks the space-separated key=value format. It also places response-derived text in pod status, but the PRD allows state and outcomes only. Mopidy and snapserver currently return enumerated strings, so the risk is low.",
+      "severity": "low",
+      "cycle": 2,
+      "action": "discarded",
+      "reason": "Discarded: single-voice. Services currently return enumerated playback states; unexpected response normalization is outside the pinned rework."
+    },
+    {
+      "issue": "The literal `5` in the deadline check repeats `probe_mopidy`'s `--max-time 5`, but nothing links the two. If someone changes the curl timeout, the reserved time will be wrong with no warning.",
+      "severity": "low",
+      "cycle": 2,
+      "action": "discarded",
+      "reason": "Discarded: single-voice. Both budgets are currently five seconds; no runtime mismatch. Exact boundary tests will pin the required reserve."
+    }
+  ],
+  "doubts_rubric_verdicts": [
+    {
+      "rule_id": "D1",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D2",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D3",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D4",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D5",
+      "verdict": "pass"
+    }
+  ],
+  "review_cycles": [
+    {
+      "cycle": 1,
+      "review_file": "docs/dev/project-management/reviews/00005-radio-watchdog-recovery-window-v1-review-1.md",
+      "agents": {
+        "alice": "available",
+        "blake": "available",
+        "bob": "available",
+        "carl": "disabled",
+        "eve": "disabled"
+      },
+      "issues_found": 9,
+      "follow_up_tasks": 2,
+      "deferred": 0,
+      "recurring_issues": [],
+      "decision_gate": "Operator requires ordinary rework and fresh cycle-2 review; medium-only Tail sweep shortcut is not used."
+    },
+    {
+      "cycle": 2,
+      "review_file": "docs/dev/project-management/reviews/00005-radio-watchdog-recovery-window-v1-review-2.md",
+      "agents": {
+        "alice": "available",
+        "blake": "available",
+        "bob": "available",
+        "carl": "disabled",
+        "eve": "disabled"
+      },
+      "issues_found": 6,
+      "follow_up_tasks": 2,
+      "deferred": 0,
+      "recurring_issues": [],
+      "decision_gate": "Converged with no unresolved CRITICAL/HIGH. Two agreed low findings queued as Tail sweep tasks 6 and 7; parent retains publication checks."
+    }
+  ]
+}

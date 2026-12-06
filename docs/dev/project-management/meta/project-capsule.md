@@ -32,7 +32,12 @@ Generated: 2026-12-05
 
 ### Batch 202612051542
 - [x] 00003-cluster-hygiene-v1 (1 cycle)
-- [ ] 00005-radio-watchdog-recovery-window-v1 (only authorized PRD; build)
+- [x] 00005-radio-watchdog-recovery-window-v1 (2 cycles)
+- [ ] 00002-longhorn-gated-upgrades-v1 (backlog, outside this run)
+- [ ] 00004-acme-dns01-cloudflare-v1 (backlog, outside this run)
+- [ ] 00006-qbrr-to-qui-v1 (backlog, outside this run)
+
+Observations: PRD 00005 delivered and verified. This run closes only PRD 00005. Other PRDs remain in the backlog. Closure records are published by the parent from its delivery checkout.
 
 ## Related context
 

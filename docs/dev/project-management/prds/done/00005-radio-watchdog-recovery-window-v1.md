@@ -92,19 +92,19 @@ CHANGELOG.md
 
 ### Phase 0: Foundation
 
-- [ ] Recheck the premise that the manifest reads Mopidy once after the existing 30-second recovery wait and omits the termination summary. If either has changed, report the difference and skip the obsolete edit. Add the offline test. Acceptance: run `bash cluster-home/tests/snapcast-watchdog.sh` against the original manifest and observe a delayed-recovery assertion fail.
+- [x] Recheck the premise that the manifest reads Mopidy once after the existing 30-second recovery wait and omits the termination summary. If either has changed, report the difference and skip the obsolete edit. Add the offline test. Acceptance: run `bash cluster-home/tests/snapcast-watchdog.sh` against the original manifest and observe a delayed-recovery assertion fail.
 
 **Exit Criteria**: The failure follows from the actual embedded script's exit or alert decision.
 
 ### Phase 1: Core
 
-- [ ] Implement polling and capture the four rollout command outcomes in the existing inline script (depends on Phase 0). Acceptance: the shell test verifies the cases below, including command order, exact attempt limit and persisted evidence.
+- [x] Implement polling and capture the four rollout command outcomes in the existing inline script (depends on Phase 0). Acceptance: the shell test verifies the cases below, including command order, exact attempt limit and persisted evidence.
 
 **Exit Criteria**: The offline test passes without cluster access, external notifications or real sleeps.
 
 ### Phase 2: Integration
 
-- [ ] Add the Unreleased / Fixed entry (depends on Phase 1). Acceptance: the entry names the radio watchdog and its retained failure message.
+- [x] Add the Unreleased / Fixed entry (depends on Phase 1). Acceptance: the entry names the radio watchdog and its retained failure message.
 
 **Exit Criteria**: The watchdog shell test, repository YAML lint, and `git diff --check` pass. After normal GitOps delivery, verify the live CronJob contains the termination-message write and inspect the next scheduled Job. Use kubectl or Flux with `--kubeconfig cluster-home/infrastructure/.kube/kubeconfig`. Verify failure paths offline.
 
