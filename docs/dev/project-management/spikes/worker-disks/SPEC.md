@@ -19,6 +19,8 @@ Generate and validate a disposable worker machine config from the repository pat
 
 The second pass uses a disposable Talos Docker cluster. Apply and roll back the overlay on its worker in no-reboot mode. Check the effective settings, kubelet start time and worker container identity. Cold-pull the two pinned Tdarr images and sample disk use. Use the measured change as a second model input (guess). Docker limits the comparison to a shared `arm64` filesystem.
 
+The third pass was requested before the PRD. Boot an isolated AMD64 Talos VM and size its disk to give kubelet about 22.8 GiB of image filesystem capacity. Use one schedulable control plane as the test node (guess). Cold-pull the same pinned Tdarr pair under both pull policies. Exercise periodic reclaim with about 17 GiB used and eligible cache on the local disk. Emulation and shared control-plane services affect timing (guess).
+
 ## Guessed contract
 
 - Input (guess): `machine.kubelet.extraConfig` with GC thresholds 65%/50%, `imageMaximumGCAge: 72h`, 10 MiB log rotation with three files per container, and serial pulls.
@@ -65,11 +67,40 @@ Two Pods on the worker cold-pulled the pinned Tdarr 2.96.01 server and node imag
 
 Run `bash docs/dev/project-management/spikes/worker-disks/demo.sh --peak-added-mib 4337` from the spike worktree to replay the rounded-up measured demand. On the modeled 22.76 GiB disk, starting at 17 GiB used, the batch needs 1.89 GiB reclaimed in advance to stay below the pressure threshold. The 65/50 sweep with 6 GiB eligible lowers modeled peak demand to 15.62 GiB. With no sweep or no eligible cache, demand reaches 21.24 GiB.
 
+## Worker-sized AMD64 sandbox
+
+The second sandbox used Talos v1.13.4, Kubernetes v1.36.1 and containerd 2.2.4 in a disposable AMD64 QEMU 7.2.22 VM. One schedulable control plane ran the probe workload. The VM's 25 GiB virtual disk yielded a dedicated XFS image filesystem of 24,465,375,232 bytes (22.79 GiB). The API ports were published on loopback. AMD64 CPU emulation on an ARM64 host affects timings and QEMU warned about stronger guest memory ordering.
+
+### Cold pulls with a quiet disk
+
+The two pinned Tdarr images ran as sleep-only Pods. Both trials started at 1.29–1.30 GiB used. The first reset removed the repository references but timed out because two image-ID aliases held the layers. Removing those aliases restored the original image usage counter (486,412,288 bytes) and brought available space within 6 MiB of the parallel baseline.
+
+| Pull policy | Sampled peak added | Added about 20 seconds after readiness | Both Pods ready | Samples |
+| --- | ---: | ---: | ---: | ---: |
+| Parallel, 85/80 GC | 6.33 GiB (6,793,490,432 bytes) | 4.91 GiB | 425.55 s | 167 |
+| Serial, 65/50 GC | 5.77 GiB (6,190,911,488 bytes) | 4.90 GiB | 464.71 s | 187 |
+
+Every sample showed `DiskPressure=False`. In this pair of runs, serialization lowered the peak by 0.56 GiB and added 39.16 seconds to readiness. The serial Tdarr node pull waited about 383 seconds for the server pull. These timings describe one trial per policy in the emulator.
+
+Replay the two peaks with `demo.sh --peak-added-mib 6479` and `demo.sh --peak-added-mib 5905`. Starting at 17 GiB used on the modeled 22.76 GiB disk, the replay needs 3.98 GiB of advance reclaim for parallel pulls or 3.42 GiB for serial pulls to keep 15% free.
+
+### Reclaim at 17 GiB used
+
+The lab allocated an `emptyDir` file to represent space that image GC could not reclaim. The filesystem reported 17.01 GiB used, including the two Tdarr images. After the probe Pods stopped, the first 65/50 sweep reported zero bytes reclaimed. This fits kubelet's five-minute image detection interval and its two-minute minimum age from first detection. The preceding sweep ran before either Tdarr image finished pulling. [Kubelet image GC implementation](https://github.com/kubernetes/kubernetes/blob/v1.36.1/pkg/kubelet/images/image_gc_manager.go)
+
+The next sweep began about 6½ minutes after the probe Pods were deleted. The kubelet counted two images removed for space, and the filesystem gained 5,253,124,096 bytes (4.89 GiB) once containerd released the blocks. Free space rose from 5.77 to 10.67 GiB. Kubelet reported a shortfall against the 50% low target and counted 2,756,764,410 bytes in image sizes. The filesystem counter showed 46.8% free, with `DiskPressure=False` throughout the reclaim window.
+
+On this filesystem, the sampled serial peak plus the 15% free-space threshold requires 9.18 GiB free before pulling. The sampled parallel peak implies 9.74 GiB. These estimates apply to the pinned pair and the sandbox's measured demand.
+
+With the same allocation file still present, a fresh serial pull started at 12.12 GiB used after GC. The pre-pull image usage counter was near the original cold baseline. Both Pods recorded successful pull events and became ready in 460.02 seconds. The sampled peak added 5.77 GiB (6,196,281,344 bytes) and left 4.90 GiB free (21.5%), about 1.48 GiB above the disk-pressure threshold. All 183 samples reported `DiskPressure=False`.
+
+The no-reboot rollback restored the 85/80 defaults and parallel pulls. The node kept its boot ID and the original `Ready=True` and `DiskPressure=False` transition times. The VM shut down and the lab container and disk were removed.
+
 ## Open questions
 
 - How much real space can image GC reclaim before an update? Use `stats/summary` for `node.fs` and `node.runtime.imageFs` capacity, free bytes and inodes. Use local image inventory and container references to estimate reclaimable layers. Check logs, writable layers and `emptyDir` use.
-- What are the cold-pull peak and duration on a 22.8 GiB `amd64` worker with its usual workload? Measure both pull modes before setting a canary threshold and batch size.
-- Can a worker reclaim enough with 65/50 before a typical batch? Rehearse on an isolated Proxmox worker with a representative mix of active images, unused images, logs and local volumes.
+- How much does serial pulling change rollout time on native Proxmox? The emulator comparison gives the direction and size of the difference for one pair in this lab.
+- Which batch sizes fit the actual workers' reclaimable cache and concurrent updates? The lab used one cache pair and an allocation file. Rollout sizes need the normal workload mix and real free-space checks.
 
 ## Graduates to
 
