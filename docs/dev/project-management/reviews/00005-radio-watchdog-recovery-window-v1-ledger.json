@@ -47,5 +47,37 @@
     "cycle": 1,
     "disposition": "discarded",
     "reason": "verified disposition in cycle-1 review"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The Phase 2 exit criterion is still open: no one has verified the live CronJob after GitOps delivery or inspected the next scheduled Job. The coordinator says the parent does this after review convergence.",
+    "file": "N/A",
+    "reason": "Discarded: parent owns GitOps publication from a separate release checkout and subsequent CI, rendered CronJob and next natural Job checks. Delivery report retains this required external dependency. Review must not mutate the cluster."
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The new check at line 216 makes the check before the sleep at line 212 unreachable. When `now >= deadline` after 11 or fewer probes, `delay` is negative, so the script does not sleep. Line 216 then breaks on the same pass. This is the cycle-1 finding R4, which was discarded. The new budget check makes the redundancy certain. Deleting line 212 does not change behavior.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:212",
+    "reason": "Discarded: single-voice. Existing pre-sleep guard is bounded and retains explicit deadline handling. No behavior defect."
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The summary copies the `mopidy=` and `snapserver=` values unchanged from the JSON responses (`.result`, `.streams[0].status`). A value that is not a string, or that contains a space, breaks the space-separated key=value format. It also places response-derived text in pod status, but the PRD allows state and outcomes only. Mopidy and snapserver currently return enumerated strings, so the risk is low.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:97",
+    "reason": "Discarded: single-voice. Services currently return enumerated playback states; unexpected response normalization is outside the pinned rework."
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The literal `5` in the deadline check repeats `probe_mopidy`'s `--max-time 5`, but nothing links the two. If someone changes the curl timeout, the reserved time will be wrong with no warning.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:216",
+    "reason": "Discarded: single-voice. Both budgets are currently five seconds; no runtime mismatch. Exact boundary tests will pin the required reserve."
   }
 ]

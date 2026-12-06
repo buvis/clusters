@@ -1,8 +1,8 @@
 {
-  "fingerprint": "00c58f22802d68b2a1fa6ef5ef991d06a9458537f4321471a8da38b635270f30",
+  "fingerprint": "e3dfb8dd272c02fd8c7865b9e448dda39831e84a078529addc6ae49fe778cc72",
   "snapshot": {
     "prd": "00005-radio-watchdog-recovery-window-v1.md",
-    "cycle": 1,
+    "cycle": 2,
     "work_start_sha": "d1f284e172e0e23c870b1cf11d3be579c3f195a0",
     "tasks": [
       {
@@ -38,6 +38,30 @@
       },
       {
         "id": "3",
+        "attempts": [
+          {
+            "attempt": 1,
+            "actual_model": "gpt-6.1-sol",
+            "actual_provider": "openai",
+            "implementor": "codex",
+            "outcome": "completed"
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "attempts": [
+          {
+            "attempt": 1,
+            "actual_model": "gpt-6.1-sol",
+            "actual_provider": "openai",
+            "implementor": "codex",
+            "outcome": "completed"
+          }
+        ]
+      },
+      {
+        "id": "5",
         "attempts": [
           {
             "attempt": 1,
@@ -106,6 +130,22 @@
       "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-3-model.jsonl",
       "line": 1,
       "sha256": "961705fee6fca2c7a99c88ee7b6ac88ff87e40c60239043e7c378a541468432e"
+    },
+    {
+      "task": "5",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-5-ivan-model.jsonl",
+      "line": 1,
+      "sha256": "17cdf136966accf90363b0077187a3a1a81b12d7cd3cf07fe9c28941a1c89aac"
+    },
+    {
+      "task": "4",
+      "role": "implementation",
+      "model": "gpt-6.1-sol",
+      "path": "docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-task-4-ivan-model.jsonl",
+      "line": 1,
+      "sha256": "1717977453f128267b6fc42e65b1a303d90d7341893038a45fd33031bb503125"
     }
   ]
 }

@@ -78,3 +78,8 @@
 {"id":"a19ba482","kind":"pat","task":"4","queued_at":1796566642,"prompt_bytes":7762}
 {"id":"a19ba482","ended_at":1796566683,"elapsed_s":41,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1796566818,"phase":"review","prd":"00005-radio-watchdog-recovery-window-v1.md"}
+{"id":"8b2e59c9","kind":"bob","task":"review-radio00005-c2-20261206","queued_at":1796566967,"prompt_bytes":30772}
+{"id":"8b2e59c9","ended_at":1796566997,"elapsed_s":null,"outcome":"lost","detail":"open at review/resume handoff"}
+{"kind":"handoff","site":"review","edge":"resume","at":1796566997,"phase":"review","prd":"00005-radio-watchdog-recovery-window-v1.md"}
+{"id":"8b2e59c9","ended_at":1796567231,"elapsed_s":null,"outcome":"ok","detail":"spans handoff; "}
+{"kind":"handoff","site":"review","edge":"leave","at":1796567307,"phase":"review","prd":"00005-radio-watchdog-recovery-window-v1.md"}
