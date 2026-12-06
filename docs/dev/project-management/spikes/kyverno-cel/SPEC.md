@@ -22,6 +22,28 @@ Nothing outside `spike-kyverno` changes. Legacy policies stay untouched.
 - The JMESPath-built affinity maps to a CEL expression; the `ignoreAffinity` defect gets fixed in the CEL form (guess).
 - A namespace selector on both legacy and new policies lets them run side by side without double-mutation (guess).
 
+## Observed (run 1, 2026-12-06, live Kyverno 1.19.2)
+
+Built with `NamespacedMutatingPolicy` and `NamespacedGeneratingPolicy` in `spike-kyverno`. The namespaced kinds confine the test without any edit to legacy policies. Files: `policies.yaml`, `workloads.yaml`, `adopt.yaml`. The namespace was deleted after the run.
+
+Mutate (`remove-cpu-limits`):
+
+- JSONPatch `filter` + `map` with `indexOf` works. `app` and `init` lost `limits.cpu`. `gluetun` kept it. A container with no limits was skipped.
+- It ran next to the legacy policy with no patch conflict. The `has` filter makes the order irrelevant.
+- `#` comments inside a CEL expression fail to compile.
+
+Generate (`snapshot-cronjob-controller`):
+
+- `template` + `interpolate: cel` + `(( ))` gives the same name, labels, ownerReference and affinity as the legacy output. Kyverno adds `generate.kyverno.io/*` trigger labels itself.
+- A literal `$((` in the shell script must be written `$\((`.
+- A whole-value placeholder (`affinity: (( variables.affinity ))`) splices a map. `ignoreAffinity=true` now drops the affinity. This fixes the legacy defect, and the legacy policy ignored the label in the same test.
+- A label change on the PVC updates the CronJob in place (same UID). The docs say "modify trigger: downstream deleted". That did not happen.
+- A manual edit of the CronJob is reverted (synchronize works).
+- A CronJob that existed before, with the same name, is NOT adopted. This is true with `useServerSideApply: true` too. No error or event shows.
+- When that CronJob is deleted, nothing recreates it until the policy is re-created. Then `generateExisting` builds it.
+- When the policy is deleted, its CronJobs stay. The docs say that the default deletes them.
+- When the PVC loses `snapshot.home.arpa/enabled`, the legacy policy deletes its CronJob, but the CEL CronJob stays (an orphan).
+
 ## Graduates to
 
 A PRD that migrates all six objects one at a time, deletes legacy objects only after their replacement is proven on a real workload, then lifts the chart pin (`cluster-home/operations/kube-tools/kyverno/helmrelease.yaml`) and the Renovate hold (`.github/renovate/allowedVersions.json`).
