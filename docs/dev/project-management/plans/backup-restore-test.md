@@ -1,7 +1,7 @@
 # Plan: backup restore test (cluster-home)
 
-Status: not started. No restore has run. The user said on 2026-12-05: do
-not start a test yet.
+Status: not started. No restore has run. The user said on 2026-12-05, and
+again on 2026-12-06: do not start a test yet.
 
 - 2026-12-05: stored at the user's request (restore from B2).
 - 2026-12-05: updated at the user's request. The Kopia tests are part of the
@@ -18,6 +18,9 @@ not start a test yet.
 - 2026-12-06: two independent reviews for harm, one for the backups and one
   for the running cluster. No critical finding. The plan has their
   supported findings. See "Independent review".
+- 2026-12-06: at the user's request, each planned action is recorded, and
+  no follow-up and no decision is open. See "Planned actions", decisions D7
+  and D8, and resolved question 12. Nothing ran.
 
 Each stage (A, B, C) needs the user's go-ahead before its first step.
 No stage starts while "Unresolved questions" has an entry.
@@ -32,6 +35,64 @@ NFS source. Sources are at the end.
 
 Prove that the backups restore, without risk to production data.
 Record the procedure that works. Turn the findings into a PRD.
+
+## Planned actions (complete list, recorded 2026-12-06)
+
+Nothing in this list has run. Each action has one owner and one start
+condition. No action waits for a decision.
+
+| No. | Action | Who | Starts when |
+|---|---|---|---|
+| 1 | Go-ahead for stage A | User | The user selects the day. |
+| 2 | Stage A: prepare (steps 2 to 6) | User: steps 2, 3, 5. Agent: steps 4, 6. | Action 1. |
+| 3 | Stage B: Kopia repository on the NAS (steps 7 to 9) | Agent | Stage A passed, and the user gave the go-ahead for stage B. |
+| 4 | Stage C: restore from B2, Postgres recovery (steps 10 to 18) | User: steps 10 to 12. Agent: steps 13 to 18. | Stage B passed, and the user gave the go-ahead for stage C. |
+| 5 | Stage E: remove the test objects and the B2 keys (steps 24 to 26) | Agent: step 24. User: steps 25, 26. | Stage C ended. Also when a stage stopped and the user ends the tests. |
+| 6 | Runbook, first version, from the commands that worked (step 27, decision D2) | Agent | Action 5. |
+| 7 | One PRD from the findings, the decisions and the results (step 27, decision D5) | Agent | Action 6. |
+| 8 | One hygiene PRD from the three items of "Seen outside the scope" (step 27) | Agent | Action 7. After the tests, so that they have a quiet cluster. |
+| 9 | Remove this plan file and `docs/dev/tmp/restore-test/` (step 27) | Agent | The PRDs of actions 7 and 8 are in `prds/backlog/`. The first one holds the results table. |
+| 10 | Do the tasks of the two PRDs | The user starts each PRD. | Action 9. |
+
+A stage that stops on a failed check stays stopped (rule 12). The next
+stage needs its go-ahead in each case, so a stop adds no new kind of
+decision.
+
+### Tasks of the PRD (action 7)
+
+The order is decided: F1 and F2 first (decision D5), then F19 (decision
+D7), then by risk and by dependency. The findings give the details and
+the fix of each task.
+
+1. Repair `buvisctl restore` and `bin/restore-pvcs` (F1, F13), with an
+   option to restore a named snapshot (F12). Acceptance: the in-place
+   drill on `media/jellyseerr-config` (decision D4).
+2. Close the Kopia server (F2): no LoadBalancer address, and only the
+   ingress controller can connect.
+3. One version of the barman plugin (F19). Acceptance: steps 15 to 17
+   again, with the rules of this plan.
+4. Backup of the control plane (F15, decision D6): the etcd snapshot
+   CronJob and the machine config. Acceptance: a recovery in a throwaway
+   Talos cluster.
+5. Backup scripts that fail loud (F6), with `secretKeyRef` (F11) and with
+   the caches outside the repository path (F14).
+6. One maintenance owner (F3).
+7. A verify each month, with an alert (F4).
+8. Upgrade Kopia, and let Renovate see it (F5). The verify of step 7 runs
+   before and after. The server then starts with authentication (F2).
+9. Postgres history (F8, decision D1): 30 days, and a nightly dump through
+   Kopia.
+10. One copy of each volume on each Proxmox host (F18).
+11. Encryption setting of the Postgres bucket (F17).
+12. Lifecycle rule for old file versions in B2 (F10, decision D8). Not
+    before tasks 7 and 9 are in use.
+13. Runbook, final version, in buvis/docs (F7, F9, F12, F16, decisions D2
+    and D3): the restore page, the repair of `recreate.md`, a list of the
+    data that has no backup (see "What exists"), and a check that the
+    commands in the pages exist.
+
+If step 15 shows that the deployed plugin cannot restore, task 3 becomes
+task 1.
 
 ## What exists (measured 2026-12-05)
 
@@ -99,14 +160,14 @@ it moved out of the plan (decision D4).
 |---|---|---|
 | Namespace `restore-test`: a service account, a role, a quota, three secrets, Jobs, volume claims, one Postgres copy | Kubernetes API | steps 24 and 25 |
 | Longhorn volumes: `rt-work` (8Gi) and one more at a time (20Gi at most), two copies each. The copies can be on any worker (the storage class has `dataLocality: disabled`). | data disks of the workers | deleted with the claim |
-| Images on the test node: Python (about 50 MB), Postgres (240 MB), barman sidecar (172 MB) | system disk of one worker | no step. They stay until the kubelet needs the space. |
+| Images on the test node: Python (about 50 MB), Postgres (240 MB), barman sidecar (172 MB). A second sidecar image only in the second run of step 15. | system disk of one worker | no step. They stay until the kubelet needs the space. |
 | Two read-only application keys | B2 account | step 26 |
 | The B2 key of the Postgres bucket, in the log of one test pod (F19) | system disk of the test node | the log goes with the pod (step 16), the key in step 26 |
 
 Load: about 53 GB of reads from the NAS (step 7), at 20 MiB for each second,
 through the house gateway. An estimated 5 GB of download from B2 (step 13);
 the sample is by file count, so the size can differ. The newest Postgres
-backup from B2 (step 15).
+backup from B2 (step 15), and one older backup (step 17).
 
 ### Possible harm and the guard
 
@@ -115,7 +176,7 @@ backup from B2 (step 15).
 | Kopia repository on the NAS. It is the only backup of the volumes. | A client writes to it: a snapshot, an index, a log, maintenance. | Three layers. One: the commands of the tests (`snapshot list`, `snapshot verify`, `content verify`, `restore`) write nothing and start no maintenance (Kopia source). Two: `--readonly` makes Kopia refuse each write. Three: the NFS mount is read-only, and each Job checks that before it starts Kopia. No scratch claim has the snapshot label (rule 3). The disconnect at the end of a Job deletes only the config file and the cache directory on `rt-work`. |
 | Nightly backups on the test node | A read-only mount of the share changes the read-write mounts of the snapshot jobs on the same node. | Kernel 6.18.34 gives a read-only mount and a read-write mount of one export separate superblocks, so one cannot change the other (stable kernel source). The preflight stops on another kernel version. No test pod runs in the backup window (rule 8). The test node does not run the Kopia server. Steps 9 and 18 read the logs of the next snapshot jobs. |
 | B2 buckets | A write, a delete, a retention run. | Read-only keys. `--readonly`. The test ObjectStore has no `retentionPolicy`. The Postgres copy has no `plugins` section, so it archives nothing (checked in the source of CloudNativePG and of both sidecar versions). |
-| B2 account | A reached daily cap refuses each call of that class for every key until 00:00 UTC. The WAL archive and the nightly sync then stop. | The user reads the caps before the first download (step 12). If a cap is set, the stage stops. No Job runs after 21:00 UTC (rule 8), so a test does not use the allowance of the next day. |
+| B2 account | A reached daily cap refuses each call of that class for every key until 00:00 UTC. The WAL archive and the nightly sync then stop. | The user reads the caps before the first download (step 12). If a cap is below 5 dollars, the stage stops until the user sets 5 dollars: a day of tests cannot cost that much. No Job runs after 21:00 UTC (rule 8), so a test does not use the allowance of the next day. |
 | Live volumes | A restore over live data. A delete of a live claim. | A pod can mount only the claims of its own namespace. The namespace has Pod Security level `baseline`: no `hostPath`, no privileged container. The agent writes only in `restore-test` (see "Access of the agent"). |
 | Live Postgres | The copy writes into the live archive. An app connects to the copy. | No `plugins` section. Read-only key. No LoadBalancer. A different name and namespace. The copy is deleted on the same day (step 16). |
 | System disks of the workers (24 GB) | Images, caches or logs fill a disk. The kubelet then evicts pods. | One test node with 8 GB free or more. Kopia writes its files to `rt-work`, with hard limits for its caches and logs (rule 6). Each container that the plan defines has an `ephemeral-storage` limit of 1Gi, also the Postgres copy and its sidecar. The init container that Kyverno adds has none. |
@@ -193,11 +254,13 @@ time limit. The user then removes what runs:
 - The restore time of all 19 volumes. The tests restore three.
 - That each byte in B2 is readable. Step 13 reads a sample of the files
   (each file with a probability of 0.1) and checks that each blob is in the
-  bucket with the right length. Only the optional 100 percent run reads
-  everything. The NAS repository, which is the source of the B2 copy, is
-  read 100 percent in step 7.
+  bucket with the right length. The tests do not read 100 percent of B2
+  (resolved question 12). The NAS repository, which is the source of the
+  B2 copy, is read 100 percent in step 7. Task 7 of the PRD adds the
+  regular verify.
 - A Postgres recovery with a repaired plugin. Step 15 uses the deployed
-  sidecar 0.6.0 (F19).
+  sidecar 0.6.0 (F19, decision D7). Task 3 of the PRD does the recovery
+  again after the repair.
 
 ### Measured for this review (2026-12-05, and 2026-12-06 where given)
 
@@ -291,7 +354,9 @@ time limit. The user then removes what runs:
     (temporary files, not in git). Never put one below
     `cluster-home/operations/`: Flux applies the manifests there.
 12. Stop at the first result that is not the expected result. Report it. Do
-    not change a backup or a live volume to continue.
+    not change a backup or a live volume to continue. Two steps name a
+    second run of their own: step 8 (owner errors) and step 15 (a failed
+    recovery). No other second run is permitted.
 13. Do not run `buvisctl restore`, `bin/restore-pvcs`, `bin/backup-pvcs` or
     `bin/recreate-backup-jobs` in stages A to C. They act on production
     volumes and on the live repository.
@@ -320,13 +385,14 @@ time limit. The user then removes what runs:
    Done 2026-12-05 (user): the SOPS PGP private key, the Kopia password and
    the B2 login each exist outside the house. Both routes work.
 
-2. **User. Optional.** If the NAS can make a snapshot of a share, make one
-   of the share that holds the Kopia repository. It is a rollback point for
-   the backups. The tests do not write to the repository, so no step
-   depends on this snapshot. Do not roll the share back to it without the
-   agent: the sync to B2 runs with `--delete`, so the CronJob
-   `kopia-sync-to-b2` must be suspended first, or B2 loses each blob that
-   is newer than the snapshot. Step 26 deletes the snapshot.
+2. **User.** If the NAS can make a snapshot of a share, make one of the
+   share that holds the Kopia repository. Write yes or no into the results
+   table. The tests start in both cases: they do not write to the
+   repository, so no step depends on this snapshot. It is a rollback point
+   for the backups. Do not roll the share back to it without the agent:
+   the sync to B2 runs with `--delete`, so the CronJob `kopia-sync-to-b2`
+   must be suspended first, or B2 loses each blob that is newer than the
+   snapshot. Step 26 deletes the snapshot.
 
 3. **User.** Go to `cluster-home/`. Run `test -n "$KOPIA_PASSWORD" && echo set`.
    Expected: `set`. If not, mise did not load the environment. Stop.
@@ -566,8 +632,7 @@ time limit. The user then removes what runs:
    stops before the verify if Kopia does not report `Read-only: true`. The
    `trap` removes the config and the cache when the script ends. The speed
    limit is 20 MiB for each second, because the reads go through the house
-   gateway. The verify then takes about 45 minutes. The user can give
-   another value with the go-ahead.
+   gateway. The verify then takes about 45 minutes.
    Expected: 26 sources (see "What exists"). Each of the 19 volumes has a
    snapshot from the last night. No snapshot line has `errors:` or
    `incomplete:`. The verify reads an estimated 40 to 50 GB from the NAS
@@ -695,13 +760,24 @@ time limit. The user then removes what runs:
       lifecycle setting is known: both buckets keep all versions (user,
       2026-12-05). The size of `backup-buvis-home-kopia` above 52.9 GB is
       the volume of the hidden old versions.
-    - Caps & Alerts: the daily caps for download and for Class B and
-      Class C transactions.
+    - Caps & Alerts: each daily cap that the page shows. A cap is an
+      amount of dollars for each day, or `No Cap`.
 
-    If a daily cap is set: stop. A reached cap refuses each call of that
-    class for every key until 00:00 UTC, so the WAL archive and the nightly
-    sync stop. The user raises the cap for the test day, or the agent makes
-    the test smaller.
+    If a cap for downloads, for Class B or for Class C is below 5 dollars:
+    stop. The Backblaze pages do not say what a reached cap does. The plan
+    takes the worst case: B2 then refuses the calls of that class for every
+    key until 00:00 UTC, and the WAL archive and the nightly sync stop.
+    Then do this, before the agent continues:
+    1. Write the old value of the cap into the results table.
+    2. On the page `Caps & Alerts`, click `Edit Caps`. Set the cap to 5
+       dollars. Click `Update Caps`. The change can take 10 minutes.
+
+    Step 26 sets the old value again. The agent does not make a test
+    smaller to stay below a cap. A day of tests cannot cost 5 dollars. At
+    the speed limit, the Kopia Jobs download 264 GB at most in the 14
+    hours of rule 8, and the Postgres copies 60 GB at most (three volumes
+    of 20Gi). B2 charges 0.01 dollars for each GB at most, and no price
+    for Class B and Class C calls (pricing pages, 2026-12-06).
 
 13. **Agent.** Kopia bucket, read-only. Create the claim `rt-work` again
     (step 7). Use the Job of step 7 with these changes: name
@@ -729,8 +805,7 @@ time limit. The user then removes what runs:
     The script does not print the status, because the status shows the key
     ID. The `trap` removes the config file, which holds the B2 key. The
     speed limit is 5 MiB for each second, so that the download does not
-    take the internet link of the house. The user can give another value
-    with the go-ahead.
+    take the internet link of the house.
     `kopia content verify` downloads no data. It checks that each content
     of the index has its blob in the bucket, and that the blob is long
     enough. It finds a blob that the sync did not copy. The snapshot verify
@@ -743,8 +818,8 @@ time limit. The user then removes what runs:
     be equal.
     Expected: the two snapshot lists are equal. No line has `errors:` or
     `incomplete:`. Both verify commands end with no error.
-    Optional, only with the user's OK: 100 percent. That is about 53 GB of
-    download, at no cost, and about 3 hours at this speed limit.
+    The tests do not read 100 percent of the bucket (resolved question
+    12).
 
 14. **Agent.** Restore `gtd/radicale-data` from B2 to the claim
     `rt-radicale-b2` (step 8 with the connect command of step 13). Delete
@@ -834,9 +909,22 @@ time limit. The user then removes what runs:
     `rt-pg-1` one time, to remove the sidecar. Wait until the cluster is
     healthy again.
     If Pod Security refuses a pod, or if the recovery fails: keep the saved
-    log, delete `rt-pg`, stop. That is a finding: the deployed plugin
-    cannot restore. Do not change the production ObjectStore, the
-    production cluster or the plugin.
+    log and delete `rt-pg`. Do not change the production ObjectStore, the
+    production cluster or the plugin. Then:
+    - A refused key, an image that the node cannot pull, or a Pod Security
+      refusal is a fault of the test, not of the backups. Stop and report.
+    - Each other failure is a finding: the deployed plugin cannot restore.
+      Do one more run, to learn if the backups are good. Create `rt-pg`
+      again with one more line in the `parameters` of the external
+      cluster:
+      `sidecarImage: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0`.
+      That is the sidecar of the operator's version. The plugin has this
+      parameter for tests (`internal/cnpgi/operator/config/config.go` of
+      0.16.0). Rules 8 and 10 stay in force. If the copy of the second run
+      is healthy, steps 16 and 17 use it, with the same parameter. If it
+      fails too: stop. Write the result of each run into the results
+      table. In both cases the fix of F19 becomes the first task of the
+      PRD.
 
 16. **Agent.** Check the copy, then delete it on the same day. Use read-only
     `psql` queries through `kubectl exec` in the pod of `rt-pg`, as the
@@ -860,11 +948,15 @@ time limit. The user then removes what runs:
     gone. Then delete `rt-pg-source`. Expected: the Longhorn volume of the
     claim goes away.
 
-17. **Agent. Optional.** Point-in-time recovery. Create `rt-pg-source` and
-    `rt-pg` again before 15:00 UTC, with `recoveryTarget.targetTime` three
-    days back. Give the time in UTC in this form: `2026-12-03T12:00:00Z`.
-    Pass: the newest row is at or before that time. Delete both objects on
-    the same day, in the order of step 16.
+17. **Agent.** Point-in-time recovery. Do this step only after step 16
+    passed. Create `rt-pg-source` and `rt-pg` again before 15:00 UTC, with
+    `recoveryTarget.targetTime` three days back. If it is later than 15:00
+    UTC, do the step on the next test day (rule 15). Give the time in UTC
+    in this form: `2026-12-03T12:00:00Z`. Save the log as in step 15.
+    Pass: the newest row is at or before that time. If the saved log has
+    the line `last completed transaction was at log time <T>`, T is at or
+    before that time too. Delete both objects on the same day, in the
+    order of step 16.
 
 18. **Agent.** Close stage C.
     - Write the results of steps 13 to 17 into the results table: commands
@@ -912,22 +1004,31 @@ The in-place drill with `buvisctl restore` moved to the PRD of step 27
        copies of their values, and a key that stays can read the Postgres
        backups (F17, F19).
     2. If you made the NAS snapshot of step 2, delete it.
+    3. If you changed a cap in step 12, set the old value again (page
+       `Caps & Alerts`, `Edit Caps`, `Update Caps`). The old value is in
+       the results table.
 
     The agent then checks the production backups. After 40 minutes:
     `buvis-pg-cluster` has the condition `ContinuousArchiving`, and its
     last archived WAL is newer than the delete of the keys. On the next
     day: the log of the sync job has no error.
 
-27. **Agent.** Write the runbook from the commands that worked, at the
-    place of decision D2. Create the PRD from the findings and from the
-    decisions with `/create-prd`. Then remove this plan file and
-    `docs/dev/tmp/restore-test/`.
+27. **Agent.** Do actions 6 to 9 of "Planned actions", in this order.
+    1. Write the first version of the runbook from the commands that
+       worked, at the place of decision D2.
+    2. Create the PRD with `/create-prd` from the findings, the decisions
+       and the results table. Its tasks and their order are in "Tasks of
+       the PRD".
+    3. Create the hygiene PRD with `/create-prd` from items 25 to 27 of
+       `docs/dev/project-management/notes/follow-ups-2026-11-29.md`.
+    4. Remove this plan file and `docs/dev/tmp/restore-test/`.
 
 ## Results
 
 | Step | Date | Result | Duration | Notes |
 |---|---|---|---|---|
 | 1 custody | 2026-12-05 | Pass | | SOPS key: yes. Kopia password: yes. B2 login: yes. Answer of the user, not tested. |
+| 2 NAS snapshot (yes or no) | | | | |
 | 6 preflight, test node | | | | |
 | 7 NAS verify | | | | |
 | 8 scratch restores | | | | |
@@ -944,7 +1045,8 @@ The in-place drill with `buvisctl restore` moved to the PRD of step 27
 
 Found by reading. Nothing is fixed. F1 to F14 are in order of risk. F15 to
 F18 came later (2026-12-05); F15 and F16 are high. F19 came from the review
-of 2026-12-06; it is high.
+of 2026-12-06; it is high. Each finding has one fix and one task in "Tasks
+of the PRD".
 
 - [ ] F1. **`buvisctl restore` can empty a volume and not restore it.** The
       job script has no `set -e`, so `rm -rf` runs after a failed repository
@@ -970,7 +1072,11 @@ of 2026-12-06; it is high.
       login covers only the ingress. No NetworkPolicy exists. Nothing in git
       uses the LoadBalancer IP. On 2026-12-05 `kopia.buvis.net` resolved to
       Cloudflare proxy addresses, so on that path the authentik login is the
-      only gate.
+      only gate. Fix: remove the LoadBalancer address (one revert restores
+      it), and add a NetworkPolicy that admits only the ingress controller.
+      No backup job uses the server: each one connects to the repository
+      path on the NAS. The server gets authentication with the upgrade of
+      F5, because Kopia 0.23 refuses the present flags.
 - [ ] F3. **Maintenance has more than one runner.** All clients connect as
       `root@cluster`, the maintenance owner. Kopia's maintenance lock is a
       local file for each client. The UI server runs quick maintenance each
@@ -981,6 +1087,10 @@ of 2026-12-06; it is high.
       one owner identity that only the CronJob uses.
 - [ ] F4. **Nothing verifies the repository.** Kopia docs: verify 100
       percent monthly or 1 percent daily. Step 7 is the first verification.
+      Fix: one CronJob each month. It runs the verify of step 7 on the NAS
+      repository (100 percent) and the two verify commands of step 13 on
+      B2 (each blob, and 10 percent of the files). A failure fails the Job
+      and sends an ntfy message, as the radio watchdog does.
 - [ ] F5. **The Kopia build is from 2024-04-12.** Renovate cannot update it:
       the tag is a date and `.github/renovate/allowedVersions.json` permits
       only `<999`. Latest is 0.23.1 (2026-06-16), which fixes a race that
@@ -998,29 +1108,38 @@ of 2026-12-06; it is high.
       annotation `cnpg.io/skipEmptyWalArchiveCheck` on a cluster that
       archives with the old `serverName`, because it then writes a new
       timeline into the production archive. Check the end of a recovery as
-      in step 16. Give a `targetTime` in UTC with `Z`.
+      in step 16. Give a `targetTime` in UTC with `Z`. Fix: the runbook
+      holds the manifest of step 15 and these notes (decision D2). The
+      manifest of the live cluster does not change.
 - [ ] F8. **Postgres has one backup and 7 days of history.**
       `retentionPolicy: "7d"` also deletes the weekly and monthly backups.
-      Option: a nightly logical dump to a volume that Kopia snapshots.
+      Fix: decision D1 (30 days, and a nightly logical dump to a volume
+      that Kopia snapshots).
 - [ ] F9. **No runbook or tool for B2 to volume.** Two ways exist: connect
       Kopia to the bucket (step 13), or sync the bucket back to a new NAS
-      path and use `buvisctl restore`.
+      path and use `buvisctl restore`. Fix: the runbook gives both ways. The
+      first is the way for one volume, with the Job of step 14; the tests
+      prove it. The second is the way after a loss of the NAS: it builds
+      the NAS repository again with the same repository ID, and the tools
+      then work with no change. The runbook marks it as not tested. No
+      change of a tool.
 - [ ] F10. **B2 is a mirror with `--delete`.** Damage in the NAS repository
       reaches B2 at the next sync. Both buckets keep all versions (user,
       2026-12-05), so a delete or an overwrite only hides the old file. That
       is a safety net, with two costs. One: no procedure exists to get
       hidden versions back; Kopia and barman read only the visible files.
       Two: the storage grows without limit, also for the Postgres backups
-      that the 7-day window removes. Decide a lifecycle rule (for example
-      keep old versions for 90 days) and write the procedure. A re-created
-      NAS repository has a new ID and Kopia then refuses to sync, but F6
-      hides that refusal.
+      that the 7-day window removes. A re-created NAS repository has a new
+      ID and Kopia then refuses to sync, but F6 hides that refusal. Fix:
+      decision D8 (a hidden version stays for 90 days), and the procedure
+      to get a hidden version back in the runbook.
 - [ ] F11. **Secrets are plain values in job specs** (Kopia password, B2
       key). Use `secretKeyRef`, as done for the VPN keys.
 - [ ] F12. **Recovery order trap.** After a NAS loss the first snapshot job
       creates a new empty repository. After a rebuild, "latest" is the empty
       volume. A runbook must suspend the snapshot and sync CronJobs first and
-      restore by snapshot ID.
+      restore by snapshot ID. Fix: that order in the runbook, and an option
+      of `buvisctl restore` for a named snapshot (with the fix of F1).
 - [ ] F13. **Small defects in the restore tool.** The job manifest with the
       plain password is written to the current directory and stays there if
       the tool stops early (`restore.py:93-95`, `146`). The manual-stop path
@@ -1067,6 +1186,12 @@ of 2026-12-06; it is high.
       sets no `encryption`, so the protection is the B2 access control and
       the bucket default. The Kopia backups are encrypted with the
       repository password. Check the bucket encryption setting in step 12.
+      Fix: if the bucket has no default encryption, the user turns it on
+      in the B2 console (it acts on new files only). The plugin can only
+      ask B2 for encryption on the server (`AES256`, `aws:kms`), so a B2
+      read key still reads the Postgres backups. The runbook says so. The
+      nightly dump of decision D1 goes through Kopia, which encrypts it
+      with the repository password.
 - [ ] F18. **12 of 25 Longhorn volumes have all copies on one Proxmox
       host.** The control plane and workers 01 to 03 are on higgs. Workers
       04 to 07 are on feynman. Each volume has three copies. No node has a
@@ -1095,9 +1220,11 @@ of 2026-12-06; it is high.
       0.10.0). A real recovery prints the production key in the same way.
       It is not known if a recovery works with this mix: step 15 tests it.
       Fix: one version for the operator, the sidecar, the CRD and the RBAC
-      rules. The change restarts the three Postgres pods. Until then: after
-      a recovery, do not keep or share the log of the container
-      `plugin-barman-cloud` of the recovery Job.
+      rules. The change restarts the three Postgres pods. Time of the fix:
+      decision D7. Until then: after a recovery, do not keep or share the
+      log of the container `plugin-barman-cloud` of the recovery Job. If
+      a real recovery is necessary before the fix, change the B2 key of
+      the Postgres bucket after it.
 
 ## Out of scope
 
@@ -1152,9 +1279,13 @@ of 2026-12-06; it is high.
 
 ## Decisions
 
-The user decided all six in a walk-through: D4 on 2026-12-05, the others on
-2026-12-06. Each time the user took the recommended option. Each decision
-is reversible. Only D4 changed a step of the tests.
+The user decided D1 to D6 in a walk-through: D4 on 2026-12-05, the others
+on 2026-12-06. Each time the user took the recommended option. Each
+decision is reversible. Only D4 changed a step of the tests.
+
+D7 and D8 are decisions of the agent (2026-12-06). The user gave the
+instruction to leave no decision open, and both are reversible until their
+step runs. The user can overrule each one.
 
 ### D1. Postgres backup history (question 3)
 
@@ -1240,7 +1371,9 @@ key only.
   production slows down. Ugly: an isolation mistake puts duplicate service
   addresses and BGP routes on the live network.
 
-Look at D3 again after stage C and after the fix of F15.
+No second look at D3 is planned (2026-12-06). The decision stands: the
+next planned rebuild is the rehearsal. Task 13 of the PRD repairs the
+procedure before that.
 
 ### D4. The in-place drill (stage D)
 
@@ -1320,6 +1453,67 @@ rebuild and a restore of all volumes.
   no new part. Bad: a failure comes without a warning, and Longhorn needs a
   recent snapshot. Ugly: it looks like a backup and is not one.
 
+### D7. Time of the F19 fix
+
+Facts: the plugin operator is 0.16.0 and the sidecar is 0.6.0. The backups
+run with this mix: the base backups and the WAL archive completed on each
+day that was measured (2026-12-05 and 2026-12-06). It is not known if a
+recovery works. A recovery with sidecar 0.6.0 prints
+the B2 key into a pod log. In the test that key is a read-only test key,
+and step 26 deletes it. The fix restarts the three Postgres pods.
+
+- **A. Tests first, with the deployed sidecar. The fix is task 3 of the
+  PRD, after F1 and F2. Steps 15 to 17 run again after the fix, as its
+  acceptance test. Decided by the agent, 2026-12-06.** Good: the test shows
+  what a disaster of today gives. Production does not change before a
+  restore is proven (the reason of decision D5). Bad: the mix stays for
+  some days more. Ugly: a real recovery before the fix prints the
+  production key into a pod log, and the key must then change.
+- B. Fix F19 before the tests. Good: the tests then prove the state of the
+  future. Bad: a change of the only Postgres backup and a restart of the
+  three Postgres pods, before a restore is proven. It is against decision
+  D5. Ugly: if the new sidecar has a fault, the backups stop, and no
+  tested restore exists at that time.
+- C. Do not change production, and run the test with sidecar 0.16.0
+  (plugin parameter `sidecarImage`). Good: no key in a log, no change of
+  production. Bad: the test proves a state that production does not have.
+  Ugly: a pass hides the question of today: can the deployed plugin
+  restore? The parameter is the second run of step 15, not the first.
+
+### D8. Old file versions in B2 (F10)
+
+Facts: both buckets keep all versions (user, 2026-12-05). The sync runs
+with `--delete`, and the Postgres retention deletes old backups. In both
+cases B2 only hides the file. The hidden versions are the only guard
+against damage that the sync copies to B2. They are also the only
+Postgres history older than 7 days. They grow without limit (6.95 USD for
+each TB and month). No procedure reads them.
+
+- A. Keep all versions, as today. Good: B2 loses nothing. Bad: the cost
+  has no limit. Ugly: the store grows, but nobody can say which hidden
+  version is good, and nobody tested how to get one back.
+- **B. A lifecycle rule on both buckets: B2 deletes a hidden version 90
+  days after it was hidden. The user sets it in the B2 console, as task 12
+  of the PRD, not before the monthly verify (F4) and the Postgres history
+  of decision D1 are in use. Decided by the agent, 2026-12-06.** Good: a
+  limit for the cost. 90 days are three verify runs, so damage shows while
+  the old versions exist. Bad: the rule deletes for good. About one day
+  after the user sets it, each version that was hidden more than 90 days
+  before is gone. Ugly: the rule is a console setting outside git, so the
+  runbook must record it.
+- C. Object Lock on the buckets. Good: it also stops a delete with a
+  stolen key, which a lifecycle rule does not. Bad: Kopia and barman then
+  get refused deletes; the sync and the retention need new settings, and
+  nobody tested them here. Ugly: Object Lock cannot be turned off for a
+  bucket, and a wrong time locks data and cost.
+- D. Delete a hidden version after one day. Good: the lowest cost. Bad: it
+  removes the only guard against damage that the sync copies. Ugly: a
+  fault of the NAS repository destroys the copy in B2 in one day.
+
+The decision is reversible until the user sets the rule. The rule itself
+is not: the task of the PRD is a hand-off to the user, with the bucket
+sizes of step 12 before it.
+
 ## Resolved questions
 
 1. **Custody** (step 1): the SOPS PGP private key, the Kopia password and
@@ -1344,20 +1538,58 @@ rebuild and a restore of all volumes.
     2026-12-06). See "Decisions".
 11. **Independent review for harm**: done 2026-12-06. See "Independent
     review".
+12. **Points that were open on 2026-12-06**: the user said to leave no
+    follow-up and no decision open. The agent decided each point. Each
+    one is reversible until its step runs.
+    - Time of the F19 fix: decision D7.
+    - Old file versions in B2 (F10): decision D8.
+    - Values of the tests: they are fixed as the steps give them. Test
+      node: the node that the preflight selects (2026-12-06:
+      `buvis-worker-02`). Speed limits: 20 MiB for each second from the
+      NAS, 5 MiB from B2. Work window: rule 8. Volumes of step 8:
+      `radicale-data`, `prowlarr-config`, `hass-config`.
+    - NAS snapshot (step 2): the user makes it if the NAS can. The tests
+      start in both cases.
+    - B2 caps (step 12): a cap below 5 dollars stops the stage until the
+      user sets 5 dollars. The agent does not make a test smaller.
+    - B2 verify (step 13): each blob, and 10 percent of the files. No 100
+      percent run in the tests. It is 53 GB and 3 hours on the internet
+      link of the house. The NAS repository is read 100 percent, and the
+      bucket is a copy of it. The regular verify is task 7 of the PRD.
+    - Point-in-time recovery (step 17): it runs. It is the only test of
+      an older base backup and of the WAL of more than one day. Decision
+      D1 depends on both.
+    - A failed recovery (step 15): one more run with the sidecar of the
+      operator's version, to learn if the backups are good.
+    - The second look at decision D3 is removed. The decision of the user
+      stands.
+    - Fixes that had a choice: F2, F4, F7, F9, F12 and F17 now give one
+      fix.
+    - The three items of "Seen outside the scope": items 25 to 27 of
+      `docs/dev/project-management/notes/follow-ups-2026-11-29.md`, and
+      one hygiene PRD after the tests (action 8).
 
 ## Seen outside the scope (2026-12-05)
 
+Not part of the tests. Recorded on 2026-12-06 as items 25 to 27 of
+`docs/dev/project-management/notes/follow-ups-2026-11-29.md`, each with its
+next action. Action 8 of "Planned actions" makes one hygiene PRD from them
+after the tests.
+
 - CronJobs `media/tqm-cleanup` and `media/tqm-tagging`: last success
   2026-05-04. `media/tqm-orphan` and `security/outpost-restart`: no success
-  on record. Cause not checked.
+  on record. Cause not checked. In git each of the four has a schedule and
+  is not suspended. (Follow-up item 26.)
 - Longhorn volume of the claim `security/redis-data-authentik-redis-master-0`
   (8Gi): detached. No StatefulSet for redis exists in `security`. It looks
-  like a leftover.
+  like a leftover. The HelmRelease of authentik still has a `redis:` block
+  with `persistence.enabled: false`. (Follow-up item 27.)
 - Descheduler (2026-12-06): the policy in git does not run. The HelmRelease
   gives it under the key `strategies` of an old API version. The running
   ConfigMap holds that key next to the default `profiles` of the chart, and
   the descheduler reads only the `profiles`. So the values from git (for
   example `RemoveFailedPods`, restart threshold 50) are not in effect.
+  (Follow-up item 25.)
 
 ## Independent review (2026-12-06)
 
@@ -1400,8 +1632,8 @@ cluster:
 Not applied:
 
 - Use sidecar 0.16.0 for the test (plugin parameter `sidecarImage`). The
-  test must show what the deployed plugin does. The parameter is an option
-  if step 15 fails.
+  test must show what the deployed plugin does (decision D7). The parameter
+  is the second run of step 15, only after a failed recovery.
 - A Job that reads the capabilities of the B2 keys from the B2 API. The
   user reads them in step 10, and two other guards stop a write
   (`--readonly`; no `plugins` section).
@@ -1410,8 +1642,8 @@ Not applied:
   stays soft, and the user gets one more step on each test day.
 - Kopia without a cache for step 7. Hard limits do the same for the NAS and
   for B2 with one mechanism.
-- The 100 percent verify of B2 as a fixed step. It stays optional (step
-  13); see "What the tests do not prove".
+- The 100 percent verify of B2. It is not in the tests (resolved question
+  12); see "What the tests do not prove".
 
 Not verified. Each one fails safe, or the test itself shows it:
 
@@ -1421,8 +1653,9 @@ Not verified. Each one fails safe, or the test itself shows it:
   shows it.
 - The capability list of the B2 preset "Read Only". The user checks it in
   step 10.
-- The answer of the B2 S3 API at a reached cap. The stage stops when a cap
-  is set (step 12).
+- The answer of the B2 S3 API at a reached cap. The Backblaze pages do not
+  give it (read again 2026-12-06). The stage stops when a cap is below 5
+  dollars, and a day of tests cannot cost that much (step 12).
 - That the Postgres lines of step 16 are in the log of the container
   `full-recovery`. If not, the row check stays.
 - The usual sizes of a B2 key ID and of an application key (step 11).
@@ -1430,6 +1663,9 @@ Not verified. Each one fails safe, or the test itself shows it:
 ## Unresolved questions
 
 None. The user decided D1 to D6 (2026-12-05 and 2026-12-06). The
-independent review ran (2026-12-06). The next action is the user's
-go-ahead for stage A. Until then nothing runs: the user said on
-2026-12-05 not to start a test yet.
+independent review ran (2026-12-06). The agent decided the points that
+were left (decisions D7 and D8, resolved question 12), and "Planned
+actions" lists each action with its owner. No follow-up is open.
+
+The next action is action 1: the user's go-ahead for stage A. Until then
+nothing runs. The user said so on 2026-12-05 and again on 2026-12-06.
