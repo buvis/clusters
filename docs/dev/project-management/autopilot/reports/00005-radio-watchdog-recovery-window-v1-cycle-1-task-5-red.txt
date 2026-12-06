@@ -1,0 +1,93 @@
+test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) ... ok
+test_expired_window_never_starts_another_probe (__main__.WatchdogTests.test_expired_window_never_starts_another_probe) ... ok
+test_failed_high_delivery_keeps_failure_summary (__main__.WatchdogTests.test_failed_high_delivery_keeps_failure_summary) ... ok
+test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) ... ok
+test_initial_health_requires_both_services (__main__.WatchdogTests.test_initial_health_requires_both_services) ... ok
+test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) ...
+  test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='stopped', check='request budget') ... FAIL
+  test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='stopped', check='polling deadline') ... FAIL
+  test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='stopped', check='failure evidence') ... FAIL
+  test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='playing', check='request budget') ... FAIL
+  test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='playing', check='polling deadline') ... FAIL
+  test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='playing', check='failure evidence') ... FAIL
+test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) ... ok
+test_playing_observed_after_deadline_retains_failure_evidence (__main__.WatchdogTests.test_playing_observed_after_deadline_retains_failure_evidence) ... ok
+test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) ... ok
+
+======================================================================
+FAIL: test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='stopped', check='request budget')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 304, in test_late_wake_requires_full_request_budget_before_another_probe
+AssertionError: False is not true : a recovery RPC started without its full five-second budget
+
+======================================================================
+FAIL: test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='stopped', check='polling deadline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 308, in test_late_wake_requires_full_request_budget_before_another_probe
+AssertionError: 123 not less than or equal to 120
+
+======================================================================
+FAIL: test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='stopped', check='failure evidence')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 313, in test_late_wake_requires_full_request_budget_before_another_probe
+  File "<stdin>", line 209, in assert_summary
+AssertionError: {'out[69 chars]s': '2', 'snapserver_restart': '0', 'snapserve[57 chars] '0'} != {'out[69 chars]s': '1', 'snapserver_restart': '0', 'snapserve[57 chars] '0'}
+  {'mopidy': 'stopped',
+   'mopidy_restart': '0',
+   'mopidy_rollout': '0',
+   'outcome': 'failed',
+-  'probes': '2',
+?             ^
+
++  'probes': '1',
+?             ^
+
+   'snapserver': 'playing',
+   'snapserver_restart': '0',
+   'snapserver_rollout': '0'}
+
+======================================================================
+FAIL: test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='playing', check='request budget')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 304, in test_late_wake_requires_full_request_budget_before_another_probe
+AssertionError: False is not true : a recovery RPC started without its full five-second budget
+
+======================================================================
+FAIL: test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='playing', check='polling deadline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 308, in test_late_wake_requires_full_request_budget_before_another_probe
+AssertionError: 123 not less than or equal to 120
+
+======================================================================
+FAIL: test_late_wake_requires_full_request_budget_before_another_probe (__main__.WatchdogTests.test_late_wake_requires_full_request_budget_before_another_probe) (late_state='playing', check='failure evidence')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 313, in test_late_wake_requires_full_request_budget_before_another_probe
+  File "<stdin>", line 209, in assert_summary
+AssertionError: {'out[23 chars]y': 'playing', 'snapserver': 'playing', 'probe[103 chars] '0'} != {'out[23 chars]y': 'stopped', 'snapserver': 'playing', 'probe[103 chars] '0'}
+- {'mopidy': 'playing',
++ {'mopidy': 'stopped',
+   'mopidy_restart': '0',
+   'mopidy_rollout': '0',
+   'outcome': 'failed',
+-  'probes': '2',
+?             ^
+
++  'probes': '1',
+?             ^
+
+   'snapserver': 'playing',
+   'snapserver_restart': '0',
+   'snapserver_rollout': '0'}
+
+----------------------------------------------------------------------
+Ran 9 tests in 23.127s
+
+FAILED (failures=6)
+
+TEST_EXIT_CODE=1
