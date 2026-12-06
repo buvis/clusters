@@ -1,0 +1,79 @@
+2026-12-05T23:09:34.488413208Z buvis-worker-01 github.com:22 ip=140.82.121.3 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:34.489612094Z git@github.com: Permission denied (publickey).
+2026-12-05T23:09:35.263761336Z buvis-worker-01 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:35.265351883Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:09:35.291226311Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:09:36.323853643Z 2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+2026-12-05T23:09:36.323899278Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:09:36.325668611Z ping: sendmsg: Message too large
+2026-12-05T23:09:37.350831248Z ping: sendmsg: Message too large
+2026-12-05T23:09:38.351316361Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1026ms
+
+2026-12-05T23:09:35.125195675Z buvis-worker-02 github.com:22 ip=140.82.121.3 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:35.126871729Z git@github.com: Permission denied (publickey).
+2026-12-05T23:09:35.841200631Z buvis-worker-02 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:35.842384633Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:09:35.851410267Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:09:36.865831416Z 2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+2026-12-05T23:09:36.866089188Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:09:36.867521891Z ping: sendmsg: Message too large
+2026-12-05T23:09:37.881024242Z ping: sendmsg: Message too large
+2026-12-05T23:09:38.881947743Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1014ms
+
+2026-12-05T23:09:49.562330329Z buvis-worker-03 github.com:22 ip=140.82.121.3 handshake=incomplete last=waiting-for-kex-reply ssh_exit=143
+2026-12-05T23:09:49.566232810Z debug1: expecting SSH2_MSG_KEX_ECDH_REPLY
+2026-12-05T23:09:50.311459869Z buvis-worker-03 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:50.313952048Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:10:05.325630424Z tracepath exit=143
+2026-12-05T23:10:05.334262881Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:10:06.354508427Z 2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+2026-12-05T23:10:06.355982859Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:10:06.359491334Z ping: sendmsg: Message too large
+2026-12-05T23:10:07.379869820Z ping: sendmsg: Message too large
+2026-12-05T23:10:08.379304655Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1019ms
+
+2026-12-05T23:08:44.633775973Z buvis-worker-04 github.com:22 ip=140.82.121.3 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:08:44.636615088Z git@github.com: Permission denied (publickey).
+2026-12-05T23:08:45.222900157Z buvis-worker-04 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:08:45.224321725Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:08:45.240707482Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:08:46.256583233Z 2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+2026-12-05T23:08:46.257290427Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:08:46.260598775Z ping: sendmsg: Message too large
+2026-12-05T23:08:47.287972068Z ping: sendmsg: Message too large
+2026-12-05T23:08:48.289520602Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1028ms
+
+2026-12-05T23:08:44.680837179Z buvis-worker-05 github.com:22 ip=140.82.121.3 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:08:44.682935621Z git@github.com: Permission denied (publickey).
+2026-12-05T23:08:45.463553103Z buvis-worker-05 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:08:45.465449255Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:08:45.482128452Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:08:46.513613207Z 2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+2026-12-05T23:08:46.513858099Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:08:46.516033545Z ping: sendmsg: Message too large
+2026-12-05T23:08:47.543205016Z ping: sendmsg: Message too large
+2026-12-05T23:08:48.546029448Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1027ms
+
+2026-12-05T23:09:47.010050698Z buvis-worker-06 github.com:22 ip=140.82.121.3 handshake=incomplete last=address ssh_exit=255
+2026-12-05T23:09:47.012075955Z ssh: connect to host github.com port 22: Operation timed out
+2026-12-05T23:09:47.755294059Z buvis-worker-06 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:47.757474265Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:10:02.801134382Z tracepath exit=143
+2026-12-05T23:10:02.813456073Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:10:03.826793962Z 2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+2026-12-05T23:10:03.827890773Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:10:03.829406740Z ping: sendmsg: Message too large
+2026-12-05T23:10:04.855815900Z ping: sendmsg: Message too large
+2026-12-05T23:10:05.856261421Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1026ms
+
+2026-12-05T23:09:47.686686672Z buvis-worker-07 github.com:22 ip=140.82.121.3 handshake=incomplete last=address ssh_exit=255
+2026-12-05T23:09:47.688358869Z ssh: connect to host github.com port 22: Operation timed out
+2026-12-05T23:09:48.287900622Z buvis-worker-07 ssh.github.com:443 ip=140.82.121.36 handshake=complete last=user-auth ssh_exit=255
+2026-12-05T23:09:48.290122386Z git@ssh.github.com: Permission denied (publickey).
+2026-12-05T23:10:03.301993558Z tracepath exit=143
+2026-12-05T23:10:03.308042194Z IPv4 DF ping to 140.82.121.3 payload=56 interface=eth0 mtu=1500
+2026-12-05T23:10:04.323080498Z 2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+2026-12-05T23:10:04.324501210Z IPv4 DF ping to 140.82.121.3 payload=1472 interface=eth0 mtu=1500
+2026-12-05T23:10:04.328743365Z ping: sendmsg: Message too large
+2026-12-05T23:10:05.328433013Z ping: sendmsg: Message too large
+2026-12-05T23:10:06.331562458Z 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1002ms

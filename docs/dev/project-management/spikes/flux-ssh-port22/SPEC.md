@@ -22,3 +22,5 @@ Flux stays on port 443. No firewall or node config changes.
 ## Graduates to
 
 Either a PRD that fixes the MTU or bridge setting on feynman, or a closing note in follow-up item 9 that port 443 is the permanent choice with the evidence attached.
+
+Closed 2026-12-06. Keep Flux on port 443. [Decision and worker measurements, item 9](../../notes/follow-ups-2026-11-29.md)
