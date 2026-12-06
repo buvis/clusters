@@ -1,0 +1,38 @@
+[
+  {
+    "lens": "alice",
+    "backend": "kiro",
+    "requested_model": "opus",
+    "requested_effort": "xhigh",
+    "observed_model": "claude-opus-5.5",
+    "observed_effort": "medium",
+    "raw": "docs/dev/project-management/autopilot/reports/radio00005-c1-20261206-alice-output-c9b0d803d8f140b29f285cc98065bb2b.jsonl",
+    "sha256": "b5a4b5e35f76df26bb02b0451d6ae854038cc37850ba57e9c0a3a7039e7afb53",
+    "verdict": "rejected: model/effort mismatch",
+    "exit": 1
+  },
+  {
+    "lens": "blake",
+    "backend": "kiro",
+    "requested_model": "opus",
+    "requested_effort": "xhigh",
+    "observed_model": "claude-opus-5.5",
+    "observed_effort": "medium",
+    "raw": "docs/dev/project-management/autopilot/reports/radio00005-c1-20261206-blake-output-29a54a3c69c2445085f1bd72f91f4180.jsonl",
+    "sha256": "cef55b38f2dbd7fd4a849dcb5b5234241709747310f16c175135b3a81d051595",
+    "verdict": "rejected: model/effort mismatch",
+    "exit": 1
+  },
+  {
+    "lens": "bob",
+    "backend": "kiro",
+    "requested_model": "opus",
+    "requested_effort": "xhigh",
+    "observed_model": "claude-opus-5.5",
+    "observed_effort": "medium",
+    "raw": "docs/dev/project-management/autopilot/reports/radio00005-c1-20261206-bob-output-68167dc70a7f48ef82d88096b2c3a624.jsonl",
+    "sha256": "25f6851c215f5486f4e9754a85be8953f8802ad7b9ca564b3785a0da9a051dee",
+    "verdict": "rejected: model/effort mismatch",
+    "exit": 1
+  }
+]
