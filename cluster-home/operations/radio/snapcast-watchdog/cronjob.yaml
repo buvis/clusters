@@ -212,7 +212,8 @@ spec:
                     [ "$now" -ge "$recovery_deadline" ] && break
                     delay=$((recovery_start + probes * 10 - now))
                     [ "$delay" -gt 0 ] && sleep "$delay"
-                    [ "$(date +%s)" -ge "$recovery_deadline" ] && break
+                    now=$(date +%s)
+                    [ "$((now + 5))" -gt "$recovery_deadline" ] && break
                   done
                   ss_after=$(probe_snapserver)
                   echo "after restart: mopidy=$m_after snapserver=$ss_after"
