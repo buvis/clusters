@@ -1,42 +1,24 @@
 # Radio watchdog delivery
 
-Status: **PENDING** live delivery verification.
+Flux applied revision `e15f78f888cddcece51a4c50b1f0e48288c56d72` to cluster-home on 2026-12-06. At 14:37:23 UTC the entire live watchdog command matched the Git manifest after Flux substitution. CronJob `radio/snapcast-watchdog` reached generation 25 with its original UID `fd405723-c79b-4eca-94a6-559c403f9a6a`. The rendered script SHA-256 was `bd1eba24ea7fc22512c04ecb860cfa9e87bc12cdc10676a191323c4186795a0c`. [GitHub Actions passed](https://github.com/buvis/clusters/actions/runs/47661850745).
 
-The fix is in local commit `5dd99336`. Finalize must wait for the required fresh completion review, then use the normal GitOps push. No push or live cluster call was made for this report.
+## First scheduled run after verification
 
-## Local check
+| Observation | Result |
+|---|---|
+| Schedule | 2026-12-06 14:38:00 UTC |
+| Job | `snapcast-watchdog-29942798`, UID `fd15b168-c7b0-4954-97e4-086d464daddb`, Complete |
+| Pod | `snapcast-watchdog-29942798-kjslb`, UID `eb2a0f4d-0591-4b3c-bde2-dfa90e8278c4`, Succeeded |
+| Watchdog | 14:38:02 to 14:38:05 UTC, Completed, exit 0 |
+| First probe | `mopidy=playing  snapserver=playing` |
 
-The radio entry under `CHANGELOG.md` / Unreleased / Fixed names the watchdog and says a failure message stays in pod status if recovery misses the deadline. The entry meets the requested check. No tests were written or rerun for this docs-only task.
+The Job owner matched the CronJob UID, the pod owner matched the Job UID, and the Job inherited the reviewed script. The healthy path exited before recovery and had an empty termination message. Eleven offline tests passed with zero skips, including delayed playback, failed alert delivery, separate rollout outcomes and wakes with four or five seconds left in the polling window.
 
-## Previously observed baseline
+## Historical pods
 
-Source: `00005-radio-watchdog-recovery-window-v1-baseline.json`, observed at `2026-12-05T22:52:45.267480+00:00`. These values are historical evidence, not fresh measurements.
+Read-only verification at 14:38:12 UTC found both original pods still Failed with the same UIDs recorded in the investigation.
 
-- CronJob UID: `fd405723-c79b-4eca-94a6-559c403f9a6a`.
-- Schedule: `*/2 * * * *`; last schedule: `2026-12-05T22:52:00Z`.
-- Termination-message write was absent; the 30-second recovery sleep was present.
-
-## Finalize read-only checks
-
-1. Complete the required fresh completion review before the normal GitOps push.
-2. Read CronJobs with `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig get cronjobs --all-namespaces -o json`.
-3. Locate the watchdog CronJob and confirm its shell writes the failure message to `/dev/termination-log`.
-4. Compare the complete delivered shell with the manifest shell from commit `5dd99336`.
-5. Wait for the next naturally scheduled Job after delivery.
-6. Read Jobs with `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig get jobs --all-namespaces -o json`.
-7. Confirm the new Job belongs to the watchdog CronJob.
-8. Read pods with `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig get pods --all-namespaces -o json`.
-9. Inspect that Job's pod status, termination message, and container exit code.
-10. Check the historical failed pods against the UID checklist below.
-11. Record the delivery revision, observation time, Job and pod UIDs, status, message, and exit code here.
-
-Healthy scheduled Jobs exit before recovery. They cannot prove the failure paths. The offline test covers those paths; this task did not rerun it.
-
-### Historical failed-pod UID checklist
-
-- [ ] `snapcast-watchdog-29915080-lws8m`: `f7cb0d5f-cbe9-4fb8-b44f-f2674cd4efba`.
-- [ ] `snapcast-watchdog-29917474-whkcc`: `8385991c-0311-4c86-968b-14a38132c7a7`.
-
-Compare exact UIDs if the pods remain. Record any absence or mismatch; do not treat a reused name as the original pod. Do not delete these pods during verification.
-
-No test Job, restart, induced failure, notification, or forced reconciliation is authorized for these checks. Leave live delivery verification **PENDING** until the read-only checks have recorded the normal GitOps delivery.
+| Pod | UID |
+|---|---|
+| `snapcast-watchdog-29915080-lws8m` | `f7cb0d5f-cbe9-4fb8-b44f-f2674cd4efba` |
+| `snapcast-watchdog-29917474-whkcc` | `8385991c-0311-4c86-968b-14a38132c7a7` |
