@@ -1,0 +1,5 @@
+CLOSURE | resolved | 🟡 cluster-home/tests/snapcast-watchdog.sh:54: The offline sleep stub always wakes exactly on time. Add a late-wake regression that asserts no RPC starts without enough remaining budget and polling ends by 120 seconds. | The stub now advances `max(sleep, recovery_start + late_wake - now())` when `late_wake` is set, and the new test asserts `time + 5 <= 120` for every recovery RPC and `end - start <= 120`. Recorded run shows it fails red (RPC at 118, end 123) for both stopped and playing, and existing deadline-crossing test still passes.
+
+LOW | cluster-home/tests/snapcast-watchdog.sh:54 | The stub reads `recovery_start` and `config.get("late_wake")` on every sleep, and the `recovery_start.exists()` check is tested before `late_wake`, so the cheaper config check runs second. | Test `config.get("late_wake") is not None` first, then `recovery_start.exists()`, so the file system is touched only for late-wake runs.
+
+LOW | cluster-home/tests/snapcast-watchdog.sh:55 | The `advance(...)` call is duplicated across both branches. | Compute `seconds = int(args[0])`, then `if late_wake: seconds = max(seconds, ...)`, and call `advance(seconds)` once.
