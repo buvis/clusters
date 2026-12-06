@@ -21,6 +21,11 @@ again on 2026-12-06: do not start a test yet.
 - 2026-12-06: at the user's request, each planned action is recorded, and
   no follow-up and no decision is open. See "Planned actions", decisions D7
   and D8, and resolved question 12. Nothing ran.
+- 2026-12-06: a third independent review read the final text. It found one
+  way to harm the backups in a note of a user step (a rollback of the NAS
+  share, step 2) and eight more defects. All are repaired: steps 2, 6, 7,
+  9, 10, 11, 13, 15 and 18, rules 6, 11 and 12, the hand-off to abort,
+  and decision D9. See "Independent review". Nothing ran.
 
 Each stage (A, B, C) needs the user's go-ahead before its first step.
 No stage starts while "Unresolved questions" has an entry.
@@ -54,9 +59,13 @@ condition. No action waits for a decision.
 | 9 | Remove this plan file and `docs/dev/tmp/restore-test/` (step 27) | Agent | The PRDs of actions 7 and 8 are in `prds/backlog/`. The first one holds the results table. |
 | 10 | Do the tasks of the two PRDs | The user starts each PRD. | Action 9. |
 
-A stage that stops on a failed check stays stopped (rule 12). The next
-stage needs its go-ahead in each case, so a stop adds no new kind of
-decision.
+A stage that stops on a failed check stays stopped (rule 12). The agent
+then reports the cause and what stays: the namespace `restore-test`, the
+two B2 keys (they end after 14 days), the NAS snapshot and a changed cap.
+The user then decides one thing: do the stage again, or end the tests
+(action 5). The report gives the recommendation of the agent. This is the
+only decision that the list does not hold, because only a failed check
+makes it.
 
 ### Tasks of the PRD (action 7)
 
@@ -86,10 +95,12 @@ the fix of each task.
 11. Encryption setting of the Postgres bucket (F17).
 12. Lifecycle rule for old file versions in B2 (F10, decision D8). Not
     before tasks 7 and 9 are in use.
-13. Runbook, final version, in buvis/docs (F7, F9, F12, F16, decisions D2
-    and D3): the restore page, the repair of `recreate.md`, a list of the
-    data that has no backup (see "What exists"), and a check that the
-    commands in the pages exist.
+13. Runbook, final version, in buvis/docs (F7, F9, F10, F12, F16, F17,
+    decisions D2 and D3): the restore page, the repair of `recreate.md`,
+    the way to get a hidden file version back from B2 (F10), the B2
+    settings that are not in git (F10, F17), a list of the data that has
+    no backup (see "What exists"), and a check that the commands in the
+    pages exist.
 
 If step 15 shows that the deployed plugin cannot restore, task 3 becomes
 task 1.
@@ -151,8 +162,10 @@ it moved out of the plan (decision D4).
 4. They read B2 with read-only keys.
 5. Each object of a test is in namespace `restore-test`. Its name starts
    with `rt-`.
-6. To undo the tests, delete namespace `restore-test`. No other rollback is
-   necessary, because nothing else changes.
+6. To undo the tests, do stage E: delete namespace `restore-test` (steps 24
+   and 25), then the B2 keys, the NAS snapshot and a changed cap (step 26).
+   The table below lists each thing that the tests add. Nothing else
+   changes.
 
 ### What the tests add
 
@@ -163,28 +176,32 @@ it moved out of the plan (decision D4).
 | Images on the test node: Python (about 50 MB), Postgres (240 MB), barman sidecar (172 MB). A second sidecar image only in the second run of step 15. | system disk of one worker | no step. They stay until the kubelet needs the space. |
 | Two read-only application keys | B2 account | step 26 |
 | The B2 key of the Postgres bucket, in the log of one test pod (F19) | system disk of the test node | the log goes with the pod (step 16), the key in step 26 |
+| One snapshot of the NAS share, if the NAS can make one (step 2) | NAS | step 26 |
+| A daily cap of 5 dollars, only if a cap was lower (step 12) | B2 account | step 26 sets the old value again |
 
-Load: about 53 GB of reads from the NAS (step 7), at 20 MiB for each second,
-through the house gateway. An estimated 5 GB of download from B2 (step 13);
-the sample is by file count, so the size can differ. The newest Postgres
-backup from B2 (step 15), and one older backup (step 17).
+Load: 53 GB of reads from the NAS at most (step 7: each stored chunk one
+time), at 20 MiB for each second, through the house gateway. The data of
+three volumes from the NAS (step 8). About 5 GB of data from B2 and the
+directory data of the snapshots (step 13: each stored chunk with a
+probability of 0.1), at 5 MiB for each second. The newest Postgres backup
+from B2 (step 15) and one older backup (step 17), with no speed limit.
 
 ### Possible harm and the guard
 
 | Asset | Possible harm | Guard |
 |---|---|---|
-| Kopia repository on the NAS. It is the only backup of the volumes. | A client writes to it: a snapshot, an index, a log, maintenance. | Three layers. One: the commands of the tests (`snapshot list`, `snapshot verify`, `content verify`, `restore`) write nothing and start no maintenance (Kopia source). Two: `--readonly` makes Kopia refuse each write. Three: the NFS mount is read-only, and each Job checks that before it starts Kopia. No scratch claim has the snapshot label (rule 3). The disconnect at the end of a Job deletes only the config file and the cache directory on `rt-work`. |
-| Nightly backups on the test node | A read-only mount of the share changes the read-write mounts of the snapshot jobs on the same node. | Kernel 6.18.34 gives a read-only mount and a read-write mount of one export separate superblocks, so one cannot change the other (stable kernel source). The preflight stops on another kernel version. No test pod runs in the backup window (rule 8). The test node does not run the Kopia server. Steps 9 and 18 read the logs of the next snapshot jobs. |
+| Kopia repository on the NAS. It is the only backup of the volumes. | A client writes to it: a snapshot, an index, a log, maintenance. | Three layers. One: the commands of the tests (`snapshot list`, `snapshot verify`, `content verify`, `restore`) write nothing and start no maintenance (Kopia source). Two: `--readonly` makes Kopia refuse each write. Three: the NFS mount is read-only, and each Job checks that before it starts Kopia. No scratch claim has the snapshot label (rule 3). The disconnect at the end of a Job deletes only the config file and the cache directory of that Job. |
+| Pods on the test node that mount the NAS read-write: media apps all day, snapshot jobs at night | A read-only mount of the same export makes their mount read-only. | Kernel 6.18.34 gives a read-only mount and a read-write mount of one export separate superblocks, so one cannot change the other (stable kernel source; Talos adds no patch for NFS). The preflight stops on another kernel version. No test pod runs in the backup window (rule 8), so no test mount exists when the snapshot jobs run. The test node does not run the Kopia server. Steps 7, 9 and 18 read the logs of the pods that mount the NAS. Steps 9 and 18 read the logs of the next snapshot jobs and of the sync job. |
 | B2 buckets | A write, a delete, a retention run. | Read-only keys. `--readonly`. The test ObjectStore has no `retentionPolicy`. The Postgres copy has no `plugins` section, so it archives nothing (checked in the source of CloudNativePG and of both sidecar versions). |
 | B2 account | A reached daily cap refuses each call of that class for every key until 00:00 UTC. The WAL archive and the nightly sync then stop. | The user reads the caps before the first download (step 12). If a cap is below 5 dollars, the stage stops until the user sets 5 dollars: a day of tests cannot cost that much. No Job runs after 21:00 UTC (rule 8), so a test does not use the allowance of the next day. |
 | Live volumes | A restore over live data. A delete of a live claim. | A pod can mount only the claims of its own namespace. The namespace has Pod Security level `baseline`: no `hostPath`, no privileged container. The agent writes only in `restore-test` (see "Access of the agent"). |
 | Live Postgres | The copy writes into the live archive. An app connects to the copy. | No `plugins` section. Read-only key. No LoadBalancer. A different name and namespace. The copy is deleted on the same day (step 16). |
 | System disks of the workers (24 GB) | Images, caches or logs fill a disk. The kubelet then evicts pods. | One test node with 8 GB free or more. Kopia writes its files to `rt-work`, with hard limits for its caches and logs (rule 6). Each container that the plan defines has an `ephemeral-storage` limit of 1Gi, also the Postgres copy and its sidecar. The init container that Kyverno adds has none. |
-| CPU and memory of the workers | A verify takes all cores. Kyverno removes CPU limits. The descheduler evicts pods from a node whose requests are above 50 percent. | `GOMAXPROCS=2` and `--file-parallelism=2`. Memory limit 2Gi. The requests of the test node stay below 45 percent (preflight). |
+| CPU and memory of the workers | A verify takes all cores. Kyverno removes CPU limits. The descheduler evicts pods from a node whose requests are above 50 percent. | `GOMAXPROCS=2`, so Kopia uses two cores at most. Memory limit 2Gi. The preflight needs requests below 40 percent on the test node. A test adds 5 percent of CPU and 7 percent of memory at most (the Postgres copy with its sidecar), so the node stays below 50 percent. |
 | Longhorn capacity | Scratch volumes take the room that production needs. | Not more than `rt-work` and one more volume at a time (28 GiB). A ResourceQuota in the namespace enforces it (30Gi, two claims). Preflight. |
 | Node maintenance | A PodDisruptionBudget of the Postgres copy blocks a drain. | `enablePDB: false`. The copy is deleted on the same day. |
-| NAS and house network | Long reads slow other users. The NAS is in another subnet, so the reads go through the house gateway, which also serves DNS for the cluster. | Speed limits (`--max-download-speed`): 20 MiB for each second from the NAS, 5 MiB from B2. Two workers at a time. |
-| Secrets | A value shows in a log or in the session of the agent. A value stays on a scratch volume. | `secretKeyRef`. The agent does not read secrets: its role has no `get` on them, and rules 10 and 11 forbid a Job or an `exec` that prints one. Kopia writes no password file, and the disconnect at the end of a Job removes the config file with the B2 key. The B2 Jobs do not print `kopia repository status` (it shows the key ID). The agent never reads the log of a `plugin-barman-cloud` container (F19). No log collector runs in the cluster. |
+| NAS and house network | Long reads slow other users. The NAS is in another subnet, so the reads go through the house gateway, which also serves DNS for the cluster. | Speed limits (`--max-download-speed`): 20 MiB for each second from the NAS, 5 MiB from B2. The Postgres recovery has no speed limit: the ObjectStore has no field for the speed of a restore. It downloads one base backup and the WAL after it. A base backup of production takes 80 seconds, so the download is short. |
+| Secrets | A value shows in a log or in the session of the agent. A value stays on a scratch volume. | `secretKeyRef`. The agent does not read secrets: its role has no `get` on them, and rules 10 and 11 forbid a Job or an `exec` that prints one. Kopia writes no password file. Its config file, which holds the B2 key in the B2 Jobs, is on a memory volume of the pod and goes away with the pod (rule 6). The B2 Jobs do not print `kopia repository status` (it shows the key ID). The agent never reads the log of a `plugin-barman-cloud` container (F19). No log collector runs in the cluster. |
 
 ### Access of the agent
 
@@ -200,8 +217,8 @@ only:
 
 The agent uses no other write command in stages A to C: no `apply`, `patch`,
 `edit`, `scale`, `label`, `flux`, `talosctl` or `buvisctl`, and no script
-from `bin/`. The user does the three writes that need the admin role:
-step 5, step 11 and step 25.
+from `bin/`. The user does the writes that need the admin role: steps 5,
+10, 11 and 25.
 
 Limits of this guard (review of 2026-12-06):
 
@@ -235,14 +252,22 @@ To abort a test: delete its Job as the service account. To remove
 everything: steps 24 and 25.
 
 If the agent stops in the middle of a stage (for example at a usage limit),
-test objects stay. A Job ends at its time limit. The Postgres copy has no
-time limit. The user then removes what runs:
+test objects stay. A Job ends at its time limit, so it needs no action.
+The Postgres copy has no time limit. The user then removes it:
 
 1. Go to `cluster-home/`.
-2. Run `kubectl -n restore-test delete clusters.postgresql.cnpg.io,jobs.batch --all`.
-   Expected: one `deleted` line for each object, or `No resources found`.
-   This deletes test objects only. The volume claims and the secrets stay
-   for the next session.
+2. Run `kubectl get namespace restore-test`. Expected: one line with
+   `Active`. If the namespace is not found, kubectl points at another
+   cluster: stop.
+3. Run `kubectl -n restore-test delete clusters.postgresql.cnpg.io rt-pg --ignore-not-found`.
+   Expected: `cluster.postgresql.cnpg.io "rt-pg" deleted`, or no output
+   if no copy exists. The command names one test object, so it cannot
+   delete a production object. The volume claims and the secrets stay for
+   the next session.
+4. Optional. To stop a Job before its time limit, run
+   `kubectl -n restore-test get jobs`. Then run
+   `kubectl -n restore-test delete job <name>` with a name from that
+   list.
 
 ### What the tests do not prove
 
@@ -252,8 +277,8 @@ time limit. The user then removes what runs:
 - The in-place restore tool (decision D4).
 - A restore of hidden file versions in B2 (F10).
 - The restore time of all 19 volumes. The tests restore three.
-- That each byte in B2 is readable. Step 13 reads a sample of the files
-  (each file with a probability of 0.1) and checks that each blob is in the
+- That each byte in B2 is readable. Step 13 reads a sample (each stored
+  chunk with a probability of 0.1) and checks that each blob is in the
   bucket with the right length. The tests do not read 100 percent of B2
   (resolved question 12). The NAS repository, which is the source of the
   B2 copy, is read 100 percent in step 7. Task 7 of the PRD adds the
@@ -313,15 +338,20 @@ time limit. The user then removes what runs:
    LoadBalancer, no managed roles and `enablePDB: false`. The test
    ObjectStore has no `retentionPolicy`. The copy holds all production
    data: read counts and times from it, no row content.
-6. Kopia config, cache and logs go to the `rt-work` PVC. Not to the worker
-   system disk. Not into the repository path. The NAS repository and the B2
-   copy have separate directories there (`/work/nas`, `/work/b2`), so that
-   a B2 check never reads from the cache of a NAS check. Each connect sets
-   hard cache limits (1000 MB of content, 2000 MB of metadata). Without
-   them Kopia keeps each cache item for 10 minutes, which fills `rt-work`.
-   Each Kopia script ends with `kopia repository disconnect` in a `trap`:
-   it deletes the config file and the cache of that Job. Kopia stores no
-   password file (`KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=false`).
+6. Kopia cache and logs go to the `rt-work` PVC. Not to the worker system
+   disk. Not into the repository path. The NAS repository and the B2 copy
+   have separate directories there (`/work/nas`, `/work/b2`), so that a B2
+   check never reads from the cache of a NAS check. Each connect sets hard
+   cache limits (1000 MB of content, 2000 MB of metadata). Without them
+   Kopia keeps each cache item for 10 minutes, which fills `rt-work`.
+   The Kopia config file goes to a memory volume of the pod (`/conf`). In
+   the B2 Jobs it holds the B2 key, and a memory volume goes away with the
+   pod. Each Kopia script ends with `kopia repository disconnect` in a
+   `trap`, which deletes the config file and the cache of that Job. The
+   plan does not depend on the `trap`: a pod that is killed (a deleted
+   Job, a reached time limit) does not run it. The cache then stays on
+   `rt-work` until the claim is deleted. Kopia stores no password file
+   (`KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=false`).
 7. Use the production Kopia image and
    `--override-hostname=cluster --override-username=root`.
 8. Start a Job only between 07:00 and 17:00 UTC (08:00 to 18:00 CET). Each
@@ -345,18 +375,20 @@ time limit. The user then removes what runs:
 11. Before each `create`, run it with `--dry-run=server -o yaml` as the
     service account. Check the output: the namespace is `restore-test`,
     each `nfs` volume has `readOnly: true`, no container is privileged, no
-    `hostPath`, no snapshot label, the node selector is the test node, and
-    the Kopia directories agree with the repository (`/work/nas` or
-    `/work/b2`). For the Postgres objects: no `plugins`, `backup` or
+    `hostPath`, no snapshot label, the node selector is the test node, the
+    Kopia config path is in `/conf`, and the Kopia directories agree with
+    the repository (`/work/nas` or `/work/b2`). For the Postgres objects: no `plugins`, `backup` or
     `managed` section and no `retentionPolicy`. A Pod Security warning in
     the output is a stop. The manifests in this plan are drafts; nothing
     has run. Keep the manifests of a test in `docs/dev/tmp/restore-test/`
     (temporary files, not in git). Never put one below
     `cluster-home/operations/`: Flux applies the manifests there.
 12. Stop at the first result that is not the expected result. Report it. Do
-    not change a backup or a live volume to continue. Two steps name a
-    second run of their own: step 8 (owner errors) and step 15 (a failed
-    recovery). No other second run is permitted.
+    not change a backup or a live volume to continue. Three steps name a
+    second run of their own: step 8 (owner errors), step 13 (the region of
+    the bucket) and step 15 (a failed recovery). No other second run is
+    permitted. Where a step says "report it and continue", the result goes
+    into the results table and the stage continues.
 13. Do not run `buvisctl restore`, `bin/restore-pvcs`, `bin/backup-pvcs` or
     `bin/recreate-backup-jobs` in stages A to C. They act on production
     volumes and on the live repository.
@@ -388,11 +420,18 @@ time limit. The user then removes what runs:
 2. **User.** If the NAS can make a snapshot of a share, make one of the
    share that holds the Kopia repository. Write yes or no into the results
    table. The tests start in both cases: they do not write to the
-   repository, so no step depends on this snapshot. It is a rollback point
-   for the backups. Do not roll the share back to it without the agent:
-   the sync to B2 runs with `--delete`, so the CronJob `kopia-sync-to-b2`
-   must be suspended first, or B2 loses each blob that is newer than the
-   snapshot. Step 26 deletes the snapshot.
+   repository, so no step depends on this snapshot. It is one more copy of
+   the backups, to read from if the repository gets damaged.
+   Warning: never roll the share back to the snapshot. A rollback deletes
+   each backup that is newer than the snapshot. It also puts each other
+   folder of the share back to its old state (in git, the media folders
+   have the same base path as the repository). The next sync then deletes
+   the same backups in B2, because it runs with `--delete`.
+   This plan has no step that uses the snapshot. The safe way to use it is
+   to copy the repository directory out of it to a new path. That needs a
+   plan of its own: tell the agent first.
+   Step 26 deletes the snapshot. If the tests stop for more than 14 days,
+   delete it then: an old snapshot keeps deleted data on the NAS.
 
 3. **User.** Go to `cluster-home/`. Run `test -n "$KOPIA_PASSWORD" && echo set`.
    Expected: `set`. If not, mise did not load the environment. Stop.
@@ -498,7 +537,7 @@ time limit. The user then removes what runs:
    - Each node is Ready and reports no pressure condition. The kernel is
      6.18.34, the version whose NFS code was read. If it is another
      version, stop: read `NFS_SB_MASK` and `nfs_get_tree_common` of that
-     version first (see the guard for the nightly backups).
+     version first (see the guard for the pods that mount the NAS).
    - Each attached Longhorn volume is `healthy`. Three nodes or more each
      have more than 50 GB of scheduling room and more than 100 GB available
      (2026-12-05: all seven workers). The storage class `longhorn` still
@@ -509,16 +548,29 @@ time limit. The user then removes what runs:
      must have 8 GB or more free on the system disk and 4 GB or more of
      free memory
      (`kubectl get --raw /api/v1/nodes/<node>/proxy/stats/summary`). The
-     requests of its pods must be below 45 percent of its CPU and of its
-     memory (`kubectl describe node <node>`, "Allocated resources"): the
-     descheduler evicts pods from a node above 50 percent. Record the free
-     space of its system disk.
-     2026-12-06: `buvis-worker-02` (CPU requests 34 percent).
+     requests of its pods must be below 40 percent of its CPU and of its
+     memory (`kubectl describe node <node>`, "Allocated resources"). The
+     descheduler evicts pods from a node above 50 percent, and a test adds
+     5 percent of CPU and 7 percent of memory at most (the Postgres copy
+     with its sidecar: 350m and 768Mi). Record the free space of its
+     system disk.
+     2026-12-06: `buvis-worker-02` (CPU requests 34 percent, memory 12
+     percent).
+   - List the pods on the test node that mount the NAS: a pod with an
+     `nfs` volume, or with a claim of a volume that has `spec.nfs`. Use
+     `kubectl get` with `-o custom-columns`, not YAML (rule 10). Save the
+     list with the baseline. Count the lines with `Read-only file system`
+     in their logs of the last 24 hours: a line that is there before the
+     tests is not from the tests. Steps 7, 9 and 18 read these logs
+     again.
    - Record the sidecar image of the pods of `buvis-pg-cluster`
      (2026-12-06: `plugin-barman-cloud-sidecar:v0.6.0`, see F19).
    - The snapshot jobs, the sync job and the Postgres backup of the last
      night completed. Read the logs of two snapshot jobs and of the sync
-     job: a completed Job can hide a failure (F6).
+     job: a completed Job can hide a failure (F6). Record the lines
+     `Count`, `Total Bytes` and `Total Packed` of `kopia content stats`
+     from one snapshot log. They give the number and the size of the
+     stored chunks, and thus the size of steps 7 and 13.
    - The Kyverno cluster policies are the five of "Measured for this
      review". If there is a new one, read what it does to a new namespace.
    - Save the health baseline to `docs/dev/tmp/restore-test/baseline.txt`:
@@ -570,7 +622,7 @@ time limit. The user then removes what runs:
                      name: rt-kopia
                      key: KOPIA_PASSWORD
                - name: KOPIA_CONFIG_PATH
-                 value: /work/nas/repository.config
+                 value: /conf/repository.config
                - name: KOPIA_CACHE_DIRECTORY
                  value: /work/nas/cache
                - name: KOPIA_LOG_DIR
@@ -610,10 +662,15 @@ time limit. The user then removes what runs:
                  echo "$status"
                  [[ $status =~ Read-only:[[:space:]]+true ]]
                  kopia snapshot list --all
-                 kopia snapshot verify --verify-files-percent=100 --file-parallelism=2 --max-errors=100
+                 rc=0
+                 kopia snapshot verify --file-parallelism=2 --max-errors=100 || rc=1
+                 kopia content verify --full --include-deleted || rc=1
+                 exit $rc
              volumeMounts:
                - name: work
                  mountPath: /work
+               - name: kopia-conf
+                 mountPath: /conf
                - name: snapshots
                  mountPath: /snapshots
                  readOnly: true
@@ -621,6 +678,10 @@ time limit. The user then removes what runs:
            - name: work
              persistentVolumeClaim:
                claimName: rt-work
+           - name: kopia-conf
+             emptyDir:
+               medium: Memory
+               sizeLimit: 1Mi
            - name: snapshots
              nfs:
                server: <FAST_NAS_SERVER_IP>
@@ -630,13 +691,28 @@ time limit. The user then removes what runs:
 
    The script stops before Kopia starts if the mount is not read-only. It
    stops before the verify if Kopia does not report `Read-only: true`. The
-   `trap` removes the config and the cache when the script ends. The speed
-   limit is 20 MiB for each second, because the reads go through the house
-   gateway. The verify then takes about 45 minutes.
+   speed limit is 20 MiB for each second, because the reads go through the
+   house gateway.
+   Kopia stores a file as chunks (Kopia calls a chunk a content), and it
+   stores each chunk one time. The two verify commands do different work
+   (decision D9). `snapshot verify` walks each snapshot. It checks that
+   each chunk of each file is in the index and that the blob of the chunk
+   exists. It reads the directory data only. `content verify --full
+   --include-deleted` reads each chunk of the index one time, decrypts it
+   and checks it. The script runs both, also when the first one fails, and
+   it fails if one of them fails.
    Expected: 26 sources (see "What exists"). Each of the 19 volumes has a
    snapshot from the last night. No snapshot line has `errors:` or
-   `incomplete:`. The verify reads an estimated 40 to 50 GB from the NAS
-   and ends with no error. Keep the log: it is the reference snapshot list.
+   `incomplete:`. Both verify commands end with no error. The reads are
+   53 GB at most, the size of the repository (the preflight has the
+   `Total Packed` value). At the speed limit that is about one hour. Keep
+   the log: it is the reference snapshot list.
+   Ten minutes after the Job started, read the logs of the pods on the
+   test node that mount the NAS (list of step 6). Expected: no new line
+   with `Read-only file system`. If there is one, delete the Job, stop and
+   report.
+   If the Job reaches its time limit: the result is "not finished". That
+   is not a finding about the backups. Stop and report (rule 12).
    If Kopia refuses a flag (`unknown long flag`): stop. The image is a
    build from 3 days before 0.17.0, and the flags were read in 0.17.0.
    If Kopia reports an invalid password: the value in mise is not the
@@ -650,7 +726,8 @@ time limit. The user then removes what runs:
    1. Create the claim `rt-<pvc>`. Check rule 3.
    2. Create the Job `rt-restore-<pvc>`. It is the Job of step 7 with two
       changes. Mount the claim read-write at `/data/<namespace>/<pvc>`.
-      Replace the two `kopia snapshot` lines with:
+      Replace the end of the script, from the line
+      `kopia snapshot list --all`, with:
 
       ```sh
       kopia snapshot list /data/<namespace>/<pvc>
@@ -700,7 +777,7 @@ time limit. The user then removes what runs:
       as the app does at start. Pass: each SQLite file gives `ok`, and the
       list holds the main database of the app (expected names:
       `prowlarr.db`, `home-assistant_v2.db`). If a name is not in the list,
-      report it.
+      report it and continue.
    4. Delete the Jobs and the claim. Expected: the Longhorn volume of the
       claim goes away.
 
@@ -712,47 +789,57 @@ time limit. The user then removes what runs:
      with step 6.
    - Compare the cluster with the baseline of step 6. Report each
      difference outside `restore-test`.
+   - Read the logs of the pods on the test node that mount the NAS (list
+     of step 6), from the start of the stage. Expected: no new line with
+     `Read-only file system`.
    - On the next day after 06:30 UTC: the snapshot jobs and the sync job
      completed. Read the logs of the snapshot jobs that ran on the test
-     node. Expected: no error, no `read-only file system`.
+     node, and the log of the sync job: a completed Job can hide a failure
+     (F6). Expected: no error, and no `Read-only file system`.
 
 ### Stage C: restore from B2
 
-10. **User.** In the B2 console, open Application Keys and add a key:
-    - Name of Key: `restore-test-kopia`
-    - Allow access to Bucket(s): `backup-buvis-home-kopia`
-    - Type of Access: Read Only
-    - Allow List All Bucket Names: on (S3 clients need it to find the bucket)
-    - Duration (seconds): 1209600 (14 days, so that a forgotten key expires)
+10. **User.** Make the read-only key for the Kopia bucket, and its secret.
+    Warning: the B2 console shows the value of a new key one time only. Do
+    not write the value into a file. Keep the page open until sub-step 4
+    is done.
+    1. In the B2 console, open Application Keys and add a key:
+       - Name of Key: `restore-test-kopia`
+       - Allow access to Bucket(s): `backup-buvis-home-kopia`
+       - Type of Access: Read Only
+       - Allow List All Bucket Names: on (S3 clients need it to find the
+         bucket)
+       - Duration (seconds): 1209600 (14 days, so that a forgotten key
+         expires)
 
-    Add a second key `restore-test-cnpg` for bucket `backup-buvis-home-cnpg`
-    with the same settings. The console shows each key one time only.
-    Expected: the key list shows no capability with `write`, `delete` or
-    `bypass` in its name for the two keys.
+       Expected: the page shows the `keyID` and the `applicationKey`.
+    2. In a terminal, go to `cluster-home/`. Run
+       `kubectl -n restore-test create secret generic rt-b2-kopia --from-env-file=/dev/stdin`.
+       The command reads from the terminal, so the key does not go into
+       the shell history. It shows no prompt.
+    3. Paste these two lines with the values from the page. Use no quotes
+       and no spaces: kubectl takes each character as part of the value.
+       Press Enter after the second line, then Ctrl-D.
 
-11. **User.** In `cluster-home/`, create one secret for each key. The command
-    reads from the terminal, so the key does not go into the shell history.
+       ```text
+       AWS_ACCESS_KEY_ID=<keyID>
+       AWS_SECRET_ACCESS_KEY=<applicationKey>
+       ```
 
-    ```sh
-    kubectl -n restore-test create secret generic rt-b2-kopia --from-env-file=/dev/stdin
-    ```
+       Expected: `secret/rt-b2-kopia created`.
+    4. Run `kubectl -n restore-test describe secret rt-b2-kopia`. The
+       command does not show the values. Expected: the two names with
+       their sizes, usually 25 bytes for the key ID and 31 bytes for the
+       application key. If a size is not the length of the value on the
+       page, run `kubectl -n restore-test delete secret rt-b2-kopia` and
+       do sub-steps 2 to 4 again.
+    5. In the key list of the console, read the capabilities of the new
+       key. Expected: no capability with `write`, `delete` or `bypass` in
+       its name. If there is one, delete the key in the console and stop.
 
-    Paste these two lines with the values of `restore-test-kopia`. Use no
-    quotes and no spaces: kubectl takes each character as part of the
-    value. Press Enter after the second line, then Ctrl-D:
-
-    ```text
-    AWS_ACCESS_KEY_ID=<keyID>
-    AWS_SECRET_ACCESS_KEY=<applicationKey>
-    ```
-
-    Expected: `secret/rt-b2-kopia created`. Then run
-    `kubectl -n restore-test describe secret rt-b2-kopia`. Expected: the two
-    names with their sizes, usually 25 bytes for the key ID and 31 bytes
-    for the application key. The command does not show the values. If a
-    size is not the length of the value in the console, delete the secret
-    and create it again.
-    Do the same for `rt-b2-cnpg` with the values of `restore-test-cnpg`.
+11. **User.** Do step 10 again for the Postgres bucket, with these names:
+    key `restore-test-cnpg`, bucket `backup-buvis-home-cnpg`, secret
+    `rt-b2-cnpg`.
 
 12. **User.** In the B2 console, read these values and write them into the
     results table:
@@ -782,9 +869,9 @@ time limit. The user then removes what runs:
 13. **Agent.** Kopia bucket, read-only. Create the claim `rt-work` again
     (step 7). Use the Job of step 7 with these changes: name
     `rt-b2-verify`, no NFS volume, no mount check, the directories
-    `/work/b2/...` in the three `KOPIA_` variables that hold a path, the
-    two keys from secret `rt-b2-kopia` as environment variables, and this
-    script:
+    `/work/b2/...` in the two `KOPIA_` variables that hold a path in
+    `/work`, the two keys from secret `rt-b2-kopia` as environment
+    variables, and this script:
 
     ```sh
     set -euo pipefail
@@ -798,24 +885,31 @@ time limit. The user then removes what runs:
       --metadata-cache-size-mb=500 --metadata-cache-size-limit-mb=2000
     [[ $(kopia repository status) =~ Read-only:[[:space:]]+true ]]
     kopia snapshot list --all
-    kopia content verify
-    kopia snapshot verify --verify-files-percent=10 --file-parallelism=2 --max-errors=100
+    rc=0
+    kopia snapshot verify --file-parallelism=2 --max-errors=100 || rc=1
+    kopia content verify --include-deleted --download-percent=10 || rc=1
+    exit $rc
     ```
 
     The script does not print the status, because the status shows the key
-    ID. The `trap` removes the config file, which holds the B2 key. The
-    speed limit is 5 MiB for each second, so that the download does not
-    take the internet link of the house.
-    `kopia content verify` downloads no data. It checks that each content
-    of the index has its blob in the bucket, and that the blob is long
-    enough. It finds a blob that the sync did not copy. The snapshot verify
-    then reads a sample: each file with a probability of 0.1.
+    ID. The config file holds the B2 key; it is on the memory volume
+    (rule 6). The speed limit is 5 MiB for each second, so that the
+    download does not take the internet link of the house.
+    `snapshot verify` does the same check as in step 7. `content verify`
+    checks that each chunk of the index has its blob in the bucket, and
+    that the blob is long enough. It finds a blob that the sync did not
+    copy. It also downloads a sample, each chunk with a probability of
+    0.1, and decrypts it. That is 10 percent of the `Total Packed` value
+    of the preflight: about 5 GB, about 20 minutes at the speed limit.
     If the connect fails on the location of the bucket: add
-    `--region=us-west-000` and report it.
-    On the same day, run the Job of step 7 again as `rt-nas-list`, without
-    the verify line. The NAS repository gets new snapshots at 03:00 UTC and
-    B2 gets them at 04:00 UTC. Outside the backup window the two lists must
-    be equal.
+    `--region=us-west-000`, run the Job again and report it (rule 12 names
+    this second run).
+    If the Job reaches its time limit: the result is "not finished". Stop
+    and report (rule 12).
+    On the same day, run the Job of step 7 again as `rt-nas-list`, with a
+    script that ends after the line `kopia snapshot list --all`. The NAS
+    repository gets new snapshots at 03:00 UTC and B2 gets them at 04:00
+    UTC. Outside the backup window the two lists must be equal.
     Expected: the two snapshot lists are equal. No line has `errors:` or
     `incomplete:`. Both verify commands end with no error.
     The tests do not read 100 percent of the bucket (resolved question
@@ -909,10 +1003,13 @@ time limit. The user then removes what runs:
     `rt-pg-1` one time, to remove the sidecar. Wait until the cluster is
     healthy again.
     If Pod Security refuses a pod, or if the recovery fails: keep the saved
-    log and delete `rt-pg`. Do not change the production ObjectStore, the
-    production cluster or the plugin. Then:
+    log and delete `rt-pg`. Wait until its pods and the claim `rt-pg-1`
+    are gone. Do not change the production ObjectStore, the production
+    cluster or the plugin. Then:
     - A refused key, an image that the node cannot pull, or a Pod Security
       refusal is a fault of the test, not of the backups. Stop and report.
+      If the saved log and the events of the namespace do not show the
+      cause, do the same: stop and report.
     - Each other failure is a finding: the deployed plugin cannot restore.
       Do one more run, to learn if the backups are good. Create `rt-pg`
       again with one more line in the `parameters` of the external
@@ -936,11 +1033,12 @@ time limit. The user then removes what runs:
       `last completed transaction was at log time <T>`. Pass: T is not
       older than 60 minutes before the recovery started (`archive_timeout`
       is 30 minutes). Write both lines into the results. If the log does
-      not have these lines, report it and use the row check below.
+      not have these lines, report it and continue with the row check
+      below.
     - The databases authentik, windmill and linkace exist.
     - The table count for each database. On 2026-12-05 production had
       authentik 244, windmill 147, linkace 23. A difference can come from an
-      app update: report it.
+      app update: report it and continue.
     - The newest row of one busy table (for example the authentik events).
       Pass: it is not older than 60 minutes before the recovery started.
 
@@ -965,9 +1063,14 @@ time limit. The user then removes what runs:
     - Record the free space of the system disk of the test node.
     - Compare the cluster with the baseline of step 6. Report each
       difference outside `restore-test`.
+    - Read the logs of the pods on the test node that mount the NAS (list
+      of step 6), from the start of the stage. Expected: no new line with
+      `Read-only file system`.
     - On the next day after 06:30 UTC: the snapshot jobs, the sync job and
       the Postgres base backup completed, and `buvis-pg-cluster` still
-      archives WAL (condition `ContinuousArchiving`).
+      archives WAL (condition `ContinuousArchiving`). Read the logs of the
+      snapshot jobs that ran on the test node, and the log of the sync
+      job, as in step 9.
 
 ### Stage D: not in this plan
 
@@ -1015,7 +1118,8 @@ The in-place drill with `buvisctl restore` moved to the PRD of step 27
 
 27. **Agent.** Do actions 6 to 9 of "Planned actions", in this order.
     1. Write the first version of the runbook from the commands that
-       worked, at the place of decision D2.
+       worked, at the place of decision D2. It has the warning of F19 (the
+       B2 key in the sidecar log) until task 3 of the PRD is done.
     2. Create the PRD with `/create-prd` from the findings, the decisions
        and the results table. Its tasks and their order are in "Tasks of
        the PRD".
@@ -1045,8 +1149,9 @@ The in-place drill with `buvisctl restore` moved to the PRD of step 27
 
 Found by reading. Nothing is fixed. F1 to F14 are in order of risk. F15 to
 F18 came later (2026-12-05); F15 and F16 are high. F19 came from the review
-of 2026-12-06; it is high. Each finding has one fix and one task in "Tasks
-of the PRD".
+of 2026-12-06; it is high. Each finding has one fix. "Tasks of the PRD"
+gives the task of each fix. The fixes of F2, F10, F12 and F17 have parts
+in two tasks.
 
 - [ ] F1. **`buvisctl restore` can empty a volume and not restore it.** The
       job script has no `set -e`, so `rm -rf` runs after a failed repository
@@ -1087,10 +1192,12 @@ of the PRD".
       one owner identity that only the CronJob uses.
 - [ ] F4. **Nothing verifies the repository.** Kopia docs: verify 100
       percent monthly or 1 percent daily. Step 7 is the first verification.
-      Fix: one CronJob each month. It runs the verify of step 7 on the NAS
-      repository (100 percent) and the two verify commands of step 13 on
-      B2 (each blob, and 10 percent of the files). A failure fails the Job
-      and sends an ntfy message, as the radio watchdog does.
+      Fix: one CronJob each month. It runs the two verify commands of
+      step 7 on the NAS repository (each snapshot, and each stored chunk
+      one time) and those of step 13 on B2 (each blob, and 10 percent of
+      the chunks). A failure fails the Job and sends an ntfy message, as
+      the radio watchdog does. Decision D9 gives the reason for these
+      commands.
 - [ ] F5. **The Kopia build is from 2024-04-12.** Renovate cannot update it:
       the tag is a date and `.github/renovate/allowedVersions.json` permits
       only `<999`. Latest is 0.23.1 (2026-06-16), which fixes a race that
@@ -1201,7 +1308,9 @@ of the PRD".
       with the repository password.
 - [ ] F18. **12 of 25 Longhorn volumes have all copies on one Proxmox
       host.** The control plane and workers 01 to 03 are on higgs. Workers
-      04 to 07 are on feynman. Each volume has three copies. No node has a
+      04 to 07 are on feynman. In git the default is two copies of a
+      volume; `hass-config` and the Postgres volumes ask for three. No
+      node has a
       zone label, so Longhorn cannot spread the copies over the two hosts
       (measured 2026-12-05; before a cleanup on that day the count was 14
       of 27). A loss of higgs loses these 12 volumes and the control plane.
@@ -1254,7 +1363,17 @@ of the PRD".
   (`nfs_compare_mount_options`, `nfs_get_tree_common`). An earlier version
   of this plan cited mainline v6.18, which has other code (commits
   52cb7f8f1778, 8cd9b785943c and 80c4de6ab44c). The result is the same in
-  both: a read-only mount cannot make another mount read-only.
+  both: a read-only mount cannot make another mount read-only. Read again
+  for the third review. The Talos package set (siderolabs/pkgs, branch
+  `release-1.13`, `kernel/build/patches`) has no patch for NFS.
+- Kopia source, tag v0.17.0, read for the third review:
+  `snapshot/snapshotfs/snapshot_verifier.go`,
+  `snapshot/snapshotfs/snapshot_tree_walker.go`,
+  `repo/object/object_reader.go`, `repo/content/content_manager.go`,
+  `repo/content/content_manager_iterate.go`,
+  `repo/content/committed_content_index.go`,
+  `repo/content/committed_read_manager.go`,
+  `cli/command_content_stats.go`, `cli/storage_providers.go`
 - Kopia source, tag v0.17.0, read for the review: `cli/command_cache_set.go`,
   `cli/command_content_verify.go`, `cli/command_repository_disconnect.go`,
   `cli/command_snapshot_list.go`, `repo/connect.go`,
@@ -1290,9 +1409,9 @@ The user decided D1 to D6 in a walk-through: D4 on 2026-12-05, the others
 on 2026-12-06. Each time the user took the recommended option. Each
 decision is reversible. Only D4 changed a step of the tests.
 
-D7 and D8 are decisions of the agent (2026-12-06). The user gave the
-instruction to leave no decision open, and both are reversible until their
-step runs. The user can overrule each one.
+D7, D8 and D9 are decisions of the agent (2026-12-06). The user gave the
+instruction to leave no decision open, and each one is reversible until
+its step runs. The user can overrule each one.
 
 ### D1. Postgres backup history (question 3)
 
@@ -1521,6 +1640,39 @@ The decision is reversible until the user sets the rule. The rule itself
 is not: the task of the PRD is a hand-off to the user, with the bucket
 sizes of step 12 before it.
 
+### D9. How to verify the repository (steps 7 and 13, F4)
+
+Facts: Kopia stores a file as chunks, and it stores each chunk one time.
+`kopia snapshot verify --verify-files-percent=100` reads each file of each
+snapshot. A file that changed is a new file for it, so it reads the chunks
+that did not change again, for each of the about 40 snapshots of a volume
+(`snapshot_verifier.go`, `snapshot_tree_walker.go`). Its size is thus a
+multiple of the repository size, and the plan cannot give the factor. At
+20 MiB for each second, a Job reads 302 GB at most in its 4 hours.
+
+- A. Verify 100 percent of the files, with one Job for each group of
+  sources. Good: the kind of verify that the Kopia documentation asks for
+  each month (F4). Bad: the size and the time are not known before the run, and a Job can
+  reach its time limit with no result. Ugly: many hours of reads through
+  the house gateway, and again each month (F4).
+- **B. Two commands. `snapshot verify` checks that each chunk of each file
+  is in the index and that its blob exists. `content verify --full` reads,
+  decrypts and checks each stored chunk one time. Decided by the agent,
+  2026-12-06.** Good: each stored byte is read, and the size is the size
+  of the repository (53 GB, about one hour). Bad: two commands and two
+  results. Ugly: no command puts a file together again from its chunks;
+  only the restores of step 8 do that, for three volumes.
+- C. Verify 100 percent of the files of the newest snapshot of each volume
+  only. Good: it reads what a restore of today reads. Bad: a first Job
+  must get the snapshot IDs, so the step needs two Jobs and a script.
+  Ugly: it does not read the older snapshots, so damage there stays
+  hidden.
+
+For B2 the same two commands run with a sample of 10 percent of the chunks
+in place of `--full` (step 13). An earlier version of this plan used
+option A in one Job and gave its size as 53 GB. That was wrong (third
+review).
+
 ## Resolved questions
 
 1. **Custody** (step 1): the SOPS PGP private key, the Kopia password and
@@ -1559,8 +1711,8 @@ sizes of step 12 before it.
       start in both cases.
     - B2 caps (step 12): a cap below 5 dollars stops the stage until the
       user sets 5 dollars. The agent does not make a test smaller.
-    - B2 verify (step 13): each blob, and 10 percent of the files. No 100
-      percent run in the tests. It is 53 GB and 3 hours on the internet
+    - B2 verify (step 13): each blob, and 10 percent of the stored chunks
+      (decision D9). No 100 percent run in the tests. It is 53 GB and 3 hours on the internet
       link of the house. The NAS repository is read 100 percent, and the
       bucket is a copy of it. The regular verify is task 7 of the PRD.
     - Point-in-time recovery (step 17): it runs. It is the only test of
@@ -1575,6 +1727,9 @@ sizes of step 12 before it.
     - The three items of "Seen outside the scope": items 25 to 27 of
       `docs/dev/project-management/notes/follow-ups-2026-11-29.md`, and
       one hygiene PRD after the tests (action 8).
+13. **Findings of the third review** (2026-12-06): each one is applied or
+    answered in "Independent review". The verify commands changed
+    (decision D9).
 
 ## Seen outside the scope (2026-12-05)
 
@@ -1659,20 +1814,79 @@ Not verified. Each one fails safe, or the test itself shows it:
 - That a recovery works with operator 0.16.0 and sidecar 0.6.0. Step 15
   shows it.
 - The capability list of the B2 preset "Read Only". The user checks it in
-  step 10.
+  steps 10 and 11.
 - The answer of the B2 S3 API at a reached cap. The Backblaze pages do not
   give it (read again 2026-12-06). The stage stops when a cap is below 5
   dollars, and a day of tests cannot cost that much (step 12).
 - That the Postgres lines of step 16 are in the log of the container
   `full-recovery`. If not, the row check stays.
-- The usual sizes of a B2 key ID and of an application key (step 11).
+- The usual sizes of a B2 key ID and of an application key (step 10).
+
+### Third review, of the final text (2026-12-06)
+
+One more agent with no knowledge of this session read the final text and
+the changes since the first two reviews. It had no access to the cluster.
+Result: no way was found for steps 3 to 27, as written, to change, delete
+or expire production data or a backup. One way to harm the backups was in
+a note of user step 2. Nine findings: four medium, one between low and
+medium, four low.
+
+Applied, after a check of each main claim against the source or git:
+
+- Step 2 named a rollback of the NAS share as possible. A rollback deletes
+  each newer backup and puts the other folders of the share back, and the
+  sync then deletes the same backups in B2. Now: never roll back (step 2).
+  The NAS snapshot and the cap change are in "What the tests add".
+- The verify of step 7 had no limit. A verify of 100 percent of the files
+  reads the chunks of a changed file again for each snapshot. "53 GB, 45
+  minutes" was thus wrong, and the Job could reach its time limit with no
+  result. The estimate of step 13 had the same fault. Now: two commands
+  with a known size (decision D9, steps 7 and 13, F4).
+- Steps 10 and 11 were in an order that loses the first key. Now: one key
+  and its secret, then the other.
+- Steps 9 and 18 did not read the logs that the guard table named. Now
+  they read the logs of the snapshot jobs, of the sync job and of the pods
+  that mount the NAS. The guard table names these pods.
+- The hand-off to abort had `--all`, and no check of the cluster. Now it
+  names one test object ("Stop and abort").
+- Smaller points: the second run of step 13 (rule 12), "report it and
+  continue" (steps 8 and 16), the wait before the second run of step 15,
+  the decision after a stop ("Planned actions"), the missing speed limit
+  of the Postgres recovery, the requests of the test in the preflight (40
+  percent), F18 (two copies, not three), the tasks of F10 and F17.
+- Found in the check of the points that the reviewer could not verify: a
+  pod that is killed does not run its `trap`, so the config file with the
+  B2 key would stay on `rt-work`. The config file is now on a memory
+  volume (rule 6).
+
+Not applied:
+
+- One Job for each group of sources in step 7. The new commands have a
+  known size, so the split is not necessary.
+
+Checked again for this review: the NFS code of Linux v6.18.34, and the
+kernel patches of Talos 1.13 (none for NFS).
+
+Not verified. Each one fails safe, or the test itself shows it:
+
+- That the Kopia build of 2024-04-12 has the flags and the code of 0.17.0
+  for the commands of steps 7 and 13. A refused flag stops the step.
+- The number of chunks, and thus the number of B2 calls of step 13. The
+  preflight records it. The time limit of the Job is the guard.
+- That the media folders are in the same NAS share as the repository.
+  Step 2 takes the worst case.
+- That the log of `full-recovery` shows the cause of a failed recovery. If
+  it does not, the stage stops (step 15).
+- That a killed pod does not run its `trap`. This is from the rules of
+  Linux and bash, not from a test. The plan does not depend on it.
 
 ## Unresolved questions
 
-None. The user decided D1 to D6 (2026-12-05 and 2026-12-06). The
-independent review ran (2026-12-06). The agent decided the points that
-were left (decisions D7 and D8, resolved question 12), and "Planned
-actions" lists each action with its owner. No follow-up is open.
+None. The user decided D1 to D6 (2026-12-05 and 2026-12-06). Three
+independent reviews ran (2026-12-06), and the plan has their supported
+findings. The agent decided the points that were left (decisions D7 to
+D9, resolved question 12), and "Planned actions" lists each action with
+its owner. No follow-up is open.
 
 The next action is action 1: the user's go-ahead for stage A. Until then
 nothing runs. The user said so on 2026-12-05 and again on 2026-12-06.
