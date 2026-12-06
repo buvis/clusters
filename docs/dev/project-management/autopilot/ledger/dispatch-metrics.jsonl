@@ -60,3 +60,7 @@
 {"id":"0e784bd8","kind":"ivan","task":"3","queued_at":1796512906,"prompt_bytes":9483}
 {"id":"0e784bd8","ended_at":1796513018,"elapsed_s":112,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1796513267,"phase":"review","prd":"00005-radio-watchdog-recovery-window-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1796565280,"phase":"review","prd":"00005-radio-watchdog-recovery-window-v1.md"}
+{"id":"1cef1255","kind":"bob","task":"review-radio00005-c1-20261206","queued_at":1796565319,"prompt_bytes":13635}
+{"id":"1cef1255","ended_at":1796565527,"elapsed_s":208,"outcome":"error","detail":"Kiro observed Opus/medium instead of required xhigh; all three completion helpers exit1"}
+{"kind":"handoff","site":"review","edge":"leave","at":1796565542,"phase":"paused","prd":"00005-radio-watchdog-recovery-window-v1.md"}

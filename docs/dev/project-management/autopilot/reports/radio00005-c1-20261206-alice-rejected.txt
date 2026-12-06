@@ -1,0 +1,17 @@
+[ALICE] 🟡 The recovery loop can start a probe that ends after the 120-second window. The check at line 215 only stops a probe that would start at or after the deadline. If the sleep wakes late (the coordinator replay woke at 118 s), probe 12 starts and the poll ends at 123 s. This breaks the PRD rule "Limit polling to 120 seconds including probe time". Line 221 then makes this worse: when that late probe returns `playing`, the gate `[ "$now" -le "$recovery_deadline" ]` marks the run `failed`. The watchdog then sends a high alert that says "Restart did not recover (mopidy=playing …)". That is the false manual-intervention alarm the PRD exists to remove, and it breaks "Accept the first `playing`, including on the last attempt". Fix: before each probe, stop only when the time left is shorter than the 5-second RPC timeout, for example `[ $(( $(date +%s) + 5 )) -gt "$recovery_deadline" ] && break`. Then accept any `playing` result and drop the `now` gate from line 221. Add an offline test whose sleep stub oversleeps near the deadline (the 118 s late-wake case). Update `test_playing_observed_after_deadline_retains_failure_evidence` to match the decided rule. | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:215 | Task: 2
+[ALICE] ⚪ The deadline check before the sleep (`[ "$now" -ge "$recovery_deadline" ] && break`) repeats the check after the sleep. When `now` is at or past the deadline, `delay` is ≤ -10 for probes ≤ 11, so no sleep happens and line 215 breaks anyway. Remove line 212 and keep one deadline check, or merge it into the pre-probe guard from the finding above. | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:212 | Task: 2
+[ALICE] ⚪ The comment "Give mopidy time to reconnect…" still describes the removed fixed wait. Reword it to describe the poll: up to 12 probes, 10 seconds apart, within 120 seconds, with Mopidy alone deciding recovery. | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:198 | Task: 2
+[ALICE] ⚪ The Phase 2 exit criteria are still open: the live CronJob still needs its termination-message write checked, and the next scheduled Job still needs inspection. The delivery report records both as PENDING. That is the correct place for them, but the PRD cannot move to done until those read-only checks are recorded. | File: docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-delivery.md:3 | Task: 3
+
+R1: pass
+R2: pass
+R3: pass
+R4: pass
+R6: pass
+R7: pass
+R8: pass
+R9: fail
+R10: pass
+R11: pass
+R12: pass
+R13: pass
