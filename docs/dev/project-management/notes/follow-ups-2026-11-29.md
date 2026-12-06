@@ -141,6 +141,9 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       be `playing`. Test that sequence for exit 0 and no high alert. Test
       persistent `stopped` and `unreachable` for exit 1, one high alert and
       the recorded cause. In each case assert only one restart per deployment.
+      Shipped 2026-12-06. The next scheduled Job reported both services playing
+      and exited 0 at 14:38 UTC. Both historical pods retained their original UIDs.
+      See the [delivery report](../autopilot/reports/00005-radio-watchdog-recovery-window-v1-delivery.md).
 - [ ] 18. **ACME HTTP-01 fails for every new order.** Since 2026-12-05 Let's
       Encrypt's secondary validation gets a Cloudflare 522 for every
       `*.buvis.net` host. All other certificates renew from 2026-12-29 and
@@ -155,7 +158,7 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       buvis/mkdocs-zettelkasten.
 - [ ] 21. **Decide on windmill.** It runs one job (`f/personal/vim_tip_daily`,
       daily 06:06) and costs nine pods and a database. Keep it or remove it.
-- [ ] 22. **Radio watchdog recovery window** (item 17 fix): PRD 00005.
+- [x] 22. **Radio watchdog recovery window** (PRD 00005). Deployed and verified on 2026-12-06. See item 17.
 
 ## Checks nobody ran yet
 
