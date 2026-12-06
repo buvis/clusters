@@ -317,6 +317,28 @@ class WatchdogTests(unittest.TestCase):
                 self.assert_notifications(result, "high")
                 self.assert_summary(result, "failed", "stopped", "playing", 1)
 
+    def test_wake_with_exact_request_budget_accepts_playing_at_deadline(self):
+        result = self.run_watchdog(recovery=["stopped", "playing"], latency=5, late_wake=115)
+        recovery = [event for event in self.select(result, "mopidy") if event["recovery"]]
+        self.assertEqual([event["time"] - result["start"] for event in recovery], [0, 115])
+        self.assertEqual(result["end"] - result["start"], 120)
+        self.assertEqual(result["code"], 0, result["output"])
+        self.assert_restarts(result)
+        self.assert_notifications(result, "low")
+        self.assert_summary(result, "recovered", "playing", "playing", 2)
+
+    def test_wake_with_less_than_request_budget_never_starts_another_probe(self):
+        for late_state in ("stopped", "playing"):
+            with self.subTest(late_state=late_state):
+                result = self.run_watchdog(recovery=["stopped", late_state], latency=5, late_wake=116)
+                recovery = [event for event in self.select(result, "mopidy") if event["recovery"]]
+                self.assertEqual([event["time"] - result["start"] for event in recovery], [0])
+                self.assertEqual(result["end"] - result["start"], 116)
+                self.assertEqual(result["code"], 1, result["output"])
+                self.assert_restarts(result)
+                self.assert_notifications(result, "high")
+                self.assert_summary(result, "failed", "stopped", "playing", 1)
+
     def test_playing_observed_after_deadline_retains_failure_evidence(self):
         # A forward clock jump crosses the deadline during the first recovery probe.
         result = self.run_watchdog(recovery=["playing"], latency=121)
