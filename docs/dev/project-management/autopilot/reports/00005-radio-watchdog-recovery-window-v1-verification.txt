@@ -1,0 +1,20 @@
+COMMAND: bash cluster-home/tests/snapcast-watchdog.sh
+test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) ... ok
+test_expired_window_never_starts_another_probe (__main__.WatchdogTests.test_expired_window_never_starts_another_probe) ... ok
+test_failed_high_delivery_keeps_failure_summary (__main__.WatchdogTests.test_failed_high_delivery_keeps_failure_summary) ... ok
+test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) ... ok
+test_initial_health_requires_both_services (__main__.WatchdogTests.test_initial_health_requires_both_services) ... ok
+test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) ... ok
+test_playing_observed_after_deadline_retains_failure_evidence (__main__.WatchdogTests.test_playing_observed_after_deadline_retains_failure_evidence) ... ok
+test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 22.094s
+
+OK
+COMMAND_EXIT: 0
+COMMAND: bash cluster-home/tests/qbittorrent-port.sh
+COMMAND_EXIT: 0
+COMMAND: bash cluster-home/tests/vpn-private-keys.sh
+COMMAND_EXIT: 0
+PASS 8 FAIL 0 SKIP 0 EXIT 0

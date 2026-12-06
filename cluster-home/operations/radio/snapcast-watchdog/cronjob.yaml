@@ -181,12 +181,18 @@ spec:
                   # mopidy even if snapserver wait fails — half a recovery is worse
                   # than full attempt because mopidy's tcpclientsink to old snapserver
                   # is dead and won't auto-reconnect.
-                  kubectl -n radio rollout restart deployment/snapserver || true
-                  kubectl -n radio rollout status deployment/snapserver --timeout=120s || \
+                  kubectl -n radio rollout restart deployment/snapserver
+                  snapserver_restart=$?
+                  kubectl -n radio rollout status deployment/snapserver --timeout=120s
+                  snapserver_rollout=$?
+                  [ "$snapserver_rollout" -eq 0 ] || \
                     echo "warn: snapserver rollout status failed (continuing anyway)"
 
-                  kubectl -n radio rollout restart deployment/mopidy || true
-                  kubectl -n radio rollout status deployment/mopidy --timeout=120s || \
+                  kubectl -n radio rollout restart deployment/mopidy
+                  mopidy_restart=$?
+                  kubectl -n radio rollout status deployment/mopidy --timeout=120s
+                  mopidy_rollout=$?
+                  [ "$mopidy_rollout" -eq 0 ] || \
                     echo "warn: mopidy rollout status failed (continuing anyway)"
 
                   # Give mopidy time to reconnect to snapserver and start playback
@@ -194,12 +200,30 @@ spec:
                   # Recovery success criterion: mopidy reports "playing".
                   # We don't require snapserver=playing because snapserver's HTTP API
                   # is unreliable and would cause false "did not recover" outcomes.
-                  sleep 30
-                  m_after=$(probe_mopidy)
+                  recovery_start=$(date +%s)
+                  recovery_deadline=$((recovery_start + 120))
+                  probes=0
+                  while :; do
+                    m_after=$(probe_mopidy)
+                    probes=$((probes + 1))
+                    now=$(date +%s)
+                    [ "$m_after" = "playing" ] && break
+                    [ "$probes" -ge 12 ] && break
+                    [ "$now" -ge "$recovery_deadline" ] && break
+                    delay=$((recovery_start + probes * 10 - now))
+                    [ "$delay" -gt 0 ] && sleep "$delay"
+                    [ "$(date +%s)" -ge "$recovery_deadline" ] && break
+                  done
                   ss_after=$(probe_snapserver)
                   echo "after restart: mopidy=$m_after snapserver=$ss_after"
 
-                  if [ "$m_after" = "playing" ]; then
+                  outcome=failed
+                  [ "$m_after" = "playing" ] && [ "$now" -le "$recovery_deadline" ] && outcome=recovered
+                  summary="outcome=$outcome mopidy=$m_after snapserver=$ss_after probes=$probes snapserver_restart=$snapserver_restart snapserver_rollout=$snapserver_rollout mopidy_restart=$mopidy_restart mopidy_rollout=$mopidy_rollout"
+                  echo "$summary" > /dev/termination-log
+                  echo "$summary"
+
+                  if [ "$outcome" = "recovered" ]; then
                     notify "snapcast-watchdog" "low" "white_check_mark,radio" \
                       "Recovered. Mopidy=playing, snapserver=$ss_after."
                     exit 0
