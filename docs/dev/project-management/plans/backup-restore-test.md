@@ -897,9 +897,9 @@ F18 came later (2026-12-05); F15 and F16 are high.
 
 ## Decisions
 
-The user decided all six in a walk-through: D4 on 2026-12-05, the others on
-2026-12-06. Each time the user took the recommended option. Each decision
-is reversible. Only D4 changed a step of the tests.
+D1 to D3 are decisions of the agent from 2026-12-05. D4 to D6 are new. The
+user goes through all six (walk-through, 2026-12-05). Each one is
+reversible. Only D4 changes a step of the tests.
 
 ### D1. Postgres backup history (question 3)
 
@@ -925,8 +925,7 @@ and month).
   needs an S3 service on the NAS; not verified that the plugin archives to
   two stores. Ugly: the same mechanism, so one plugin fault hits both
   copies.
-- **D. A and B together. Decided by the user, 2026-12-06.** A is one line.
-  B removes the single
+- **D. A and B together. Recommended.** A is one line. B removes the single
   point of failure. The two cover different faults. The work goes into the
   PRD of step 27.
 
@@ -938,8 +937,7 @@ stays readable when the cluster is down. It holds the rebuild procedure
 `src/cluster/recreate.md`.
 
 - **A. buvis/docs: a new page `src/cluster/restore.md`, and a repair of
-  `recreate.md` (F16). Decided by the user, 2026-12-06.** Good: the
-  existing place for
+  `recreate.md` (F16). Recommended.** Good: the existing place for
   procedures, readable in a disaster, one site. Bad: a second repo, so a
   change of a tool and of its page are two commits. Ugly: the page can drift
   from the code again, as `recreate.md` did. The PRD must add a check that
@@ -966,8 +964,7 @@ key only.
 - **A. No separate rehearsal now. Repair the rebuild procedure on paper:
   compare `recreate.md` with the repo of today and add the disaster branch
   (no fresh backup, NAS lost, B2 only). Use the next planned rebuild as the
-  rehearsal. Decided by the user, 2026-12-06.** Good: no hardware and no
-  risk; it closes the
+  rehearsal. Recommended.** Good: no hardware and no risk; it closes the
   known gaps (F16, F12) first. Bad: a paper check proves no bootstrap and no
   duration. Ugly: the first real run of the repaired procedure is on
   production.
@@ -1024,8 +1021,7 @@ backups. Both are old. The tests do not depend on them. A fix is a change
 of production (Flux) or of a tool.
 
 - **A. Tests first. Then one PRD for all findings, with F1 and F2 as its
-  first tasks. Decided by the user, 2026-12-06.** Good: each change of the
-  backup system then
+  first tasks. Recommended.** Good: each change of the backup system then
   has a proven restore and a verify result to compare with (step 7 before
   and after). One PRD is one review cycle. Bad: F2 stays open for some days
   more. Ugly: if the tests slip, the two highest findings wait with them.
@@ -1051,8 +1047,7 @@ rebuild and a restore of all volumes.
 - **A. A scheduled etcd snapshot. A CronJob runs `talosctl etcd snapshot`
   every few hours and writes the file to a volume that Kopia backs up (NAS
   and B2, encrypted). The control plane machine config is stored with it,
-  encrypted. Decided by the user, 2026-12-06.** Good: small (some MB),
-  recent, off the VM and
+  encrypted. Recommended.** Good: small (some MB), recent, off the VM and
   off site. Bad: needs a Talos API credential in the cluster with the etcd
   backup role, and one test of `talosctl bootstrap --recover-from` in a
   throwaway cluster. Ugly: the snapshot holds each secret of the cluster,
@@ -1101,11 +1096,11 @@ rebuild and a restore of all volumes.
 
 ## Unresolved questions
 
-The user decides D1 to D6 in a walk-through. D3, D4 and D5 are decided.
+The user decides D1 to D6 in a walk-through. D4 is decided (2026-12-05).
 These are open:
 
-1. (closed) D5: decided 2026-12-06.
-2. (closed) D3: decided 2026-12-06.
+1. D5: when are F1 and F2 fixed?
+2. D3: is a full rebuild rehearsal necessary now?
 3. D1: which Postgres backup history?
 4. D6: which backup of the control plane?
 5. D2: where is the runbook?
