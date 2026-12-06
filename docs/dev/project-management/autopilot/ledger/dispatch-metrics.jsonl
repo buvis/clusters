@@ -92,3 +92,5 @@
 {"id":"9fa2ec29","kind":"pat","task":"7","queued_at":1796567609,"prompt_bytes":6591}
 {"id":"9fa2ec29","ended_at":1796567641,"elapsed_s":32,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1796567729,"phase":"done","prd":"00005-radio-watchdog-recovery-window-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1796567989,"phase":"done","prd":"00005-radio-watchdog-recovery-window-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1796568024,"phase":"done","prd":"00005-radio-watchdog-recovery-window-v1.md"}
