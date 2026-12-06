@@ -1,0 +1,51 @@
+[
+  {
+    "issue": "A playing result received after the deadline is marked failed; reviewers propose accepting any playing result from a started probe.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:221",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "strict 120-second deadline; preserve late-response evidence"
+  },
+  {
+    "issue": "The deadline check before sleep is redundant because the post-sleep check also stops an expired window.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:212",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "verified disposition in cycle-1 review"
+  },
+  {
+    "issue": "The existing after-restart log line repeats the state fields printed by the new summary.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:218",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "verified disposition in cycle-1 review"
+  },
+  {
+    "issue": "Notification regex alternatives and the RPC id type assertion are weak; reviewers suggest exact message fragments and removing the type assertion.",
+    "file": "cluster-home/tests/snapcast-watchdog.sh:201",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "verified disposition in cycle-1 review"
+  },
+  {
+    "issue": "Reviewers cannot statically verify YAML lint, diff checks, and post-delivery CronJob and natural Job checks.",
+    "file": "N/A",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "local gates passed; parent-owned post-delivery verification remains in delivery report"
+  },
+  {
+    "issue": "Pre-existing rollout restart requests have no request timeout and could consume the Job budget before retained evidence is written.",
+    "file": "cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:184",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "pre-existing restart RPC timeout limitation outside this PRD"
+  },
+  {
+    "issue": "The shell test embeds Python and stubs jq rather than testing real jq parsing.",
+    "file": "cluster-home/tests/snapcast-watchdog.sh:148",
+    "cycle": 1,
+    "disposition": "discarded",
+    "reason": "verified disposition in cycle-1 review"
+  }
+]
