@@ -1,10 +1,10 @@
+import argparse
 import json
 import sys
 from typing import NamedTuple
 
 CAPACITY_MIB = 23_308
 USED_AT_START_MIB = 17 * 1024
-PEAK_ADDED_MIB = 4 * 1024
 IMAGEFS_FREE_LIMIT_PERCENT = 15
 
 
@@ -14,7 +14,7 @@ class Scenario(NamedTuple):
     sweep_before_batch: bool
 
 
-def model_batch(scenario: Scenario, high: int, low: int) -> tuple[int, int, int]:
+def model_batch(scenario: Scenario, high: int, low: int, peak_added_mib: int) -> tuple[int, int, int]:
     available = CAPACITY_MIB - USED_AT_START_MIB
     used_percent = 100 - available * 100 // CAPACITY_MIB
     before_batch = USED_AT_START_MIB
@@ -22,7 +22,7 @@ def model_batch(scenario: Scenario, high: int, low: int) -> tuple[int, int, int]
         target_free = CAPACITY_MIB * (100 - low) // 100
         before_batch -= min(target_free - available, scenario.reclaimable_mib)
 
-    peak = before_batch + PEAK_ADDED_MIB
+    peak = before_batch + peak_added_mib
     reclaimed_before_batch = USED_AT_START_MIB - before_batch
     remaining = peak
     if crosses_pressure_limit(peak):
@@ -36,6 +36,12 @@ def crosses_pressure_limit(used_mib: int) -> bool:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Compare periodic image GC before a batch.")
+    parser.add_argument("--peak-added-mib", type=int, default=4096, help="batch peak disk growth")
+    args = parser.parse_args()
+    if not 0 < args.peak_added_mib <= CAPACITY_MIB:
+        parser.error(f"--peak-added-mib must be between 1 and {CAPACITY_MIB}")
+
     config = json.load(sys.stdin)
     high = config["imageGCHighThresholdPercent"]
     low = config["imageGCLowThresholdPercent"]
@@ -49,10 +55,13 @@ def main() -> None:
     print("Synthetic disk model. Usage in GiB. Imagefs pressure below 15% free.")
     print(
         f"Capacity {CAPACITY_MIB / 1024:.2f} GiB, starting use {USED_AT_START_MIB / 1024:g} GiB, "
-        f"batch adds {PEAK_ADDED_MIB / 1024:g} GiB at peak."
+        f"batch adds {args.peak_added_mib / 1024:.2f} GiB at peak."
     )
+    limit_mib = CAPACITY_MIB * (100 - IMAGEFS_FREE_LIMIT_PERCENT) // 100
+    reclaim_mib = max(0, USED_AT_START_MIB + args.peak_added_mib - limit_mib)
+    print(f"Reclaim {reclaim_mib / 1024:.2f} GiB before the batch to keep 15% free.")
     print(
-        f"{'Scenario':<30} {'GC':<7} {'Before':>7} {'Peak':>7}"
+        f"{'Scenario':<30} {'GC':<7} {'Before':>7} {'Peak demand':>11}"
         "  Pressure at peak → after reclaim"
     )
     for scenario in (
@@ -61,12 +70,12 @@ def main() -> None:
         Scenario("No eligible cache, sweep ran", 0, True),
     ):
         for gc_high, gc_low in ((85, 80), (high, low)):
-            before, peak, remaining = model_batch(scenario, gc_high, gc_low)
+            before, peak, remaining = model_batch(scenario, gc_high, gc_low, args.peak_added_mib)
             at_peak = "yes" if crosses_pressure_limit(peak) else "no"
             after = "yes" if crosses_pressure_limit(remaining) else "no"
             policy = f"{gc_high}/{gc_low}"
             print(
-                f"{scenario.name:<30} {policy:<7} {before / 1024:7.2f} {peak / 1024:7.2f}"
+                f"{scenario.name:<30} {policy:<7} {before / 1024:7.2f} {peak / 1024:11.2f}"
                 f"  {at_peak} → {after}"
             )
 

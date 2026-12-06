@@ -21,4 +21,4 @@ printf '%s\n' "Offline Talos worker config validation passed."
 
 printf '%s\n' "$worker_config" |
   yq -o=json 'select(.machine != null) | .machine.kubelet.extraConfig' |
-  python3 "$spike_dir/model.py"
+  python3 "$spike_dir/model.py" "$@"
