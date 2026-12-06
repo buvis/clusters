@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "backend": "kiro",
+  "models": [
+    "claude-sonnet-5.5"
+  ],
+  "efforts": [
+    "high"
+  ],
+  "session": "sess_41295a1a-06a4-4a26-a26a-22ba0c4ad1d1",
+  "raw": "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-pat-38bbe0e9382f41a0b716cc885d1529e8.jsonl",
+  "error": "review model/effort evidence does not match requested route",
+  "permission_denied": false
+}

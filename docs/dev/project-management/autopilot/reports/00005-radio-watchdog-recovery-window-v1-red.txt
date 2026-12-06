@@ -1,0 +1,193 @@
+test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) ...
+  test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) (attempts=3, snapserver='playing') ... FAIL
+  test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) (attempts=12, snapserver='playing') ... FAIL
+  test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) (attempts=12, snapserver='unreachable') ... FAIL
+test_expired_window_never_starts_another_probe (__main__.WatchdogTests.test_expired_window_never_starts_another_probe) ... FAIL
+test_failed_high_delivery_keeps_failure_summary (__main__.WatchdogTests.test_failed_high_delivery_keeps_failure_summary) ... FAIL
+test_healthy_initial_or_second_probe_does_not_restart_or_notify (__main__.WatchdogTests.test_healthy_initial_or_second_probe_does_not_restart_or_notify) ... ok
+test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) ...
+  test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) (snapserver='unreachable') ... FAIL
+  test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) (snapserver='idle') ... FAIL
+test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) ...
+  test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) (state='stopped') ... FAIL
+  test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) (state='unreachable') ... FAIL
+test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) ...
+  test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='snapserver_restart') ... FAIL
+  test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='snapserver_rollout') ... FAIL
+  test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='mopidy_restart') ... FAIL
+  test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='mopidy_rollout') ... FAIL
+
+======================================================================
+FAIL: test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) (attempts=3, snapserver='playing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 198, in test_delayed_recovery_including_last_attempt_exits_successfully
+AssertionError: 1 != 0 : delayed recovery must succeed: probe1:
+  mopidy=stopped  snapserver=playing
+probe2:
+  mopidy=stopped  snapserver=playing
+unhealthy in 2 probes (mopidy: stopped->stopped, snapserver: playing->playing), restarting
+ntfy: sent (default) -- Stream stuck (mopidy: stopped→stopped, snapserver: playing→playing). Restarting snapserver, then mopidy.
+after restart: mopidy=stopped snapserver=playing
+ntfy: sent (high) -- Restart did not recover (mopidy=stopped, snapserver=playing). Manual intervention needed.
+[probe_snapserver] attempt 1 rc=0 HTTP=200 BYTES=60 TIME=0 file_bytes=60 err:
+[probe_snapserver] attempt 1 rc=0 HTTP=200 BYTES=60 TIME=0 file_bytes=60 err:
+[probe_snapserver] attempt 1 rc=0 HTTP=200 BYTES=60 TIME=0 file_bytes=60 err:
+
+
+======================================================================
+FAIL: test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) (attempts=12, snapserver='playing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 198, in test_delayed_recovery_including_last_attempt_exits_successfully
+AssertionError: 1 != 0 : delayed recovery must succeed: probe1:
+  mopidy=stopped  snapserver=playing
+probe2:
+  mopidy=stopped  snapserver=playing
+unhealthy in 2 probes (mopidy: stopped->stopped, snapserver: playing->playing), restarting
+ntfy: sent (default) -- Stream stuck (mopidy: stopped→stopped, snapserver: playing→playing). Restarting snapserver, then mopidy.
+after restart: mopidy=stopped snapserver=playing
+ntfy: sent (high) -- Restart did not recover (mopidy=stopped, snapserver=playing). Manual intervention needed.
+[probe_snapserver] attempt 1 rc=0 HTTP=200 BYTES=60 TIME=0 file_bytes=60 err:
+[probe_snapserver] attempt 1 rc=0 HTTP=200 BYTES=60 TIME=0 file_bytes=60 err:
+[probe_snapserver] attempt 1 rc=0 HTTP=200 BYTES=60 TIME=0 file_bytes=60 err:
+
+
+======================================================================
+FAIL: test_delayed_recovery_including_last_attempt_exits_successfully (__main__.WatchdogTests.test_delayed_recovery_including_last_attempt_exits_successfully) (attempts=12, snapserver='unreachable')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 198, in test_delayed_recovery_including_last_attempt_exits_successfully
+AssertionError: 1 != 0 : delayed recovery must succeed: probe1:
+  mopidy=stopped  snapserver=unreachable
+probe2:
+  mopidy=stopped  snapserver=unreachable
+unhealthy in 2 probes (mopidy: stopped->stopped, snapserver: unreachable->unreachable), restarting
+ntfy: sent (default) -- Stream stuck (mopidy: stopped→stopped, snapserver: unreachable→unreachable). Restarting snapserver, then mopidy.
+after restart: mopidy=stopped snapserver=unreachable
+ntfy: sent (high) -- Restart did not recover (mopidy=stopped, snapserver=unreachable). Manual intervention needed.
+[probe_snapserver] attempt 1 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 2 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 3 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 1 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 2 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 3 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 1 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 2 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+[probe_snapserver] attempt 3 rc=7 HTTP=200 BYTES=0 TIME=0 file_bytes=0 err:
+
+
+======================================================================
+FAIL: test_expired_window_never_starts_another_probe (__main__.WatchdogTests.test_expired_window_never_starts_another_probe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 230, in test_expired_window_never_starts_another_probe
+AssertionError: Lists differ: [30] != [0, 60]
+
+First differing element 0:
+30
+0
+
+Second list contains 1 additional elements.
+First extra element 1:
+60
+
+- [30]
++ [0, 60]
+
+======================================================================
+FAIL: test_failed_high_delivery_keeps_failure_summary (__main__.WatchdogTests.test_failed_high_delivery_keeps_failure_summary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 247, in test_failed_high_delivery_keeps_failure_summary
+  File "<stdin>", line 168, in assert_summary
+AssertionError: '' is not true : termination summary missing
+
+======================================================================
+FAIL: test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) (snapserver='unreachable')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 211, in test_immediate_recovery_uses_only_mopidy
+  File "<stdin>", line 178, in assert_polling
+AssertionError: Lists differ: [30] != [0]
+
+First differing element 0:
+30
+0
+
+- [30]
+?  -
+
++ [0]
+
+======================================================================
+FAIL: test_immediate_recovery_uses_only_mopidy (__main__.WatchdogTests.test_immediate_recovery_uses_only_mopidy) (snapserver='idle')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 211, in test_immediate_recovery_uses_only_mopidy
+  File "<stdin>", line 178, in assert_polling
+AssertionError: Lists differ: [30] != [0]
+
+First differing element 0:
+30
+0
+
+- [30]
+?  -
+
++ [0]
+
+======================================================================
+FAIL: test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) (state='stopped')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 221, in test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe
+  File "<stdin>", line 177, in assert_polling
+AssertionError: 1 != 12
+
+======================================================================
+FAIL: test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe (__main__.WatchdogTests.test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe) (state='unreachable')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 221, in test_persistent_failure_counts_request_time_and_never_sleeps_after_last_probe
+  File "<stdin>", line 177, in assert_polling
+AssertionError: 1 != 12
+
+======================================================================
+FAIL: test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='snapserver_restart')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 241, in test_restart_and_rollout_failures_are_kept_separate
+  File "<stdin>", line 168, in assert_summary
+AssertionError: '' is not true : termination summary missing
+
+======================================================================
+FAIL: test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='snapserver_rollout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 241, in test_restart_and_rollout_failures_are_kept_separate
+  File "<stdin>", line 168, in assert_summary
+AssertionError: '' is not true : termination summary missing
+
+======================================================================
+FAIL: test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='mopidy_restart')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 241, in test_restart_and_rollout_failures_are_kept_separate
+  File "<stdin>", line 168, in assert_summary
+AssertionError: '' is not true : termination summary missing
+
+======================================================================
+FAIL: test_restart_and_rollout_failures_are_kept_separate (__main__.WatchdogTests.test_restart_and_rollout_failures_are_kept_separate) (field='mopidy_rollout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<stdin>", line 241, in test_restart_and_rollout_failures_are_kept_separate
+  File "<stdin>", line 168, in assert_summary
+AssertionError: '' is not true : termination summary missing
+
+----------------------------------------------------------------------
+Ran 7 tests in 8.028s
+
+FAILED (failures=13)
+
+exit=1

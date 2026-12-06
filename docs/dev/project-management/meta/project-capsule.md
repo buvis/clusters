@@ -32,16 +32,13 @@ Generated: 2026-12-05
 
 ### Batch 202612051542
 - [x] 00003-cluster-hygiene-v1 (1 cycle)
-- [ ] 00002-longhorn-gated-upgrades-v1 (backlog: buvisctl gate, then Longhorn 1.9.1 to 1.13.0 catch-up)
-
-Observations: sonnet-run.sh OAuth expired during PRD 00003 review; native subagents stood in. Spike specs in `docs/dev/project-management/spikes/`: kyverno-cel, worker-disks, qbrr-to-qui, flux-ssh-port22.
-
-- Open items live in `docs/dev/project-management/notes/follow-ups-2026-11-29.md`: 3 charts.buvis.net certificate, 4 Kyverno CEL, 5 worker disks, 6 Renovate for longhorn (MinIO part done), 7 qbrr, 9 Flux port-22 hang. Items 8 and 12 closed by PRD 00003.
-- Flux pulls from GitHub SSH on port 443 with the existing identity and trusted host key.
+- [ ] 00005-radio-watchdog-recovery-window-v1 (only authorized PRD; build)
 
 ## Related context
 
-- engram repo query "cluster hygiene after the VPN rollout" (2026-12-05): only stale hits on PRD 00001 (an old index path under `prds/wip/`), none relevant. Staleness stamp not taken. Source for PRD 00003 is `docs/dev/project-management/notes/follow-ups-2026-11-29.md`.
+- engram repo and portfolio topic `Radio watchdog recovery window` refreshed 2026-12-05: current PRD is the relevant result; other portfolio hits unrelated.
+- Portfolio status exits 1: stale and dead rows exist (transcripts dead=18652); do not treat absent hits as evidence.
+- Review harvest skipped: no relevant PRD 00005 reviews yet. Native task restore reports no_tasks_dir; canonical workflow tasks use statectl.
 
 ## GitHub State
 

@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "backend": "kiro",
+  "models": [
+    "claude-sonnet-5.5"
+  ],
+  "efforts": [
+    "high"
+  ],
+  "session": "sess_a83c69e6-988e-4e72-bf32-68753d58e38a",
+  "raw": "/Users/bob/git/src/github.com/buvis/clusters/docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-pat-retry.jsonl",
+  "error": "MCP server \"calcard\" failed to connect: Connection closed",
+  "permission_denied": false,
+  "source_required_effort": "high"
+}
