@@ -1,0 +1,37 @@
+[BOB] 🟡 A recovery probe can start inside the window and still be rejected. The loop's last check (cronjob.yaml:215) only tests the probe start time, so a late wake can start probe 12 at about 118s. The outcome rule (cronjob.yaml:221) needs `now <= deadline`, so a `playing` reply at 123s is marked `failed` and sends a false high alert. This conflicts with the PRD rule "accept the first `playing`, including on the last attempt". The poll also runs past "120 seconds including probe time": the coordinator replay measured 123s. | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml | Task: 2
+[BOB] 🟡 No test covers a late wake from sleep near the deadline. The stub only models curl latency and clock jumps during a probe, so the 118s-start, 123s-end case above passes unseen. | File: cluster-home/tests/snapcast-watchdog.sh | Task: 1
+[BOB] ⚪ The comment "Give mopidy time to reconnect…" still describes the removed `sleep 30`. It should describe the bounded poll (12 probes, 10s spacing, 120s window). | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml | Task: 2
+[BOB] ⚪ The deadline check before the sleep (cronjob.yaml:212) is redundant. When `now >= deadline`, `delay` is already 0 or less, so nothing sleeps, and the check after the sleep breaks anyway. Remove it, or keep a single deadline check that also covers the probe timeout (see the first finding). | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml | Task: 2
+[BOB] ⚪ The diff adds an unrelated CHANGELOG line: "**flux**: use GitHub SSH on port 443…". The review context says concurrent commits are out of scope, but this line sits in the reviewed diff. | File: CHANGELOG.md | Task: 3
+[BOB] ⚪ The live delivery check from the Phase 2 exit criteria is still PENDING: the live CronJob has no confirmed termination-log write yet, and no scheduled Job has been inspected. | File: docs/dev/project-management/autopilot/reports/00005-radio-watchdog-recovery-window-v1-delivery.md | Task: 3
+[BOB] ⚪ Cannot statically verify: the watchdog shell test passes (gate evidence says 8 passed) and repository yamllint is clean | File: N/A | Task: general
+
+FIX:
+- A probe that starts in the window can still be rejected (late wake or slow last probe → false high alert, poll longer than 120s) — cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:215 — Gate each probe start on the remaining time, e.g. `[ $(( $(date +%s) + 5 )) -gt "$recovery_deadline" ] && break`. With that gate, only a real clock jump can trip the outcome rule at :221.
+- The late-wake boundary has no test — cluster-home/tests/snapcast-watchdog.sh — Add a sleep-oversleep fixture (for example, +8s when the clock reaches 110s, recovery `playing` with 5s latency). Assert that the poll stays within 120s, that no probe starts that cannot finish in the window, and that the outcome is deterministic.
+- The comment above the loop is stale — cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:198 — Reword it to describe the polling window.
+- The pre-sleep deadline check is redundant — cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:212 — Delete it, or merge it into the single start gate from the first FIX item.
+VERIFY:
+- The unrelated flux CHANGELOG line — Run `git log --format=%H -S 'use GitHub SSH on port 443' -- CHANGELOG.md`. Confirm the commit is not 5dd99336 and is outside PRD 00005. If it is inside, move the line to its own commit.
+KNOWN:
+- The live delivery check is pending — the PRD defers it to after normal GitOps delivery, which runs after this review. delivery.md tracks it as PENDING with exact read-only steps.
+- `test_initial_health_requires_both_services` passes against the pre-change code — the PRD Test Strategy asks for it to guard behavior that must not change, and Devon round 1 (mutation 5) showed it can fail. It is not tautological.
+
+D1: pass
+D2: pass
+D3: pass
+D4: pass
+D5: pass
+
+R1: fail
+R2: pass
+R3: pass
+R4: pass
+R6: pass
+R7: pass
+R8: pass
+R9: fail
+R10: pass
+R11: pass
+R12: pass
+R13: pass

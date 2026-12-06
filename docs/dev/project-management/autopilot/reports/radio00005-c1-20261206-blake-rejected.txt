@@ -1,0 +1,24 @@
+[BLAKE] ⚪ A `playing` result counts as recovery only when the probe returns by the deadline (`[ "$now" -le "$recovery_deadline" ]`). A probe that starts inside the 120-second window and returns `playing` after the deadline therefore exits 1 with a high alert. The PRD says to accept the first `playing`, including on the last attempt, and does not say that a late return disqualifies it. With 10-second spacing and the 5-second curl timeout, this happens only after a clock jump. The test `test_playing_observed_after_deadline_retains_failure_evidence` fixes this behavior as intended. | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:213 | Task: 1
+[BLAKE] ⚪ The summary interpolates Mopidy's raw `.result` string unchanged (`mopidy=$m_after`). A result that contains spaces or newlines would break the space-separated key=value format of the termination message. The PRD asks for compact key=value pairs that hold state only. | File: cluster-home/operations/radio/snapcast-watchdog/cronjob.yaml:214 | Task: 1
+[BLAKE] ⚪ The Phase 2 exit criteria include checks after GitOps delivery: the live CronJob must contain the termination-message write, and someone must inspect the next scheduled Job. These checks need cluster access, so this offline audit could not confirm them. | File: N/A | Task: 2
+[BLAKE] ⚪ The Phase 0 acceptance needs the test to fail a delayed-recovery assertion against the original manifest. That is a historical red run, and no evidence of it is available in the repository. | File: cluster-home/tests/snapcast-watchdog.sh | Task: 0
+
+B1: pass
+B2: pass
+B3: pass
+B4: pass
+B5: pass
+B6: pass
+B7: pass
+B8: pass
+B9: pass
+B10: pass
+B11: pass
+B12: pass
+B13: pass
+B14: pass
+B15: pass
+B16: pass
+B17: pass
+B18: pass
+B19: pass

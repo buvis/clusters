@@ -1,0 +1,3 @@
+late-wake probe starts: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 118]
+poll duration including last request: 123
+exit: 1 summary: outcome=failed mopidy=stopped snapserver=playing probes=12 snapserver_restart=0 snapserver_rollout=0 mopidy_restart=0 mopidy_rollout=0
