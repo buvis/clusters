@@ -16,8 +16,7 @@
 
 ### Fixed
 
-- **radio**: stop watchdog recovery probes when less than five seconds remain before the deadline
-- **radio**: allow Mopidy up to two minutes to recover after watchdog restarts and retain a failure message in pod status if recovery misses the deadline
+- **radio**: allow Mopidy up to two minutes to recover after watchdog restarts, retain a failure message in pod status if recovery misses the deadline, and start recovery probes only when their full five-second request budget fits before the deadline
 - **windmill**: request the TLS certificate for windmill.buvis.net instead of an old host
 - **flux**: keep Git sync working when SSH port 22 is blocked
 - **flux**: use GitHub SSH on port 443 when bootstrapping or updating the home cluster
