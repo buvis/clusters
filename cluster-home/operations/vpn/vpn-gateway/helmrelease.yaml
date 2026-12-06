@@ -62,7 +62,7 @@ spec:
             enabled: true
             image:
               repository: ghcr.io/qdm12/gluetun
-              tag: latest@sha256:ebc2f52f2a7bd31fa48f37fb68be2bd56718280171e1a6b6393f1fb168afef5c
+              tag: latest@sha256:80faf355d0449c1074db78fdde44601cacf177f00e00f200cc315d0a9fcebd83
             env:
               # WireGuard authenticates by key: no login for VPN-A to throttle.
               VPN_TYPE: wireguard

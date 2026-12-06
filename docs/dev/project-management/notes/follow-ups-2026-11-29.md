@@ -35,8 +35,8 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       auto-merges; `buvisctl` gates each step (PRD 00002). MinIO: PRD 00003.
       MinIO part done 2026-12-05 (PRD 00003): the comment sits above
       `chart: minio`. Longhorn stays open under PRD 00002.
-- [ ] 7. **Replace qbrr** (unmaintained, author points to `qui`), or rename
-      `qbrr.yaml` so Renovate sees it. Next: spike `spikes/qbrr-to-qui/SPEC.md`.
+- [ ] 7. **Replace qbrr with qui for newly added torrents.** The spike verified
+      tracker recovery. Cutover is tracked in [PRD 00006](../prds/backlog/00006-qbrr-to-qui-v1.md).
 - [x] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
       pushes to `master` bypass the `lint` check. Pods and test-private:
@@ -49,13 +49,19 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       storage/csi-attacher) and the `koolna/test-private` Koolna with its
       pod, Service and both PVCs. No premise failed. The Secret
       `koolna/test-private-git` has no owner, so it remains: see item 15.
-- [ ] 9. **Investigate the Flux Git source hang.** On 2026-12-01 it stayed
+- [x] 9. **Keep the home Flux Git source on SSH port 443.** On 2026-12-01 it stayed
       reconciling for over seven minutes despite a 60-second timeout.
       Restarting `source-controller` restored it briefly, then it hung again.
       SSH handshakes to `github.com:22` failed from workers 04 and 05;
       `ssh.github.com:443` worked. Flux now uses port 443 with the same
       verified GitHub host key. The port 22 failure remains unexplained.
-      Next: spike `spikes/flux-ssh-port22/SPEC.md`.
+      On 2026-12-06 all seven workers completed SSH on port 443. On port 22,
+      worker 03 stalled during key exchange and workers 06 and 07 timed out
+      connecting. Workers 04 and 05 passed this time. All seven received small
+      pings and rejected 1500-byte packets with fragmentation disabled.
+      Keep `ssh.github.com:443` for sync, bootstrap and updates. The evidence
+      supports this endpoint choice without a firewall or MTU change.
+      [Worker measurements](flux-ssh-workers-2026-12-06.txt)
 - [x] 10. **Refresh the project capsule.** Done 2026-12-04. Its VPN section still describes
       the retired sidecars. Preserve its unrelated uncommitted changes.
 - [x] 11. **Keep the VPN private keys out of pod specs.** Both gluetun

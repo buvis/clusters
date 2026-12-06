@@ -67,6 +67,8 @@ class FluxAdapter:
             f"--branch={cfg.flux.repository_branch}",
             "--personal",
         ]
+        if cfg.cluster_name == "buvis-home":
+            flux_bootstrap_command.append("--ssh-hostname=ssh.github.com:443")
         results = subprocess.run(flux_bootstrap_command, capture_output=True)
 
         if results.returncode == 0:
