@@ -32,6 +32,11 @@ again on 2026-12-06: do not start a test yet.
   15 and 16, steps 6, 7, 9, 11, 13, 18 and 25, and the hand-off to abort.
   Step 2 (the NAS snapshot) is removed (decision D10). See "Independent
   review". Nothing ran.
+- 2026-12-08: one more independent check read only the changes of
+  2026-12-07. It found no way to harm production. It found one medium and
+  two low defects, all in the NAS mount check (rule 16) and its text in
+  the guard table. All are repaired: rules 15 and 16, steps 6, 9, 13 and
+  18. Nothing ran.
 
 Each stage (A, B, C) needs the user's go-ahead before its first step.
 No stage starts while "Unresolved questions" has an entry.
@@ -197,7 +202,7 @@ speed limit.
 | Asset | Possible harm | Guard |
 |---|---|---|
 | Kopia repository on the NAS. It is the only backup of the volumes. | A client writes to it: a snapshot, an index, a log, maintenance. | Three layers. One: the commands of the tests (`snapshot list`, `snapshot verify`, `content verify`, `restore`) write nothing and start no maintenance (Kopia source). Two: `--readonly` makes Kopia refuse each write. Three: the NFS mount is read-only, and each Job checks that before it starts Kopia. No scratch claim has the snapshot label (rule 3). The disconnect at the end of a Job deletes only the config file and the cache directory of that Job. |
-| Pods on the test node that mount the NAS read-write: media apps all day, snapshot jobs at night | A read-only mount of the same export makes their mount read-only. | Kernel 6.18.34 gives a read-only mount and a read-write mount of one export separate superblocks, so one cannot change the other (stable kernel source; Talos adds no patch for NFS). The preflight stops on another kernel version. No test pod runs in the backup window (rule 8), so no test mount exists when the snapshot jobs run. The test node does not run the Kopia server. The NAS mount check (rule 16) looks for write errors in the logs of these pods on each day with a Job that mounts the NAS. Steps 9 and 18 read the logs of the next snapshot jobs and of the sync job. |
+| Pods on the test node that mount the NAS read-write: media apps all day, snapshot jobs at night | A read-only mount of the same export makes their mount read-only. | Kernel 6.18.34 gives a read-only mount and a read-write mount of one export separate superblocks, so one cannot change the other (stable kernel source; Talos adds no patch for NFS). The preflight stops on another kernel version. No test pod runs in the backup window (rule 8), so no test mount exists when the snapshot jobs run. The test node does not run the Kopia server. The NAS mount check (rule 16) looks for write errors in the logs of these pods, from the first Job that mounts the NAS to the day after each stage. Steps 9 and 18 read the logs of the next snapshot jobs and of the sync job. |
 | B2 buckets | A write, a delete, a retention run. | Read-only keys. `--readonly`. The test ObjectStore has no `retentionPolicy`. The Postgres copy has no `plugins` section, so it archives nothing (checked in the source of CloudNativePG and of both sidecar versions). |
 | B2 account | A reached daily cap refuses each call of that class for every key until 00:00 UTC. The WAL archive and the nightly sync then stop. | The user reads the caps before the first download (step 12). If a cap is below 5 dollars, the stage stops until the user sets 5 dollars: a day of tests cannot cost that much. No Job runs after 21:00 UTC (rule 8), so a test does not use the allowance of the next day. |
 | Live volumes | A restore over live data. A delete of a live claim. | A pod can mount only the claims of its own namespace. The namespace has Pod Security level `baseline`: no `hostPath`, no privileged container. The agent writes only in `restore-test` (see "Access of the agent"). |
@@ -206,7 +211,7 @@ speed limit.
 | CPU and memory of the workers | A verify takes all cores. Kyverno removes CPU limits. The descheduler evicts pods from a node whose requests are above 50 percent. | `GOMAXPROCS=2`, so Kopia uses two cores at most. Memory limit 2Gi. The preflight needs requests below 40 percent on the test node. A test adds 5 percent of CPU and 7 percent of memory at most (the Postgres copy with its sidecar), so the node stays below 50 percent. |
 | Longhorn capacity | Scratch volumes take the room that production needs. | Not more than `rt-work` and one more volume at a time (28 GiB). A ResourceQuota in the namespace enforces it (30Gi, two claims). Preflight. |
 | Node maintenance | A PodDisruptionBudget of the Postgres copy blocks a drain. | `enablePDB: false`. The copy is deleted on the same day. |
-| NAS and house network | Long reads slow other users. The NAS is in another subnet, so the reads go through the house gateway, which also serves DNS for the cluster. | Speed limits (`--max-download-speed`): 20 MiB for each second from the NAS, 5 MiB from B2. Two readers at a time on the NAS (`--file-parallelism=2`, `--parallel=2`). The Postgres recovery has no speed limit: the ObjectStore has no field for the speed of a restore. It downloads one base backup and the WAL after it. A base backup of production takes 80 seconds, so the download is short. |
+| NAS and house network | Long reads slow other users. The NAS is in another subnet, so the reads go through the house gateway, which also serves DNS for the cluster. | Speed limits (`--max-download-speed`): 20 MiB for each second from the NAS, 5 MiB from B2. The verify of step 7 has two readers at a time (`--file-parallelism=2`, `--parallel=2`). The restores of steps 8 and 14 have the 8 readers of the production restore command, with the same speed limit. The Postgres recovery has no speed limit: the ObjectStore has no field for the speed of a restore. It downloads one base backup and the WAL after it. A base backup of production takes 80 seconds, so the download is short. |
 | Secrets | A value shows in a log or in the session of the agent. A value stays on a scratch volume. | `secretKeyRef`. The agent does not read secrets: its role has no `get` on them, and rules 10 and 11 forbid a Job or an `exec` that prints one. Kopia writes no password file. Its config file, which holds the B2 key in the B2 Jobs, is on a memory volume of the pod and goes away with the pod (rule 6). The B2 Jobs do not print `kopia repository status` (it shows the key ID). The agent never reads the log of a `plugin-barman-cloud` container (F19). The agent does not print the logs of production apps: the NAS mount check counts lines only (rule 16). No log collector runs in the cluster. |
 
 ### Access of the agent
@@ -403,34 +408,48 @@ The Postgres copy has no time limit. The user then removes it:
     Kubernetes or Longhorn, or while another session changes the cluster.
 15. Before the first `create` of each day, do the preflight of step 6
     again, without a new baseline. Select the test node again and record
-    it. Make the 24-hour count of rule 16 again. The facts of an earlier
-    day can be old: the Postgres primary can be on another node, a disk
-    can be fuller, the pods on the test node can be other pods.
+    it. Do the NAS mount check there too (rule 16). The facts of an
+    earlier day can be old: the Postgres primary can be on another node,
+    a disk can be fuller, the pods on the test node can be other pods.
 16. The NAS mount check. Pods on the test node mount the NAS read-write
     (see the guard table). The check looks for a write error in their
-    logs. Do it on each day on which a Job mounts the NAS (steps 7, 8, 13
-    and 14): ten minutes after the first such Job started, and at the end
-    of the day.
-    - Make the list of the pods new for each check: each pod on the test
-      node, outside `restore-test`, that has an `nfs` volume or a claim
-      of a volume that has `spec.nfs`. Use `kubectl get` with
+    logs. It is a second guard: the first one is the kernel fact in the
+    guard table. The Jobs of steps 7, 8, 13 and 14 mount the NAS.
+    - The pods: each pod outside `restore-test` that has an `nfs` volume
+      or a claim of a volume that has `spec.nfs`, on each node that was
+      the test node on a day with a Job that mounted the NAS. Make the
+      list new for each check, with `kubectl get` and
       `-o custom-columns`, not YAML (rule 10). A pod can start during a
       test, and the test node can change (rule 15).
-    - Do not print these logs: they are logs of production apps. For each
-      pod, save the log since the start of the first such Job of the day
-      (`kubectl logs --all-containers --since-time=<time>`) to one file
-      in the scratchpad directory of the session. Count the lines that
-      match `read-only file system`, with capital and small letters as
-      equal (`rg -c -i --include-zero`). Go programs, such as Kopia,
+    - The count: do not print these logs, because they are logs of
+      production apps. Save the log of one pod
+      (`kubectl logs --all-containers`, with the time flag below) to one
+      file in the scratchpad directory of the session. Count the lines
+      that match `read-only file system`, with capital and small letters
+      as equal (`rg -c -i --include-zero`). Go programs, such as Kopia,
       print this text with a small `r`. Other programs print a capital
       `R`. The next log replaces the file. Delete the file at the end of
-      the check.
+      the check. If `kubectl logs` gives an error, the pod has no count:
+      an empty file also gives 0. Record the pod as not checked: report
+      it and continue.
+    - The count before the tests: in each preflight before the first Job
+      that mounts the NAS, count the 24 hours before (`--since=24h`). A
+      pod with a count above 0 prints such lines with no test. Record
+      it. The check does not use that pod. Do not make this count after
+      that Job started: it would hold the time of the tests.
+    - The check: count from the start of the first Job that mounted the
+      NAS (`--since-time=<time>`). Use that same start on each later day
+      and in each later stage. Do the check ten minutes after the first
+      Job of a day that mounts the NAS, at the end of each such day, in
+      each later preflight (rule 15), and on the day after a stage (steps
+      9 and 18).
     - Expected: the count of each pod is 0. If it is not 0: print only
       the lines that match, delete a Job that still runs, stop and
-      report.
-    - The preflight makes the same count for the 24 hours before it
-      (`--since=24h`, step 6). A pod with a count above 0 there prints
-      such lines with no test. Record it, and do not use it in the check.
+      report. If the user then decides to continue, the later checks
+      count from the time of that report.
+    - Limits: `kubectl logs` gives the log of the running container
+      only, and only the part that the node still keeps. A pod that was
+      replaced has no log of its old container.
 
 ## Steps
 
@@ -580,9 +599,9 @@ The Postgres copy has no time limit. The user then removes it:
      system disk.
      2026-12-06: `buvis-worker-02` (CPU requests 34 percent, memory 12
      percent).
-   - Make the 24-hour count of the NAS mount check (rule 16) for the pods
-     on the test node that mount the NAS. Record the pods and their
-     counts.
+   - Make the count before the tests of the NAS mount check (rule 16) for
+     the pods on the test node that mount the NAS. Record the pods and
+     their counts.
    - Record the sidecar image of the pods of `buvis-pg-cluster`
      (2026-12-06: `plugin-barman-cloud-sidecar:v0.6.0`, see F19).
    - The snapshot jobs, the sync job and the Postgres backup of the last
@@ -819,14 +838,13 @@ The Postgres copy has no time limit. The user then removes it:
      with step 6.
    - Compare the cluster with the baseline of step 6. Report each
      difference outside `restore-test`.
-   - Do the NAS mount check of the end of the day (rule 16). Expected: 0
-     for each pod, as on each day of the stage.
+   - Do the NAS mount check (rule 16). Expected: 0 for each pod.
    - On the next day after 06:30 UTC: the snapshot jobs and the sync job
      completed. Read the logs of the snapshot jobs that ran on the test
      node, and the log of the sync job: a completed Job can hide a failure
      (F6). Expected: no error, and no line with `read-only file system`.
      Search with capital and small letters as equal: Kopia prints this
-     text with a small `r`.
+     text with a small `r`. Then do the NAS mount check one more time.
 
 ### Stage C: restore from B2
 
@@ -963,7 +981,9 @@ The Postgres copy has no time limit. The user then removes it:
     0.1, and decrypts it. That is 10 percent of the `Total Packed` value
     of the preflight: about 5 GB, about 20 minutes at the speed limit.
     Here `content verify` has its default of 16 readers: they read from
-    B2, not from the NAS, and the speed limit holds.
+    B2, not from the NAS, and the speed limit holds. The condition of
+    step 7 for the directory data holds here too: if these blobs are
+    above 2000 MB, Kopia downloads some of them again.
     If the connect fails on the location of the bucket: add
     `--region=us-west-000`, run the Job again and report it (rule 12 names
     this second run).
@@ -1126,14 +1146,12 @@ The Postgres copy has no time limit. The user then removes it:
     - Record the free space of the system disk of the test node.
     - Compare the cluster with the baseline of step 6. Report each
       difference outside `restore-test`.
-    - If a Job mounted the NAS on this day, do the NAS mount check of the
-      end of the day (rule 16). Expected: 0 for each pod, as on each day
-      of the stage.
+    - Do the NAS mount check (rule 16). Expected: 0 for each pod.
     - On the next day after 06:30 UTC: the snapshot jobs, the sync job and
       the Postgres base backup completed, and `buvis-pg-cluster` still
       archives WAL (condition `ContinuousArchiving`). Read the logs of the
       snapshot jobs that ran on the test node, and the log of the sync
-      job, as in step 9.
+      job, as in step 9. Then do the NAS mount check one more time.
 
 ### Stage D: not in this plan
 
@@ -1445,8 +1463,9 @@ in two tasks.
 - Kopia commits (GitHub API, 2026-12-07): the tag `v0.17.0` is commit
   `89c8eb47` (2024-04-16). The image tag `20240412.0.225911` agrees to the
   second with the time of commit `b55d5b47` (2024-04-13 05:59:11 UTC,
-  which is 2024-04-12 22:59:11 at UTC-7). Between the two are three
-  commits (#3801, #3803, #3802). Each one updates dependencies only.
+  which is 2024-04-12 22:59:11 at UTC-7). The tag is three commits after
+  it (#3801, #3803, #3802). Their file lists hold only `go.mod`, `go.sum`
+  and one workflow file, so no source file of Kopia changed.
 - Go source 1.27.4, `syscall/zerrors_linux_amd64.go`: the text of the
   error `EROFS` is `read-only file system`, with a small `r`.
 - Kopia source, tag v0.17.0, read for the review: `cli/command_cache_set.go`,
@@ -1838,6 +1857,8 @@ the free space of the NAS.
 14. **Findings of the check of the repairs** (2026-12-07): each one is
     applied. See "Independent review". The NAS snapshot is removed
     (decision D10).
+15. **Findings of the check of 2026-12-08**: each one is applied. See
+    "Independent review".
 
 ## Seen outside the scope (2026-12-05)
 
@@ -2055,14 +2076,51 @@ Not verified. Each one fails safe, or the test itself shows it:
   does not depend on it.
 - The size of the blobs with the prefix `q`. Step 7 prints it.
 
+### Check of the changes of 2026-12-07 (2026-12-08)
+
+One more agent with no knowledge of this session read only the changes of
+2026-12-07. It had no access to the cluster. Result: no way was found for
+these changes to harm production data, the backups, B2 or the cluster.
+Three findings: one medium, two low. All were in the NAS mount check and
+in its text in the guard table, which were new on 2026-12-07.
+
+Applied, after a check against the text and the source:
+
+- The NAS mount check could pass after harm. A line that a pod printed
+  after the check of the end of a day was in no time window, and the
+  24-hour count of the next day then removed that pod from the check.
+  Now the 24-hour count is made only before the first Job that mounts the
+  NAS. Each check counts from the start of that Job. The check also runs
+  in each later preflight and on the day after a stage (rules 15 and 16,
+  steps 9 and 18).
+- An error of `kubectl logs` gave an empty file, and thus the count 0.
+  Now such a pod has no count, and the agent reports it (rule 16).
+- "Two readers at a time on the NAS" was true only for the verify of
+  step 7. The restores of steps 8 and 14 have the 8 readers of the
+  production restore command (`cli/command_restore.go`). The guard table
+  now says so. The restore command stays as production has it.
+- Step 13 now gives the condition of step 7 for the directory data.
+
+Verified in this pass: the three commits between the image build and the
+tag `v0.17.0` change only `go.mod`, `go.sum` and one workflow file (file
+lists from GitHub). The tool of the agent can delete a file in its
+scratchpad directory.
+
+Not verified. Each one fails safe, or the test itself shows it:
+
+- How much of an old log `kubectl logs` gives. The NAS mount check has
+  this limit (rule 16).
+- The run time of step 7 with two readers. The time limit of the Job is
+  the guard.
+
 ## Unresolved questions
 
 None. The user decided D1 to D6 (2026-12-05 and 2026-12-06). Three
-independent reviews ran (2026-12-06) and one check of the repairs
-(2026-12-07), and the plan has their supported findings. The agent
-decided the points that were left (decisions D7 to D10, resolved question
-12), and "Planned actions" lists each action with its owner. No follow-up
-is open.
+independent reviews ran (2026-12-06) and two checks of the changes after
+them (2026-12-07 and 2026-12-08), and the plan has their supported
+findings. The agent decided the points that were left (decisions D7 to
+D10, resolved question 12), and "Planned actions" lists each action with
+its owner. No follow-up is open.
 
 The next action is action 1: the user's go-ahead for stage A. Until then
 nothing runs. The user said so on 2026-12-05 and again on 2026-12-06.
