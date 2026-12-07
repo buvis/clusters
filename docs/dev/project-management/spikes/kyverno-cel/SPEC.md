@@ -44,6 +44,37 @@ Generate (`snapshot-cronjob-controller`):
 - When the policy is deleted, its CronJobs stay. The docs say that the default deletes them.
 - When the PVC loses `snapshot.home.arpa/enabled`, the legacy policy deletes its CronJob, but the CEL CronJob stays (an orphan).
 
+## Run 2 plan
+
+The user chose "Refine and re-spike" and gave no answers to the open questions. Run 2 tests them in `spike-kyverno`:
+
+1. Cut-over rehearsal. A legacy `kyverno.io/v1 Policy` (namespaced, `synchronize: true`) generates `<ns>-<pvc>-snapshot`. Delete it and record what happens to its CronJob. Then create the CEL policy with the same name pattern (no `-cel` suffix) and measure the gap until the CronJob exists again.
+2. Opt-out fix. Remove `objectSelector` and match every PVC. Make the generation conditional on the labels: `variables.enabled ? generator.Apply(...) : true`. Record whether synchronize deletes the CronJob when a PVC opts out.
+
+## Observed (run 2, 2026-12-07, live Kyverno 1.19.2)
+
+Files: `run2-legacy.yaml`, `run2-cel.yaml`. The namespace was deleted after the run.
+
+Cut-over:
+
+- When the legacy `kyverno.io/v1 Policy` (`synchronize: true`) is deleted, its CronJobs are deleted too. This happens within seconds.
+- The CEL policy with the same name pattern, created next, rebuilt both CronJobs about 1 s after creation (`generateExisting`).
+- Order: delete legacy, then create CEL. The gap is the time between the two applies (seconds). Run it well away from 03:00.
+- In Flux, one commit that removes the legacy policy and adds the CEL policy gives no fixed order. Two commits (remove, then add) or a manual apply is safer. The adoption test in run 1 shows why: when the CEL policy comes first, it skips the CronJobs that still exist.
+- A namespaced legacy `Policy` rejects a templated `generate.namespace`. This affects only the test, not the ClusterPolicy.
+
+Opt-out:
+
+- Matching every PVC and generating an empty list when `enabled` is absent does NOT delete the CronJob.
+- After opt-out, Kyverno still owns that CronJob and reverts edits to it. So an opted-out PVC keeps its backup job. The legacy policy deletes it.
+- No pure generate-side fix was found. Options: a `DeletingPolicy` on a schedule, manual deletion, or accept it (opt-out is rare).
+
+API facts:
+
+- In a namespaced generating policy, `generator.Apply` takes only the list: `generator.Apply([objs])`. In the cluster-wide kind it is `generator.Apply(ns, [objs])`. The docs show only the cluster-wide form. Source: `kyverno/sdk` `extensions/cel/libs/generator/lib.go`.
+- `kubectl wait --for=create` fails at once when the object does not exist yet. Use `get --watch`.
+- The Kyverno policy controller logged `failed to list matched resource ... found '<'` once. The source was not traced. It may come from an existing cluster policy.
+
 ## Graduates to
 
 A PRD that migrates all six objects one at a time, deletes legacy objects only after their replacement is proven on a real workload, then lifts the chart pin (`cluster-home/operations/kube-tools/kyverno/helmrelease.yaml`) and the Renovate hold (`.github/renovate/allowedVersions.json`).
