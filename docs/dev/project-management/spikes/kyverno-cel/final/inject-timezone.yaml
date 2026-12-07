@@ -1,0 +1,61 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: inject-timezone
+spec:
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system, kube-tools]}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  matchConditions:
+    - name: not-yet-injected
+      expression: "!object.spec.?initContainers.orValue([]).exists(c, c.name == 'provide-timezone')"
+  variables:
+    - name: initContainer
+      expression: |
+        {
+          "name": dyn("provide-timezone"),
+          "image": dyn("quay.io/k8tz/k8tz:0.22.0@sha256:bf6247838f7011f5d6892fdf1e457058089c5a3da2698b2c6cb5f3a86d88b7cb"),
+          "imagePullPolicy": dyn("IfNotPresent"),
+          "args": dyn(["bootstrap"]),
+          "resources": dyn({"requests": {"cpu": "10m", "memory": "100Mi"}}),
+          "volumeMounts": dyn([{"mountPath": "/mnt/zoneinfo", "name": "timezone"}])
+        }
+    - name: mounts
+      expression: |
+        [
+          {"mountPath": dyn("/etc/localtime"), "name": dyn("timezone"), "readOnly": dyn(true), "subPath": dyn("${TIMEZONE}")},
+          {"mountPath": dyn("/usr/share/zoneinfo"), "name": dyn("timezone"), "readOnly": dyn(true)}
+        ]
+    - name: tzEnv
+      expression: '{"name": "TZ", "value": "${TIMEZONE}"}'
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |
+          (has(object.spec.initContainers)
+            ? [JSONPatch{op: "add", path: "/spec/initContainers/0", value: variables.initContainer}]
+            : [JSONPatch{op: "add", path: "/spec/initContainers", value: [variables.initContainer]}])
+          + (has(object.spec.volumes)
+            ? [JSONPatch{op: "add", path: "/spec/volumes/-", value: {"name": dyn("timezone"), "emptyDir": dyn({})}}]
+            : [JSONPatch{op: "add", path: "/spec/volumes", value: [{"name": dyn("timezone"), "emptyDir": dyn({})}]}])
+          + object.spec.containers.map(c, object.spec.containers.indexOf(c)).map(i,
+              (object.spec.containers[i].?env.orValue([]).exists(e, e.name == "TZ")
+                ? []
+                : has(object.spec.containers[i].env)
+                  ? [JSONPatch{op: "add", path: "/spec/containers/" + string(i) + "/env/-", value: variables.tzEnv}]
+                  : [JSONPatch{op: "add", path: "/spec/containers/" + string(i) + "/env", value: [variables.tzEnv]}])
+              + (has(object.spec.containers[i].volumeMounts)
+                ? variables.mounts
+                    .filter(m, !object.spec.containers[i].volumeMounts.exists(v, v.mountPath == m.mountPath))
+                    .map(m, JSONPatch{op: "add", path: "/spec/containers/" + string(i) + "/volumeMounts/-", value: m})
+                : [JSONPatch{op: "add", path: "/spec/containers/" + string(i) + "/volumeMounts", value: variables.mounts}])
+            ).flatten()

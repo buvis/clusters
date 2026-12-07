@@ -1,0 +1,24 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: validate-one-ingress-host
+spec:
+  validationActions: [Audit]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system, kube-tools]}
+    resourceRules:
+      - apiGroups: [networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [ingresses]
+  matchConditions:
+    # Replaces PolicyException authentik-outpost-multi-host. Exceptions are
+    # disabled on this cluster (--enablePolicyException=false).
+    - name: not-authentik-outpost
+      expression: "!(request.namespace == 'security' && object.metadata.name.startsWith('ak-outpost-'))"
+  validations:
+    - expression: "object.spec.?rules.orValue([]).filter(r, has(r.host)).size() <= 1"
+      message: An Ingress resource may only contain a single host entry.
