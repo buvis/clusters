@@ -1,0 +1,34 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: add-authentik-ingress-annotations
+spec:
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system, kube-tools]}
+    resourceRules:
+      - apiGroups: [networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [ingresses]
+  matchConditions:
+    - name: authentik-enabled
+      expression: "object.metadata.?annotations[?'authentik.home.arpa/enabled'].orValue('') == 'true'"
+  variables:
+    - name: wanted
+      expression: |
+        {
+          "nginx.ingress.kubernetes.io/auth-url": "http://ak-outpost-proxy-outpost.security.svc.cluster.local:9000/outpost.goauthentik.io/auth/nginx",
+          "nginx.ingress.kubernetes.io/auth-signin": "https://" + object.spec.rules[0].host + "/outpost.goauthentik.io/start?rd=$escaped_request_uri",
+          "nginx.ingress.kubernetes.io/auth-response-headers": "Set-Cookie,X-authentik-username,X-authentik-groups,X-authentik-email,X-authentik-name,X-authentik-uid,authorization",
+          "nginx.ingress.kubernetes.io/auth-snippet": "proxy_set_header X-Forwarded-Host $http_host;"
+        }
+  mutations:
+    # Add-if-absent, like the legacy +() anchors.
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: |
+          variables.wanted.filter(k, !(k in object.metadata.annotations))
+            .map(k, JSONPatch{op: "add", path: "/metadata/annotations/" + jsonpatch.escapeKey(k), value: variables.wanted[k]})
