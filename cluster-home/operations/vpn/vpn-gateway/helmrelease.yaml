@@ -62,7 +62,7 @@ spec:
             enabled: true
             image:
               repository: ghcr.io/qdm12/gluetun
-              tag: latest@sha256:80faf355d0449c1074db78fdde44601cacf177f00e00f200cc315d0a9fcebd83
+              tag: latest@sha256:4a6506bb29bdbdde0122c79521db2655020d5f7dbb359b6f58cbdafe08861ff1
             env:
               # WireGuard authenticates by key: no login for NordVPN to throttle.
               VPN_TYPE: wireguard

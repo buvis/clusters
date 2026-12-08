@@ -1,5 +1,7 @@
 # Inherit selected Helm chart defaults in cluster-home
 
+Status: closed without a PRD on 2026-12-06. The measured yield is too low. See the Decision in `discovery.md`. Recorded 2026-12-05.
+
 Received: 2026-12-05
 
 > I have an idea for my cluster-home: could we remove teh helmrelease values from our yaml files if they are the same as chart's defaults? Don't do anything yet, but think of risks
