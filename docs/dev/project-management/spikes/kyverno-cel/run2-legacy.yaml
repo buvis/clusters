@@ -1,0 +1,68 @@
+# Spike run 2. A namespaced legacy generate Policy (stands in for
+# snapshot-cronjob-controller) plus two opted-in PVCs.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: spike-kyverno
+---
+apiVersion: kyverno.io/v1
+kind: Policy
+metadata:
+  name: legacy-snapshot
+  namespace: spike-kyverno
+spec:
+  rules:
+    - name: create-snapshot-cronjob
+      match:
+        any:
+          - resources:
+              kinds: [PersistentVolumeClaim]
+              selector:
+                matchLabels:
+                  snapshot.home.arpa/enabled: "true"
+      generate:
+        synchronize: true
+        apiVersion: batch/v1
+        kind: CronJob
+        name: "{{ request.object.metadata.namespace }}-{{ request.object.metadata.name }}-snapshot"
+        namespace: spike-kyverno
+        data:
+          metadata:
+            labels: {made-by: legacy}
+          spec:
+            schedule: "0 3 * * *"
+            suspend: true
+            jobTemplate:
+              spec:
+                template:
+                  spec:
+                    restartPolicy: Never
+                    containers:
+                      - name: snapshot
+                        image: busybox:1.38
+                        command: ["true"]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: one
+  namespace: spike-kyverno
+  labels:
+    snapshot.home.arpa/enabled: "true"
+spec:
+  storageClassName: spike-none
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Mi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: two
+  namespace: spike-kyverno
+  labels:
+    snapshot.home.arpa/enabled: "true"
+spec:
+  storageClassName: spike-none
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Mi}}
