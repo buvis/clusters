@@ -1,0 +1,47 @@
+# Spike only. Test triggers in spike-kyverno.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu-test
+  namespace: spike-kyverno
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: cpu-test}
+  template:
+    metadata:
+      labels: {app: cpu-test}
+    spec:
+      initContainers:
+        - name: init
+          image: busybox:1.38
+          command: ["true"]
+          resources: {limits: {cpu: 100m, memory: 16Mi}}
+      containers:
+        - name: app
+          image: busybox:1.38
+          command: ["sleep", "infinity"]
+          resources: {limits: {cpu: 100m, memory: 16Mi}}
+        - name: gluetun
+          image: busybox:1.38
+          command: ["sleep", "infinity"]
+          resources: {limits: {cpu: 100m, memory: 16Mi}}
+        - name: nolimits
+          image: busybox:1.38
+          command: ["sleep", "infinity"]
+---
+# storageClassName does not exist: PVC stays Pending, no volume is made.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: test-data
+  namespace: spike-kyverno
+  labels:
+    snapshot.home.arpa/enabled: "true"
+    app.kubernetes.io/name: spike
+    app.kubernetes.io/instance: spike
+spec:
+  storageClassName: spike-none
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Mi}}

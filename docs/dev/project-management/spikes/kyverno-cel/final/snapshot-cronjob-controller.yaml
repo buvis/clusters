@@ -1,0 +1,142 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: snapshot-cronjob-controller
+  annotations:
+    policies.kyverno.io/title: Snapshot CronJob controller
+    policies.kyverno.io/subject: PersistentVolumeClaim
+    policies.kyverno.io/description: |
+      This policy creates a Kopia snapshot CronJob for labeled PersistentVolumeClaims
+      The following labels on PVCs with their respective labels are required for this to run:
+        - snapshot.home.arpa/enabled
+        - app.kubernetes.io/name
+        - app.kubernetes.io/instance
+      An optional label of "snapshot.home.arpa/component" names the pod component
+      that mounts the PVC, for apps that run more than one pod
+      An optional label of "snapshot.home.arpa/ignoreAffinity" may be set on the PVC
+      if the pod is guaranteed to not run during the time of this jobs execution
+      Removing snapshot.home.arpa/enabled does NOT delete the CronJob: delete
+      <namespace>-<pvc>-snapshot by hand.
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+    generateExisting:
+      enabled: true
+    orphanDownstreamOnPolicyDelete:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-tools]
+    objectSelector:
+      matchExpressions:
+        - {key: snapshot.home.arpa/enabled, operator: In, values: ["true"]}
+        - {key: app.kubernetes.io/name, operator: Exists}
+        - {key: app.kubernetes.io/instance, operator: Exists}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [persistentvolumeclaims]
+  variables:
+    - name: labels
+      expression: object.metadata.labels
+    - name: ns
+      expression: object.metadata.namespace
+    - name: claim
+      expression: object.metadata.name
+    - name: selectorExprs
+      expression: |
+        [
+          {"key": "app.kubernetes.io/name", "operator": "In", "values": [variables.labels["app.kubernetes.io/name"]]},
+          {"key": "app.kubernetes.io/instance", "operator": "In", "values": [variables.labels["app.kubernetes.io/instance"]]}
+        ] + (
+          "snapshot.home.arpa/component" in variables.labels
+            ? [{"key": "app.kubernetes.io/component", "operator": "In", "values": [variables.labels["snapshot.home.arpa/component"]]}]
+            : []
+        )
+    - name: affinity
+      expression: |
+        variables.labels[?"snapshot.home.arpa/ignoreAffinity"].orValue("false") == "true"
+          ? {}
+          : {"podAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": [
+              {"topologyKey": "kubernetes.io/hostname", "labelSelector": {"matchExpressions": variables.selectorExprs}}
+            ]}}
+  generate:
+    - template:
+        interpolate: cel
+        value: |
+          apiVersion: batch/v1
+          kind: CronJob
+          metadata:
+            name: (( variables.ns ))-(( variables.claim ))-snapshot
+            namespace: (( variables.ns ))
+            labels:
+              app.kubernetes.io/name: (( variables.labels["app.kubernetes.io/name"] ))
+              app.kubernetes.io/instance: (( variables.labels["app.kubernetes.io/instance"] ))
+            ownerReferences:
+              - apiVersion: v1
+                kind: PersistentVolumeClaim
+                name: (( variables.claim ))
+                uid: (( object.metadata.uid ))
+          spec:
+            schedule: "0 3 * * *"
+            suspend: false
+            concurrencyPolicy: Forbid
+            successfulJobsHistoryLimit: 1
+            failedJobsHistoryLimit: 2
+            jobTemplate:
+              spec:
+                ttlSecondsAfterFinished: 86400
+                template:
+                  spec:
+                    automountServiceAccountToken: false
+                    restartPolicy: OnFailure
+                    initContainers:
+                      - name: wait
+                        image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+                        command: ["sh", "-c", 'sleep_duration=$\((RANDOM % 901)); for i in $(seq $sleep_duration -1 0); do echo "Will start in: $i seconds"; sleep 1; done']
+                    containers:
+                      - name: snapshot
+                        image: docker.io/kopia/kopia:20240412.0.225911@sha256:71f87ac0abe4c34808016394635b45eec63a5a934f0baab266516e93ca40fb3e
+                        env:
+                          - name: KOPIA_CACHE_DIRECTORY
+                            value: /snapshots/(( variables.ns ))/(( variables.claim ))/cache
+                          - name: KOPIA_LOG_DIR
+                            value: /snapshots/(( variables.ns ))/(( variables.claim ))/logs
+                          - name: KOPIA_PASSWORD
+                            value: ${SECRET_KOPIA_PASSWORD}
+                        command:
+                          - /bin/bash
+                          - -c
+                          - |-
+                            printf "\e[1;32m%-6s\e[m\n" "[01/10] Create repo ..."              && [[ ! -f /snapshots/kopia.repository.f ]] && kopia repository create filesystem --path=/snapshots
+                            printf "\e[1;32m%-6s\e[m\n" "[02/10] Connect to repo ..."          && kopia repo connect filesystem --path=/snapshots --override-hostname=cluster --override-username=root
+                            printf "\e[1;32m%-6s\e[m\n" "[03/10] Set policies ..."             && kopia policy set /data/(( variables.ns ))/(( variables.claim )) --compression=zstd --keep-latest 25 --keep-hourly 0 --keep-daily 10 --keep-weekly 9 --keep-monthly 6 --keep-annual 0
+                            printf "\e[1;32m%-6s\e[m\n" "[04/10] Freeze (( variables.claim )) ..."   && fsfreeze -f /data/(( variables.ns ))/(( variables.claim ))
+                            printf "\e[1;32m%-6s\e[m\n" "[05/10] Snapshot (( variables.claim )) ..." && kopia snap create /data/(( variables.ns ))/(( variables.claim ))
+                            printf "\e[1;32m%-6s\e[m\n" "[06/10] Unfreeze (( variables.claim )) ..." && fsfreeze -u /data/(( variables.ns ))/(( variables.claim ))
+                            printf "\e[1;32m%-6s\e[m\n" "[07/10] List snapshots ..."           && kopia snap list /data/(( variables.ns ))/(( variables.claim ))
+                            printf "\e[1;32m%-6s\e[m\n" "[08/10] Show stats ..."               && kopia content stats
+                            printf "\e[1;32m%-6s\e[m\n" "[09/10] Show maintenance info ..."    && kopia maintenance info
+                            printf "\e[1;32m%-6s\e[m\n" "[10/10] Disconnect from repo ..."     && kopia repo disconnect
+                        volumeMounts:
+                          - name: data
+                            mountPath: /data/(( variables.ns ))/(( variables.claim ))
+                          - name: snapshots
+                            mountPath: /snapshots
+                        securityContext:
+                          privileged: true
+                    volumes:
+                      - name: data
+                        persistentVolumeClaim:
+                          claimName: (( variables.claim ))
+                      - name: snapshots
+                        nfs:
+                          server: ${FAST_NAS_SERVER_IP}
+                          path: ${FAST_NAS_PATH_PV}/storage/kopia/snapshots
+                    affinity: (( variables.affinity ))

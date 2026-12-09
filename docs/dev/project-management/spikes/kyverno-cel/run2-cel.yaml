@@ -1,0 +1,43 @@
+# Spike run 2. CEL replacement with the legacy name pattern. No objectSelector:
+# every PVC triggers, and generation depends on the opt-in label.
+---
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedGeneratingPolicy
+metadata:
+  name: cel-snapshot
+  namespace: spike-kyverno
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+    generateExisting:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [persistentvolumeclaims]
+  variables:
+    - name: enabled
+      expression: object.metadata.?labels[?"snapshot.home.arpa/enabled"].orValue("") == "true"
+    - name: ns
+      expression: object.metadata.namespace
+    - name: cronjob
+      expression: |
+        {
+          "apiVersion": dyn("batch/v1"),
+          "kind": dyn("CronJob"),
+          "metadata": dyn({"name": variables.ns + "-" + object.metadata.name + "-snapshot", "namespace": variables.ns, "labels": {"made-by": "cel"}}),
+          "spec": dyn({
+            "schedule": "0 3 * * *",
+            "suspend": true,
+            "jobTemplate": {"spec": {"template": {"spec": {
+              "restartPolicy": "Never",
+              "containers": [{"name": "snapshot", "image": "busybox:1.38", "command": ["true"]}]
+            }}}}
+          })
+        }
+  generate:
+    # Namespaced policies take only the list: generator.Apply([objects]).
+    - expression: "generator.Apply([variables.cronjob].filter(x, variables.enabled))"
