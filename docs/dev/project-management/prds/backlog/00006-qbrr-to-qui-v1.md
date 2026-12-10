@@ -4,7 +4,7 @@ model_tier_rationale: Cutover ordering and credential rotation must keep one wor
 ---
 # Replace qbrr with qui for newly added torrents
 
-Source: `docs/dev/project-management/spikes/qbrr-to-qui/SPEC.md` on branch `spike/qbrr-to-qui`, commit `663a3ec9`. The prototype is disposable. Build the production release and its tests independently.
+Source: `docs/dev/project-management/spikes/qbrr-to-qui/SPEC.md` on `master`. The prototype is disposable. Build the production release and its tests independently.
 
 ## Overview
 

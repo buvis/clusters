@@ -125,3 +125,5 @@ Apply pass 2026-12-10: text fixes only, for the Blocking findings that need no a
 Checks after the edits: `check_links.py` returns the same two forward-reference rows in 00007 (lines 83 and 92) and none in 00006 or 00010. `ground_prd.py` on `backlog/` exits 0: 67 `ok`, 60 `declared-new`, no other status.
 
 Non-blocking findings, questions and reshapes were not touched.
+
+- N11 [00006, 00007, 00009]: resolved 2026-12-10. The spike branches were merged into `master` (`a8f24f47`, `a981c437`, `185dbedc`) and pushed; `git diff <cited sha> HEAD` over each spike directory is empty. The `Source:` lines now cite the `SPEC.md` path on `master` and no longer name the deleted branches.
