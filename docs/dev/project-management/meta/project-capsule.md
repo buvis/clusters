@@ -8,6 +8,7 @@ Generated: 2026-12-05
 - Flux `postBuild.substituteFrom` replaces every `${VAR}` in every manifest (cluster-secrets, cluster-config). Inline shell needs `$${VAR}`. `${NETWORK_CIDR_*}`, `${TIMEZONE}`, `${SECRET_*}` are the substitution inputs.
 - Every `kubectl`/`flux` call from an agent shell needs `--kubeconfig cluster-home/infrastructure/.kube/kubeconfig`.
 - `cluster-secrets.yaml` is SOPS/PGP. The agent sandbox cannot read `~/.gnupg` and warrant does not trust the `sops` binary, so SOPS edits are a hand-off to the maintainer.
+- This repo is public. Never commit a secret value, a key or certificate bundle, a live object dump (`kubectl get -o yaml` or `-o json`), the public IP of the home network (write `<home WAN IP>`), or a VPN detail: provider, server, country, exit IP or network. VPN settings live in `cluster-secret-vars`; docs call the gateway provider VPN-A and the qBittorrent provider VPN-B.
 - VPN-A account throttles on repeated failed logins from many clients. Never restart VPN workloads together. `AUTH_FAILED` = stop, scale to zero, do not retry.
 - Kyverno is held at chart 3.9.2; `remove-cpu-limits` strips `limits.cpu` from every pod except containers named `gluetun`.
 - Namespace `media` carries label `routed-gateway: "true"` (2024 leftover). The gateway webhook runs with `gatewayDefault: false`, so only pods labelled `setGateway: "true"` are routed.
