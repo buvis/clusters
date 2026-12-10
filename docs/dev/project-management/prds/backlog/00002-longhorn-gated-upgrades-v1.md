@@ -1,12 +1,14 @@
 ---
 design: run
 default_model: opus
-model_tier_rationale: destructive blast radius - drives live storage upgrades that cannot be rolled back
+model_tier_rationale: destructive blast radius - builds the command that drives live storage upgrades that cannot be rolled back
 ---
 
 # Gated Longhorn upgrades
 
 Source: maintainer decision of 2026-12-05 (gated upgrades over auto-merge), follow-ups item 6 in `docs/dev/project-management/notes/follow-ups-2026-11-29.md`.
+
+Out of scope: the live catch-up from 1.9.1 to 1.13.0. It is an attended runbook in follow-ups item 28 (decided 2026-12-10, backlog review B1).
 
 ## Overview
 
@@ -32,7 +34,6 @@ The maintainer, who runs storage upgrades from a workstation with `buvisctl`.
 - `buvisctl update longhorn <version>` refuses a skipped minor, a downgrade, and every failed precondition, and names the reason.
 - Renovate opens Longhorn updates as their own PR, never auto-merged.
 - A failed Longhorn upgrade is never rolled back by Flux.
-- The live cluster reaches `current-longhorn-version` `v1.13.0` with every volume engine on `v1.13.0`.
 
 ## Functional Decomposition
 
@@ -162,7 +163,6 @@ No dependencies - built first.
 
 ### Integration Layer (Phase 2)
 - **update command**: Depends on [longhorn, kubernetes adapter, git adapter, flux adapter, config policy].
-- **catch-up**: Depends on [update command].
 
 ## Implementation Phases
 
@@ -185,13 +185,12 @@ No dependencies - built first.
 **Exit Criteria**: Read-only preflight against the live cluster: `uv run python -c` calling `preflight_failures(KubernetesAdapter(), now)` from `cluster-home` prints an empty list (Phase 0 left engines on 1.9.1 and all checks green).
 
 ### Phase 2: Integration
-**Goal**: The command works and the cluster catches up to 1.13.0.
+**Goal**: The command works.
 
 **Tasks**:
 - [ ] Add `update_longhorn` to `buvisctl/commands/update/update.py` and `longhorn` to the help text in `buvisctl/buvisctl.py` (depends on: Phase 1) - Acceptance: `bin/buvisctl update longhorn 1.11.0` run from `cluster-home` exits non-zero with `cannot skip minors` before any git or flux call (`git log -1` unchanged); `bin/buvisctl update longhorn` without a version exits non-zero.
-- [ ] Catch-up: from `cluster-home`, with KUBECONFIG set to `cluster-home/infrastructure/.kube/kubeconfig`, run `bin/buvisctl update longhorn` once per step: 1.9.2, 1.10.x, 1.11.x, 1.12.x, 1.13.0, using the latest patch of each minor listed in `https://charts.longhorn.io/index.yaml` at run time (depends on: previous task). Premise: before each step, `current-longhorn-version` equals the previous step's version. Stop rule: if a step panics, stop the whole catch-up, do not retry, do not roll back, and report the panic text and `kubectl -n storage get volumes.longhorn.io` state - Acceptance: setting `current-longhorn-version` reads `v1.13.0`; `kubectl -n storage get volumes.longhorn.io -o jsonpath='{range .items[*]}{.status.currentImage}{"\n"}{end}'` prints only `longhornio/longhorn-engine:v1.13.0`; no volume is faulted or `degraded`; HelmRelease `storage/longhorn` Ready.
 
-**Exit Criteria**: `uv run --with pytest python -m pytest buvisctl/tests` passes; `bash cluster-home/tests/longhorn-upgrade-policy.sh` passes; Longhorn on 1.13.0 with all engines upgraded; every media app HelmRelease Ready.
+**Exit Criteria**: `uv run --with pytest python -m pytest buvisctl/tests` passes; `bash cluster-home/tests/longhorn-upgrade-policy.sh` passes.
 
 ## Test Strategy
 
@@ -204,8 +203,8 @@ No dependencies - built first.
 
 ## Risks
 
-- **A newer chart rejects a values key** (the release keeps obsolete `guaranteedEngineManagerCPU` and `guaranteedReplicaManagerCPU`): the pre-upgrade stage fails, Longhorn stays intact, and the stop rule halts the catch-up for a human.
+- **A newer chart rejects a values key** (the release keeps obsolete `guaranteedEngineManagerCPU` and `guaranteedReplicaManagerCPU`): the pre-upgrade stage fails, Longhorn stays intact, and the runbook's stop rule halts the catch-up.
 - **1.13.0 adds the Longhorn Global Manager Deployment**, which must schedule: HelmRelease Ready in the wait covers it; a Pending pod fails the step.
 - **Worker disks are 22.8 GiB**: each step pulls new images. Preflight check 4 refuses to start under DiskPressure.
-- **The 1.10 settings changes** (v1/v2 data engine split) may rename settings: preflight reads only `current-longhorn-version` and `default-engine-image`. If either is missing after a step, `get_longhorn_setting` returns `None`, preflight reports it, and the stop rule halts the catch-up.
+- **The 1.10 settings changes** (v1/v2 data engine split) may rename settings: preflight reads only `current-longhorn-version` and `default-engine-image`. If either is missing after a step, `get_longhorn_setting` returns `None`, preflight reports it, and the runbook's stop rule halts the catch-up.
 - **Helm `defaultSettings` reaching a live cluster**: Longhorn may not apply a changed `defaultSettings` value on a values-only upgrade (guess). The Phase 0 exit criterion patches the setting directly in that case.

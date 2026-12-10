@@ -1,11 +1,14 @@
 ---
 default_model: opus
 model_tier_rationale: Flux reconciliation order and pruning can delete resources during ownership transfer.
+eligibility: command -v kind
 ---
 
 # Split Flux bootstrap and application ownership
 
 Source: `docs/dev/project-management/spikes/flux-layout-split/SPEC.md` on `master`. Keep that spike directory as a reference until implementation lands. Rebuild the implementation independently.
+
+Out of scope (decided 2026-12-10, backlog review B4): live delivery to the home cluster, an attended step in follow-ups item 19, and the office cluster, parked as `docs/dev/project-management/prds/hold/00011-flux-layout-split-office-v1.md`.
 
 ## Overview
 
@@ -17,13 +20,13 @@ On 2026-12-06, Flux 2.10.1 reproduced the stall on kind. After the split, all fo
 
 ### Target Users
 
-The maintainer who bootstraps home and office, updates Flux and introduces app configuration through Git.
+The maintainer who bootstraps home, updates Flux and introduces app configuration through Git.
 
 ### Success Metrics
 
-- A new key and its consumer reconcile from one commit with strict substitution, at the same source revision, without a temporary default or manual retry.
-- At each handover checkpoint, every previously managed object still exists with its original UID. At completion each desired object has exactly one owner. Only declared new control objects extend the inventory.
-- Fresh bootstrap and component regeneration use the same paths and source settings as reconciliation. Home completes every rollout checkpoint before office starts.
+- In the kind rehearsal, a new key and its consumer reconcile from one commit with strict substitution, at the same source revision, without a temporary default or manual retry.
+- In the kind rehearsal, at each handover checkpoint, every previously managed object still exists with its original UID. At completion each desired object has exactly one owner. Only declared new control objects extend the inventory.
+- Fresh bootstrap and component regeneration use the same paths and source settings as reconciliation. The kind rehearsal of the home layout passes every rollout checkpoint, and `docs/dev/project-management/plans/flux-layout-split.md` holds the revision-by-revision home delivery and recovery procedure.
 
 ## Functional Decomposition
 
@@ -55,9 +58,9 @@ The maintainer who bootstraps home and office, updates Flux and introduces app c
 #### Feature: Bootstrap and update the same layout
 
 - **Description**: Make fresh bootstrap, steady-state sync and generated controller updates converge on the same bootstrap tree.
-- **Inputs**: Home bootstrap configuration, the scheduled update workflow, office Makefile commands and per-cluster Git source settings.
+- **Inputs**: Home bootstrap configuration, the scheduled update workflow and the home Git source settings.
 - **Outputs**: A clean bootstrap with fixture credentials and an update that writes the tracked controller manifest under the new root.
-- **Behavior**: Preserve home SSH over port 443 and the office transport. The office checkout names a stale branch in `cluster-office/operations/flux-system/gotk-sync.yaml:8-14`; its Makefile agrees. On 2026-12-06 only master existed of the two branches checked. Use the verified repository branch for fresh bootstrap. For an existing office installation, verify its actual source and baseline before the first change. A different or unreachable source stops that rollout. Never redirect a running cluster on the strength of the checked-in manifest alone.
+- **Behavior**: Preserve home SSH over port 443. Office bootstrap and update are out of scope (PRD 00011, hold).
 
 ## Structural Decomposition
 
@@ -65,21 +68,17 @@ The maintainer who bootstraps home and office, updates Flux and introduces app c
 
 ```text
 cluster-home/flux/                                   # New bootstrap entry tree
-cluster-office/flux/                                 # New bootstrap entry tree
 cluster-home/operations/flux-system/                  # Existing home control and input manifests
-cluster-office/operations/flux-system/                # Existing office control and input manifests
 cluster-home/operations/kustomization.yaml            # Transition entry, then explicit payload selection
-cluster-office/operations/kustomization.yaml          # Transition entry, then explicit payload selection
 cluster-home/operations/gtd/mkdocs-zettelkasten/kustomization.yaml
 cluster-home/operations/kube-tools/cert-manager/kustomization.yaml
 cluster-home/operations/kube-tools/kyverno/kustomization.yaml
 cluster-home/operations/security/authentik/kustomization.yaml
 buvisctl/adapters/flux/flux.py
 buvisctl/adapters/config/flux.py
-cluster-office/Makefile
 .github/workflows/update-flux-home.yaml
 cluster-home/tests/flux-ssh-port.sh
-cluster-home/tests/flux-layout-split.sh               # Headless regression and checkpoint checks for both clusters
+cluster-home/tests/flux-layout-split.sh               # Headless regression and checkpoint checks for the home cluster
 docs/dev/project-management/plans/flux-layout-split.md # Ordered delivery and recovery procedure
 CHANGELOG.md
 ```
@@ -88,15 +87,15 @@ CHANGELOG.md
 
 - **Maps to capability**: Transfer ownership across Git revisions.
 - **Responsibility**: Compare rendered and observed IDs and API UIDs against the baseline. Check the expected revision and current generation before allowing the next stage.
-- **Exports**: Repeatable checks for both target layouts and evidence from a kind rehearsal.
+- **Exports**: Repeatable checks for the home target layout and evidence from a kind rehearsal.
 - New symbols: `cluster-home/tests/flux-layout-split.sh`, `docs/dev/project-management/plans/flux-layout-split.md`
 
 ### Module: Cluster reconciliation entries
 
 - **Maps to capability**: Reconcile bootstrap and apps independently.
-- **Responsibility**: Define each cluster's root and apps entry lists, relocate overlapping child definitions and preserve workload identity.
-- **Exports**: Per-cluster bootstrap entry, apps reconciliation definition, payload lists and the temporary old-path bridge. Use the Flux bootstrap convention of a flux-system subdirectory under each bootstrap path.
-- New symbols: `cluster-home/flux/flux-system/apps.yaml`, `cluster-office/flux/flux-system/apps.yaml`, `cluster-home/flux/flux-system/children.yaml`, `cluster-home/operations/kustomization.yaml`, `cluster-office/operations/kustomization.yaml`
+- **Responsibility**: Define the home root and apps entry lists, relocate overlapping child definitions and preserve workload identity.
+- **Exports**: Home bootstrap entry, apps reconciliation definition, payload lists and the temporary old-path bridge. Use the Flux bootstrap convention of a flux-system subdirectory under the bootstrap path.
+- New symbols: `cluster-home/flux/flux-system/apps.yaml`, `cluster-home/flux/flux-system/children.yaml`, `cluster-home/operations/kustomization.yaml`
 - **Location**: The following bootstrap files move. Keep payload files where their existing owners can reach them.
 
 | Existing file | Split layout |
@@ -109,18 +108,11 @@ CHANGELOG.md
 | `cluster-home/operations/flux-system/extras.yaml` | `cluster-home/flux/flux-system/extras.yaml` |
 | `cluster-home/operations/flux-system/sources.yaml` | `cluster-home/flux/flux-system/sources.yaml` |
 | `cluster-home/operations/flux-system/dependencies.yaml` | `cluster-home/flux/flux-system/dependencies.yaml` |
-| `cluster-office/operations/flux-system/gotk-components.yaml` | `cluster-office/flux/flux-system/gotk-components.yaml` |
-| `cluster-office/operations/flux-system/gotk-sync.yaml` | `cluster-office/flux/flux-system/gotk-sync.yaml` |
-| `cluster-office/operations/flux-system/kustomization.yaml` | `cluster-office/flux/flux-system/kustomization.yaml` |
-| `cluster-office/operations/flux-system/flux-system-gitrepository.patch.yaml` | `cluster-office/flux/flux-system/flux-system-gitrepository.patch.yaml` |
-| `cluster-office/operations/flux-system/flux-system-kustomization.patch.yaml` | Remove root substitution after the handover. |
-| `cluster-office/operations/flux-system/extras.yaml` | `cluster-office/flux/flux-system/extras.yaml` |
-| `cluster-office/operations/flux-system/sources.yaml` | `cluster-office/flux/flux-system/sources.yaml` |
 
 ### Module: Bootstrap and delivery
 
 - **Maps to capability**: Transfer ownership across Git revisions.
-- **Responsibility**: Align the CLI, office targets, workflow output and cluster-specific source settings. Keep the staged rollout reproducible.
+- **Responsibility**: Align the CLI, workflow output and home source settings. Keep the staged rollout reproducible.
 - **Exports**: Bootstrap and update commands, the existing SSH regression check and a revision-by-revision rollout procedure.
 
 ## Dependency Graph
@@ -131,11 +123,11 @@ CHANGELOG.md
 
 ### Core Layer (Phase 1)
 
-- **Cluster reconciliation entries** depends on the ownership checks. Rehearse home and office separately before delivery.
+- **Cluster reconciliation entries** depends on the ownership checks. Rehearse home on kind before delivery.
 
 ### Integration Layer (Phase 2)
 
-- **Bootstrap and delivery** depends on both earlier modules. Office delivery depends on verified home completion.
+- **Bootstrap and delivery** depends on both earlier modules. Live delivery is attended (follow-ups item 19).
 
 ## Implementation Phases
 
@@ -152,26 +144,25 @@ CHANGELOG.md
 
 ### Phase 1: Core
 
-**Goal**: Prove each proposed layout and its intermediate states.
+**Goal**: Prove the proposed home layout and its intermediate states.
 
 **Tasks**:
 
 - [ ] Build and rehearse home (depends on Phase 0). Premise: home still has root substitution and the identified self-owning children. Re-check at execution and skip/report on mismatch. Acceptance: the handover check observes every stage, including disabled pruning on all losing owners, adoption, disjoint final inventories, original UIDs and restored prune settings. Strict paired substitution succeeds from one commit.
-- [ ] Build and rehearse office (depends on the home rehearsal). Independently derive its owner map and re-check its source premise. Acceptance: the same identity and strict-substitution checks pass against the office layout. A stale or unexpected tracked source stops the delivery check before it writes anything.
-- [ ] Verify encrypted inputs and clean bootstrap (depends on both layouts). Acceptance: each real encrypted manifest maps to a decrypting owner. Using a disposable SOPS key and synthetic values, bootstrap each layout without pre-seeding substitution variables. Confirm the decrypted sentinel reaches its consumer. Confirm a deliberately missing key fails only the dependent path and a subsequent Git revision recovers it.
+- [ ] Verify encrypted inputs and clean bootstrap (depends on the home rehearsal). Acceptance: each real encrypted manifest maps to a decrypting owner. Using a disposable SOPS key and synthetic values, bootstrap the home layout without pre-seeding substitution variables. Confirm the decrypted sentinel reaches its consumer. Confirm a deliberately missing key fails only the dependent path and a subsequent Git revision recovers it.
 
-**Exit Criteria**: Both fixtures converge from empty and established clusters. Checkpoints reject a skipped protective revision.
+**Exit Criteria**: The home fixture converges from empty and established clusters. Checkpoints reject a skipped protective revision.
 
 ### Phase 2: Integration
 
-**Goal**: Deliver the rehearsed sequence through the repository's normal GitOps entry points.
+**Goal**: Align the repository's normal GitOps entry points and rehearse the home delivery sequence on kind. Live delivery stays outside this PRD.
 
 **Tasks**:
 
-- [ ] Align bootstrap and update writers (depends on Phase 1). Re-check existing path and source references before editing. Skip and report a changed premise. Acceptance: the home SSH test passes, office bootstrap and update target the verified branch and path, and a scratch component regeneration updates exactly the intended controller file. Exercise legacy local home path configuration so an older config cannot recreate the retired tree.
-- [ ] Prepare separately releasable revisions and rehearse delivery and recovery (depends on aligned entry points). On a failed check, retain prune protection and the last known owner. Rehearse reversing a partial transfer with pruning disabled on every owner that would lose objects during reversal. Acceptance: the checkpoint check rejects missing credentials, a wrong context, a stale revision, a changed UID, overlapping final owners and premature pruning. The full sequence and its reversal pass on kind.
+- [ ] Align bootstrap and update writers (depends on Phase 1). Re-check existing path and source references before editing. Skip and report a changed premise. Acceptance: the home SSH test passes and a scratch component regeneration updates exactly the intended controller file. Exercise legacy local home path configuration so an older config cannot recreate the retired tree.
+- [ ] Prepare separately releasable revisions and rehearse delivery and recovery (depends on aligned entry points). On a failed check, retain prune protection and the last known owner. Rehearse reversing a partial transfer with pruning disabled on every owner that would lose objects during reversal. Write the revision-by-revision home delivery and recovery procedure to `docs/dev/project-management/plans/flux-layout-split.md`. Acceptance: the checkpoint check rejects missing credentials, a wrong context, a stale revision, a changed UID, overlapping final owners and premature pruning. The full sequence and its reversal pass on kind. `test -s docs/dev/project-management/plans/flux-layout-split.md` exits 0.
 
-**Exit Criteria**: Normal repository checks pass. After implementation review, deliver the reviewed revisions individually and record actual home completion before publishing the first office change. Each cluster must report its final rollout revision, matching baseline UIDs and complete, disjoint inventories. An unavailable target stays explicitly pending. A single push of all transition commits cannot satisfy release acceptance.
+**Exit Criteria**: Normal repository checks pass. The kind rehearsal of the home layout passes (`bash cluster-home/tests/flux-layout-split.sh` exits 0), and `docs/dev/project-management/plans/flux-layout-split.md` exists. No transition revision is pushed to `master`, the branch the home cluster tracks: live delivery is the attended follow-ups item 19.
 
 ## Test Strategy
 

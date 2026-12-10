@@ -1,6 +1,7 @@
 ---
 default_model: opus
 model_tier_rationale: Cutover ordering and credential rotation must keep one working reannouncer across restarts.
+eligibility: test "$(grep -c -E '^ +SECRET_QUI_(USERNAME|PASSWORD|SESSION_SECRET):' cluster-home/operations/flux-system/extras/cluster-secrets.yaml)" = 3
 ---
 # Replace qbrr with qui for newly added torrents
 
@@ -40,7 +41,7 @@ In the spike, qbrr 0.1.6 and qui 1.37.0 each sent one force-reannounce for the r
 #### Feature: Preserve the instance and reconcile its login
 
 - **Description**: Run one qui replica with private administration, writable persistent storage at `/config`, and the tested qui version pinned by digest.
-- **Inputs**: A dedicated Longhorn claim, a stable qui administrative login, and the media qBittorrent username and password from the existing Flux secret substitution.
+- **Inputs**: A dedicated Longhorn claim, a stable qui administrative login from the Flux secret substitution keys `SECRET_QUI_USERNAME` and `SECRET_QUI_PASSWORD`, the qui session secret from `SECRET_QUI_SESSION_SECRET`, and the media qBittorrent username and password from the existing Flux secret substitution. The maintainer adds the three `SECRET_QUI_*` keys to `cluster-home/operations/flux-system/extras/cluster-secrets.yaml` before this PRD runs; the eligibility check holds the PRD until all three are in that file (decided 2026-12-10, backlog review B2).
 - **Outputs**: One authenticated qui instance pointing to the existing qBittorrent Service on port 8080. No media filesystem access is needed.
 - **Behavior**: Persist the SQLite database and its decryption material. Repeat setup against the existing instance after a restart. Apply a changed Kubernetes Secret to that same instance without manual UI work. If credentials are rejected, report failure without printing them or marking the instance ready for cutover.
 
@@ -69,9 +70,9 @@ CHANGELOG.md                                               record the operator-v
 ### Module: qui release
 
 - **Maps to capability**: Operate one persistent reannouncer.
-- **Responsibility**: Supply the workload, private administration, storage and credentials. Use the existing qBittorrent Service and Secret variable names. Expose no public ingress or media mount.
+- **Responsibility**: Supply the workload, private administration, storage and credentials. Use the existing qBittorrent Service and Secret variable names. Take the qui login from `SECRET_QUI_USERNAME` and `SECRET_QUI_PASSWORD` and the session secret from `SECRET_QUI_SESSION_SECRET`, substituted into `cluster-home/operations/media/qui/secret.yaml`. Expose no public ingress or media mount.
 - **Exports**: A media HelmRelease and its dedicated claim and Secret.
-- New symbols: `cluster-home/operations/media/qui/helmrelease.yaml`, `cluster-home/operations/media/qui/pvc.yaml`, `cluster-home/operations/media/qui/secret.yaml`
+- New symbols: `cluster-home/operations/media/qui/helmrelease.yaml`, `cluster-home/operations/media/qui/pvc.yaml`, `cluster-home/operations/media/qui/secret.yaml`, `SECRET_QUI_USERNAME`, `SECRET_QUI_PASSWORD`, `SECRET_QUI_SESSION_SECRET`
 
 ### Module: Instance configuration
 
