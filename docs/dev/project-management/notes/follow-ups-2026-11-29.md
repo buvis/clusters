@@ -37,6 +37,9 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       `chart: minio`. Longhorn stays open under PRD 00002.
 - [ ] 7. **Replace qbrr with qui for newly added torrents.** The spike verified
       tracker recovery. Cutover is tracked in [PRD 00006](../prds/backlog/00006-qbrr-to-qui-v1.md).
+      It waits for `SECRET_QUI_USERNAME`, `SECRET_QUI_PASSWORD` and
+      `SECRET_QUI_SESSION_SECRET` (maintainer, SOPS; session secret at least
+      32 characters, never changed later).
 - [x] 8. **Small cleanups**: delete the 27 `Evicted` pod records from June and
       `koolna/test-private`; commit `docs/` (it is untracked); check why
       pushes to `master` bypass the `lint` check. Pods and test-private:
