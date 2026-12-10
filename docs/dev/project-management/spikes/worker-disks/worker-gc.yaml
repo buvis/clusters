@@ -1,0 +1,10 @@
+---
+machine:
+  kubelet:
+    extraConfig:
+      imageGCHighThresholdPercent: 65
+      imageGCLowThresholdPercent: 50
+      imageMaximumGCAge: 72h
+      containerLogMaxSize: 10Mi
+      containerLogMaxFiles: 3
+      serializeImagePulls: true
