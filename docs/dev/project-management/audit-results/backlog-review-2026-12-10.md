@@ -1,6 +1,6 @@
 # Backlog review - clusters - 2026-12-10
 
-Verdict: NO-GO (3 Blocking open: B1, B2, B4)
+Verdict: GO (0 Blocking open). B3, B5 and B6 were applied in the apply pass; B1, B2 and B4 were resolved in the decision walk of 2026-12-10 (see "Decisions applied"). The four actions below are done. 00004, 00006 and 00007 still wait on their eligibility checks (token, keys, kind).
 
 Mode: report-only (skill steps 1-7). No PRD was edited, moved or renamed. Steps 8-9 did not run.
 
@@ -15,12 +15,13 @@ Minimal actions to reach GO:
 
 | # | PRD | template | lines | subsystems | depends on | verdict |
 |---|---|---|---|---|---|---|
-| 00002 | longhorn-gated-upgrades-v1 | standard | 212 | buvisctl (Python), renovate.json, longhorn HelmRelease, live cluster upgrades | live cluster; snapshot CronJobs fresh (36 h) | RESHAPE |
+| 00002 | longhorn-gated-upgrades-v1 | standard | 210 | buvisctl (Python), renovate.json, longhorn HelmRelease | live cluster (read-only preflight); catch-up is follow-ups item 28 | READY |
 | 00004 | acme-dns01-cloudflare-v1 | minimal | 68 | cert-manager issuers and flags, tests, live issuance | `SECRET_CLOUDFLARE_DNS_TOKEN` from the maintainer (eligibility-gated) | READY |
-| 00006 | qbrr-to-qui-v1 | standard | 151 | media/qui (new), qbrr removal, disposable-cluster tests, live cutover | Docker + disposable cluster; qui admin credentials (unsourced) | FIX |
-| 00007 | flux-layout-split-v1 | standard | 191 | Flux bootstrap for home and office, buvisctl, workflow, Makefile, kind tests, live delivery | kind + Docker; office cluster access | RESHAPE |
+| 00006 | qbrr-to-qui-v1 | standard | 155 | media/qui (new), qbrr removal, disposable-cluster tests, live cutover | Docker + disposable cluster; `SECRET_QUI_*` keys from the maintainer (eligibility-gated) | READY |
+| 00007 | flux-layout-split-v1 | standard | 181 | Flux bootstrap for home, buvisctl, workflow, kind tests, delivery plan | kind (eligibility-gated) + Docker; live delivery is follow-ups item 19 | READY |
 | 00009 | worker-disk-headroom-v1 | standard | 155 | Talos worker patch, gate script, runbook, tests | talosctl (v1.13.4 installed) | READY |
-| 00010 | kyverno-cel-migration-v1 | standard | 191 | Kyverno policies, tests, chart pin, Renovate hold, live cut-over | kyverno CLI v1.20 (installed), live cluster | FIX |
+| 00010 | kyverno-cel-migration-v1 | standard | 191 | Kyverno policies, tests, chart pin, Renovate hold, live cut-over | kyverno CLI v1.20 (installed), live cluster | READY |
+| 00011 | flux-layout-split-office-v1 (in `hold/`) | minimal | 67 | Flux bootstrap for office, office Makefile | office kubeconfig and real source branch (unknown; `eligibility: /usr/bin/false`) | HOLD |
 
 Inventory: `backlog/` holds only the six `NNNNN-{slug}-v{n}.md` files. `wip/` and `hold/` are empty. `done/` holds 00001, 00003, 00005. Intake holds 00008 (closed without a PRD). No `discovery/` directory. Sequence numbers are unique across all of them and across every git ref.
 
@@ -115,7 +116,7 @@ All frontmatter keys in the six PRDs are recognized, and every value is valid.
 
 Apply pass 2026-12-10: text fixes only, for the Blocking findings that need no author decision. The edits are uncommitted. No cluster command ran.
 
-- B1 [00002]: deferred. Needs the author (split or accept the live catch-up).
+- B1 [00002]: resolved 2026-12-10, maintainer chose an attended runbook. See D14 below: the runbook is follow-ups item 28.
 - B2 [00006]: deferred. Needs the author (source of the qui login and session secret).
 - B3 [00006]: applied. The last Phase 2 task is now three tasks (add qui live with monitoring disabled, retire qbrr, enable monitoring and changelog), each with commit, push and reconcile. The kubeconfig sentence from 00010 is under `## Implementation Phases`. Grounding: `qbrr.yaml` holds HelmRelease `media/qbrr`; HelmReleases `qbittorrent` and `tqm` exist in the same directory. The clauses "the configure job reports ..." stay prose: the PRD does not name the job or the monitoring switch, and B2 still gates the live tasks.
 - B4 [00007]: deferred. Needs the author (reshape).
@@ -127,3 +128,13 @@ Checks after the edits: `check_links.py` returns the same two forward-reference 
 Non-blocking findings, questions and reshapes were not touched.
 
 - N11 [00006, 00007, 00009]: resolved 2026-12-10. The spike branches were merged into `master` (`a8f24f47`, `a981c437`, `185dbedc`) and pushed; `git diff <cited sha> HEAD` over each spike directory is empty. The `Source:` lines now cite the `SPEC.md` path on `master` and no longer name the deleted branches.
+
+### Decision walk 2026-12-10
+
+The maintainer decided B1, B2 and B4; this pass applied the decisions. The edits are uncommitted. No cluster command ran and no secret was decrypted.
+
+- D14 / B1 [00002]: resolved, split. 00002 keeps Phase 0, Phase 1 and Phase 2 task 1. The catch-up task, Success Metric 4 and the catch-up clauses of the Phase 2 Exit Criteria are removed; the Phase 2 goal is now "The command works." The catch-up is the attended runbook in follow-ups item 28 (12 numbered steps in Simplified Technical English, with the PRD's stop rule: stop, do not retry, do not roll back, keep the error text and the volume list). An "Out of scope" line under `Source:` points to item 28. This supersedes the B1 line above, which had 00002 write the runbook into item 6.
+- D15 / B2 [00006]: resolved, option (a). Feature "Preserve the instance and reconcile its login" (Inputs) and Module "qui release" name `SECRET_QUI_USERNAME`, `SECRET_QUI_PASSWORD` and `SECRET_QUI_SESSION_SECRET`, which the maintainer adds before the run. A new frontmatter `eligibility:` line, modelled on 00004's, passes only when `grep -c` counts all three key names in `cluster-home/operations/flux-system/extras/cluster-secrets.yaml`. Control: `rg` found `SECRET_QB_USERNAME` at line 26 of that file, so SOPS keeps key names in plaintext there; none of the three QUI keys is in the file today, so the selector skips 00006 until the maintainer adds them. `SECRET_QUI_SESSION_SECRET` stays explicit: the qui v1.37.0 configuration reference says `sessionSecret` is "auto-generated" but not where it is kept, and a changed value "breaks decryption of stored instance passwords". The configure job and the monitoring switch stay unnamed in the acceptance text: neither the PRD nor the repo names them (the spike fixture sets `reannounceSettings.enabled` through the qui instance API, but nothing calls it the monitoring switch, and no Job name exists).
+- D16 / B4 [00007]: resolved, reshape. 00007 now ends when the kind rehearsal of the home layout passes and `plans/flux-layout-split.md` exists. The Phase 2 goal and Exit Criteria and the three Success Metrics state that end; Phase 2 task 2 now writes the plan, and the Exit Criteria forbid pushing a transition revision to `master`, the branch home tracks. Live home delivery is the attended steps added to follow-ups item 19. New `eligibility: command -v kind`. kind 0.33.0 was installed through warrant later on 2026-12-10 (`mise use -g`), and `docker info` reaches Docker Desktop 29.9.2 from the agent sandbox (N12). The office target moved out of 00007 (Repository Structure rows, the seven office rows of the move table, office New symbols, the "Build and rehearse office" task, office acceptance clauses) into the new `docs/dev/project-management/prds/hold/00011-flux-layout-split-office-v1.md`, on the create-prd minimal template, with `eligibility: /usr/bin/false`. Its Problem names the unknowns: no office kubeconfig in the repo, and tracked branch `main`, which `git ls-remote --heads origin` does not list. Number 00011: the highest prefix in `prds/`, `intake/` and `discovery/` on every ref (`git log --all` over the project-management tree, plus `git ls-tree` on `origin/master` and `origin/renovate/all-non-major-dependencies`) was 00010; no `discovery/` directory exists.
+
+Checks after the walk: `ground_prd.py` on `backlog/` and `hold/` exits 0: 81 `ok`, 69 `declared-new`, no `missing`, `unresolved` or `unverified` row. `check_links.py` reports seven new rows, all forward references to `plans/flux-layout-split.md` (00007 lines 29, 163 and 165; 00011 lines 45 and 62), the file that 00007 creates. Not verified: 00006's eligibility command was not run (it uses `grep`, which this session may not run); its pattern was checked with `rg` against the three `SECRET_QB_*` keys and counted 3. 00002 is still 210 lines (N6).

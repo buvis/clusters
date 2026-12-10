@@ -152,6 +152,22 @@ scale the nine to zero, wait 15 minutes, start one at a time.
 - [ ] 19. **Split the Flux root Kustomization from the apps**, so a new
       `SECRET_*` key no longer stalls every Kustomization. Next: spike
       `spikes/flux-layout-split/SPEC.md`.
+      2026-12-10 (backlog review B4): the spike is done. PRD 00007 builds
+      the home split, rehearses it on kind and writes the procedure
+      `plans/flux-layout-split.md`. It delivers nothing live. The office
+      cluster moved to PRD 00011 (hold). The maintainer delivers to home.
+      Flux can skip commits that arrive together, so push one revision at
+      a time. Stop rule: if a check fails, stop the delivery. Do not push
+      the next revision. Keep pruning disabled on each owner that loses
+      objects. Record the last verified revision in this item.
+    1. Make sure that PRD 00007 is in `docs/dev/project-management/prds/done/`.
+    2. Open a shell in the `cluster-home` directory.
+    3. Read the home procedure in `plans/flux-layout-split.md`.
+    4. Push only the next revision that the procedure names.
+    5. Run the checkpoint check that the procedure gives for that revision. Expected result: the check passes.
+    6. Do steps 4 and 5 again for each remaining revision.
+    7. Record the final revision, the UID check result and the inventory check result in this item.
+    8. Tick this item.
 - [ ] 20. **Make mkdocs-zettelkasten build the bim vault.** 0.6.1 and master
       crash on three different notes patterns. Next: spike
       `docs/dev/project-management/spikes/real-vault-build/SPEC.md` in
@@ -190,6 +206,25 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       still has a `redis:` block with `persistence.enabled: false`. Next:
       confirm that chart 2026.11.0 has no redis, remove the block, delete
       the claim. The delete is permanent, so it needs the maintainer.
+- [ ] 28. **Catch up Longhorn from 1.9.1 to 1.13.0.** Attended runbook,
+      moved out of PRD 00002 (decided 2026-12-10, backlog review B1).
+      PRD 00002 builds the gated command and runs no upgrade. Each upgrade
+      is permanent, because Longhorn cannot downgrade. One step can take
+      two hours or more. Stop rule: if a step fails, stop the catch-up.
+      Do not retry the step. Do not roll back. Keep the error text and the
+      output of `mise exec -- kubectl -n storage get volumes.longhorn.io`.
+    1. Make sure that PRD 00002 is in `docs/dev/project-management/prds/done/`.
+    2. Open a shell in the `cluster-home` directory. mise then sets `KUBECONFIG` and the path to `buvisctl`.
+    3. Run `mise exec -- kubectl -n storage get settings.longhorn.io current-longhorn-version -o jsonpath='{.value}'`. Expected result: `v1.9.1`.
+    4. Open `https://charts.longhorn.io/index.yaml`.
+    5. Write down the latest patch version of 1.10, 1.11 and 1.12.
+    6. Run `mise exec -- buvisctl update longhorn 1.9.2`. Expected result: the command completes without an error.
+    7. Run `mise exec -- buvisctl update longhorn <latest 1.10 patch>`. Expected result: the command completes without an error.
+    8. Run `mise exec -- buvisctl update longhorn <latest 1.11 patch>`. Expected result: the command completes without an error.
+    9. Run `mise exec -- buvisctl update longhorn <latest 1.12 patch>`. Expected result: the command completes without an error.
+    10. Run `mise exec -- buvisctl update longhorn 1.13.0`. Expected result: the command completes without an error.
+    11. Run the command of step 3 again. Expected result: `v1.13.0`.
+    12. Tick this item.
 
 Items 25 to 27 were seen during the work on item 23. Next for all three:
 one hygiene PRD after the restore tests, so that the tests have a quiet
