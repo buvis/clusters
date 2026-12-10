@@ -103,6 +103,8 @@ CHANGELOG.md                                               record the operator-v
 
 ## Implementation Phases
 
+Every live check uses `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig` and `flux --kubeconfig cluster-home/infrastructure/.kube/kubeconfig`.
+
 ### Phase 0: Foundation
 
 **Goal**: Start qui with persistent configuration and monitoring disabled.
@@ -131,7 +133,9 @@ CHANGELOG.md                                               record the operator-v
 **Tasks**:
 
 - [ ] Rehearse the staged cutover and rollback (depends on: Phase 1). Acceptance: `bash cluster-home/tests/qui-reannounce.sh handoff` exercises both directions in the disposable cluster, checks the outgoing owner has stopped before activating its replacement, and verifies a new rejected torrent recovers after each handoff.
-- [ ] Retire the qbrr release and update the changelog (depends on: successful rehearsal). Premise: the media HelmRelease still runs the pinned qbrr daemon with no other workload or custom arguments. Re-check the current manifest and running release immediately before removal. If the premise fails, skip removal and report the drift. Acceptance: after ordered Flux reconciliation, exactly one ready qui replica owns retries, its one instance is connected with monitoring enabled, qbrr has no remaining workload, and the qBittorrent and tqm releases are Ready. Use read-only checks for live acceptance.
+- [ ] Add the qui release to the live cluster with monitoring disabled: commit, push and reconcile (depends on: successful rehearsal). Acceptance: `kubectl -n media get helmrelease qui -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'` prints `True` and the configure job reports the instance connected with monitoring off.
+- [ ] Retire the qbrr release (depends on: previous task). Premise: the media HelmRelease still runs the pinned qbrr daemon with no other workload or custom arguments. Re-check the current manifest and running release immediately before removal. If the premise fails, skip removal and report the drift. `git rm cluster-home/operations/media/qbittorrent/qbrr.yaml`, commit, push and reconcile. Acceptance: `kubectl -n media get helmrelease qbrr` returns NotFound and no qbrr pod is listed.
+- [ ] Enable qui monitoring and update the changelog: commit, push and reconcile (depends on: previous task). Acceptance: the configure job reports monitoring on, one qui replica is Ready, and HelmReleases `qbittorrent` and `tqm` are Ready.
 
 **Exit Criteria**: The handoff passes, the final release state matches Git, and the existing repository checks pass.
 
