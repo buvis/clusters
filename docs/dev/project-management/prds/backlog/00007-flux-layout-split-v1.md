@@ -5,7 +5,7 @@ model_tier_rationale: Flux reconciliation order and pruning can delete resources
 
 # Split Flux bootstrap and application ownership
 
-Source: `docs/dev/project-management/spikes/flux-layout-split/SPEC.md` on local branch `spike/flux-layout-split`, commit `4a5c037b`. Keep that branch as a reference until implementation lands. Rebuild the implementation independently.
+Source: `docs/dev/project-management/spikes/flux-layout-split/SPEC.md` on `master`. Keep that spike directory as a reference until implementation lands. Rebuild the implementation independently.
 
 ## Overview
 

@@ -5,7 +5,7 @@ model_tier_rationale: new preflight command contract and timed failure checks ac
 
 # Worker disk headroom for cluster updates
 
-Source is the worker-disks spike at `spike/worker-disks`, commit `126c1376`, under docs/dev/project-management/spikes/worker-disks/SPEC.md. [Cluster follow-up item 5](../../notes/follow-ups-2026-11-29.md#plan)
+Source: `docs/dev/project-management/spikes/worker-disks/SPEC.md` on `master`. [Cluster follow-up item 5](../../notes/follow-ups-2026-11-29.md#plan)
 
 ## Overview
 
