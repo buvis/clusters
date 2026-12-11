@@ -19,7 +19,7 @@ from pathlib import Path
 PROVIDERS = re.compile(
     r"nordvpn|nordlynx|protonvpn|mullvad|surfshark|expressvpn|airvpn|windscribe|cyberghost|torguard"
     r"|private\s?internet\s?access",
-    re.I,
+    re.IGNORECASE,
 )
 # gluetun settings must be a ${SECRET_*} placeholder, never a literal value.
 LITERAL = re.compile(
@@ -37,7 +37,11 @@ def private_terms() -> list[re.Pattern]:
     ).expanduser()
     if not text and path.is_file():
         text = path.read_text()
-    return [re.compile(line, re.I) for line in text.splitlines() if line.strip()]
+    return [
+        re.compile(line, re.IGNORECASE)
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
 
 
 def allowed_ips() -> set[str]:
