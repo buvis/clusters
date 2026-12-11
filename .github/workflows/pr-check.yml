@@ -17,3 +17,6 @@ jobs:
       - run: pip install yamllint ruff
       - run: yamllint -c .github/yamllint.config.yaml .
       - run: ruff check buvisctl/
+      - run: python3 .github/scripts/check-private-terms.py
+        env:
+          PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}

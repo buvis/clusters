@@ -1,0 +1,9 @@
+# Public IPv4 addresses that may appear in this repo. Anything else fails check-private-terms.py.
+1.1.1.1 # Cloudflare DNS
+9.9.9.9 # Quad9 DNS
+140.82.121.3 # GitHub
+140.82.121.36 # GitHub
+4.159.197.192 # GitHub
+172.42.0.0 # office cluster CIDR base
+172.44.0.0 # office cluster CIDR base
+3.9.3.1 # version string

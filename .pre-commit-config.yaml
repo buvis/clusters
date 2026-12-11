@@ -18,6 +18,13 @@ repos:
     rev: 0.2.0
     hooks:
       - id: fix-smartquotes
+  - repo: local
+    hooks:
+      - id: check-private-terms
+        name: block VPN details and public IPs
+        entry: python3 .github/scripts/check-private-terms.py
+        language: system
+        pass_filenames: true
 # I had to disable this, because of system-upgrade-controller plans being reported as unencrypted
 # - repo: https://github.com/k8s-at-home/sops-pre-commit
 #   rev: v2.1.0
