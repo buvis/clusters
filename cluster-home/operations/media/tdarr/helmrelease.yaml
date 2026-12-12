@@ -86,7 +86,7 @@ spec:
           node:
             image:
               repository: haveagitgat/tdarr_node
-              tag: 2.96.01@sha256:a24f19274a9862df73033997c15f69e7c473252bc8aeed789b2c09aa24a81414
+              tag: 3.12.00@sha256:9cde746e9aa98cbfeff0cf99d8b575ccb7c182bac89cdafa864e14e753186c23
             resources:
               requests:
                 cpu: 500m
