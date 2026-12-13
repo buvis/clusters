@@ -21,21 +21,23 @@ carry no security fix, and Renovate does not automerge a major.
    Configurations. Edit the configuration (row "Security updates"), or
    detach this repository ("No configuration") and then use the repository
    switch.
-4. Delete the stale remote branches
-   `renovate/openfaas-15.x` has no PR. Old `flux/update-*` branches stay after
-   their merge. Keep the branch of an open PR.
-   List: `git branch -r --list "origin/flux/update-*"`
-   Delete: `git push origin --delete <branch>`
-5. Declare `pyyaml` and `requests` in `pyproject.toml`
+4. Delete the stale remote branches DONE 2026-12-13.
+   Deleted 15 branches: 13 `flux/update-*` (v2.8.2 to v2.10.1),
+   `renovate/openfaas-15.x` and `renovate/lock-file-maintenance`.
+   Kept: `flux/update-v2.10.2` and the four branches of the open PRs.
+   The Flux workflow leaves a branch after each merge. For the next cleanup:
+   list with `git branch -r --list "origin/flux/update-*"`, and
+   delete with `git push origin --delete <branch>`.
+5. Declare `pyyaml` and `requests` in `pyproject.toml` DONE 2026-12-13.
    `buvisctl/adapters/talos/talos.py` imports `requests`.
    `buvisctl/adapters/config/config.py` and
    `buvisctl/adapters/cilium/cilium.py` import `yaml`.
-   `pyproject.toml` declares neither package. Run `uv lock` after the edit.
-6. Fix the yamllint warning in the kyverno-cel spike
+   Commit `2d25acf9e` declares both in `pyproject.toml` and
+   `requirements.txt`. No version changes in `uv.lock`.
+6. Fix the yamllint warning in the kyverno-cel spike DONE 2026-12-13.
    `docs/dev/project-management/spikes/kyverno-cel/final/inject-timezone.yaml`
-   has no `---` line. Add the line, or exclude the spikes folder in
-   `.github/yamllint.config.yaml`.
-7. Check three env vars of radarr and lidarr
+   had no `---` line. Commit `5a444ce93` adds it.
+>>> 7. Check three env vars of radarr and lidarr
    `RADARR__API_KEY`, `RADARR__APPLICATION_URL` and `LIDARR_API_KEY` are set in
    the HelmReleases. The entrypoint of the home-operations images does not
    read them, as far as its source shows. Verify in a running pod, then remove
