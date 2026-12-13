@@ -11,10 +11,16 @@ carry no security fix, and Renovate does not automerge a major.
    Not tested with the refreshed lock: the create, patch and delete paths of
    buvisctl. The read paths passed against the cluster.
 2. Check that #5129 and #5123 are closed DONE 2026-12-13.
-3. Stop the duplicate security PRs
+3. Stop the duplicate security PRs DONE 2026-12-13 (dropped, no change made).
    Dependabot and Renovate each opened a PR for oauthlib (#5123 and #5129).
-   Turn off Dependabot security updates in the repository settings
-   (Advanced Security). Renovate then opens the only PR.
+   The repository has no switch: an enforced security configuration of the
+   organization keeps Dependabot security updates on. The duplicate is
+   harmless: when one fix lands, the two bots close their PRs (seen on
+   2026-12-13). Dependabot also stays as a backup if Renovate stops.
+   To change it anyway: organization Settings, Advanced Security,
+   Configurations. Edit the configuration (row "Security updates"), or
+   detach this repository ("No configuration") and then use the repository
+   switch.
 4. Delete the stale remote branches
    `renovate/openfaas-15.x` has no PR. Old `flux/update-*` branches stay after
    their merge. Keep the branch of an open PR.
