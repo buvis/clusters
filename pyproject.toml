@@ -11,6 +11,8 @@ dependencies = [
     "terrapyst",
     "rich",
     "jinja2",
+    "pyyaml",
+    "requests",
 ]
 
 [tool.ruff.lint]
