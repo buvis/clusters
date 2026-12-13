@@ -37,11 +37,21 @@ carry no security fix, and Renovate does not automerge a major.
 6. Fix the yamllint warning in the kyverno-cel spike DONE 2026-12-13.
    `docs/dev/project-management/spikes/kyverno-cel/final/inject-timezone.yaml`
    had no `---` line. Commit `5a444ce93` adds it.
->>> 7. Check three env vars of radarr and lidarr
-   `RADARR__API_KEY`, `RADARR__APPLICATION_URL` and `LIDARR_API_KEY` are set in
-   the HelmReleases. The entrypoint of the home-operations images does not
-   read them, as far as its source shows. Verify in a running pod, then remove
-   or rename them.
+>>> 7. Rename the old env vars of the arr apps to the native names
+   The HelmReleases of radarr, radarr-cz, sonarr, sonarr-cz, lidarr and
+   prowlarr set names from the old image entrypoint: `RADARR__API_KEY`,
+   `RADARR__APPLICATION_URL`, `SONARR__API_KEY`, `SONARR__APPLICATION_URL`,
+   `LIDARR_API_KEY` and four `PROWLARR__*` vars. The entrypoint of the
+   home-operations images does not read them, as far as its source shows.
+   Checked on 2026-12-13, read-only: in radarr, radarr-cz, sonarr, sonarr-cz
+   and lidarr the API key in `/config/config.xml` equals the env var. Thus a
+   rename changes no key today. The equal keys do not prove that the apps
+   ignore the old names.
+   Recommended: rename each API key var to `<APP>__AUTH__APIKEY`, so that a
+   rebuilt volume gets the same key (the exporter sidecars and Prowlarr use
+   it). Remove the vars that have no native name. Check the names in the
+   Servarr wiki before the edit.
+   The change restarts six pods. It waits for a decision of the person.
 
 ## Later: parked major upgrades
 
