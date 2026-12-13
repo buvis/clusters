@@ -11,6 +11,12 @@
       "matchDatasources": ["helm"],
       "matchPackageNames": ["kyverno"],
       "allowedVersions": "<3.10.0"
+    },
+    {
+      "description": "The kubernetes Python client major follows the cluster's Kubernetes minor (1.35), and client 37 is a breaking rewrite that buvisctl is not ported to. Hold until the cluster moves and buvisctl is ported; raise the bound in pyproject.toml at the same time.",
+      "matchDatasources": ["pypi"],
+      "matchPackageNames": ["kubernetes"],
+      "allowedVersions": "<36"
     }
   ]
 }

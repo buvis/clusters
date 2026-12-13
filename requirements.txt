@@ -1,5 +1,5 @@
 click
-kubernetes
+kubernetes>=35,<36
 terrapyst
 rich
 jinja2

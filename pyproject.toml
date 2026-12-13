@@ -4,7 +4,10 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "click",
-    "kubernetes",
+    # The client major follows the cluster's Kubernetes minor (1.35). Client 37
+    # is also a breaking rewrite (pydantic models, new transport) that buvisctl
+    # is not ported to. Raise this bound together with the cluster.
+    "kubernetes>=35,<36",
     "terrapyst",
     "rich",
     "jinja2",
