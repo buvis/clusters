@@ -2,6 +2,10 @@
 python = "3.15.3"
 uv = "latest"
 
+[hooks]
+# New clone or laptop: install the pre-commit hook on the first cd into the repo.
+enter = "test -f .git/hooks/pre-commit || pre-commit install"
+
 [env]
 _.path = ["./bin"]
 _.python.venv = { path = ".venv", create = true }
