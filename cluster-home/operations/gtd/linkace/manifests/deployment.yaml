@@ -25,7 +25,7 @@ spec:
           emptyDir: {}
       initContainers:
         - name: write-env-as-app
-          image: linkace/linkace:latest@sha256:11c8c04833d719e129738cdc2be5b98c85591cae5e6a2085b8e1fc393d3f9a39
+          image: linkace/linkace:latest@sha256:1663fc1eac8c3662fd0213eb6c57275669c5e1eac484b5e2cce0afc5bed82130
           workingDir: /app
           command: ["sh", "-lc"]
           args:
