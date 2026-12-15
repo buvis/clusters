@@ -98,7 +98,7 @@ spec:
                     restartPolicy: OnFailure
                     initContainers:
                       - name: wait
-                        image: busybox:1.38@sha256:2d0d9169fc0a3269ef05f24de738404f8dea709fa115a63d6c24190d6a452082
+                        image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
                         command: ["sh", "-c", 'sleep_duration=$\((RANDOM % 901)); for i in $(seq $sleep_duration -1 0); do echo "Will start in: $i seconds"; sleep 1; done']
                     containers:
                       - name: snapshot
