@@ -15,20 +15,20 @@ spec:
     spec:
       initContainers:
         - name: init
-          image: busybox:1.38@sha256:2d0d9169fc0a3269ef05f24de738404f8dea709fa115a63d6c24190d6a452082
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command: ["true"]
           resources: {limits: {cpu: 100m, memory: 16Mi}}
       containers:
         - name: app
-          image: busybox:1.38@sha256:2d0d9169fc0a3269ef05f24de738404f8dea709fa115a63d6c24190d6a452082
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command: ["sleep", "infinity"]
           resources: {limits: {cpu: 100m, memory: 16Mi}}
         - name: gluetun
-          image: busybox:1.38@sha256:2d0d9169fc0a3269ef05f24de738404f8dea709fa115a63d6c24190d6a452082
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command: ["sleep", "infinity"]
           resources: {limits: {cpu: 100m, memory: 16Mi}}
         - name: nolimits
-          image: busybox:1.38@sha256:2d0d9169fc0a3269ef05f24de738404f8dea709fa115a63d6c24190d6a452082
+          image: busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           command: ["sleep", "infinity"]
 ---
 # storageClassName does not exist: PVC stays Pending, no volume is made.
