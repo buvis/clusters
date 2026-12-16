@@ -36,7 +36,7 @@ spec:
   values:
     image:
       repository: buvis/mkdocs-git-sync
-      tag: v0.6.0@sha256:66133702dfb26f7b653b32fa9bb1432256d520dcbbaee9d3ce4948f68c2c8a18
+      tag: v0.6.0@sha256:6dc188b1cab4a0017f2ce2c431f11a36373b719ab95d1e54ff6ba6fbbb41a27c
     securityContext:
       runAsUser: 1001
       runAsNonRoot: true
