@@ -37,31 +37,33 @@ carry no security fix, and Renovate does not automerge a major.
 6. Fix the yamllint warning in the kyverno-cel spike DONE 2026-12-13.
    `docs/dev/project-management/spikes/kyverno-cel/final/inject-timezone.yaml`
    had no `---` line. Commit `5a444ce93` adds it.
->>> 7. Rename the old env vars of the arr apps to the native names
-   The HelmReleases of radarr, radarr-cz, sonarr, sonarr-cz, lidarr and
-   prowlarr set names from the old image entrypoint: `RADARR__API_KEY`,
-   `RADARR__APPLICATION_URL`, `SONARR__API_KEY`, `SONARR__APPLICATION_URL`,
-   `LIDARR_API_KEY` and four `PROWLARR__*` vars. The entrypoint of the
-   home-operations images does not read them, as far as its source shows.
-   Checked on 2026-12-13, read-only: in radarr, radarr-cz, sonarr, sonarr-cz
-   and lidarr the API key in `/config/config.xml` equals the env var. Thus a
-   rename changes no key today. The equal keys do not prove that the apps
-   ignore the old names.
-   Recommended: rename each API key var to `<APP>__AUTH__APIKEY`, so that a
-   rebuilt volume gets the same key (the exporter sidecars and Prowlarr use
-   it). Remove the vars that have no native name. Check the names in the
-   Servarr wiki before the edit.
-   The change restarts six pods. It waits for a decision of the person.
+7. Rename the old env vars of the arr apps to the native names DONE 2026-12-20.
+   Commits `f54c6c11e` (radarr-cz, the canary, 2026-12-13) and `2a95e9fe5`
+   (radarr, sonarr, sonarr-cz, lidarr and prowlarr, 2026-12-17).
+   New names: `<APP>__AUTH__APIKEY` for the API keys, and for prowlarr
+   `PROWLARR__APP__INSTANCENAME`, `PROWLARR__SERVER__PORT`,
+   `PROWLARR__LOG__LEVEL` and `PROWLARR__LOG__ANALYTICSENABLED`. The source
+   of the four apps confirms them. `*__APPLICATION_URL` is removed: the apps
+   have no env var for it.
+   Checked after each rollout: the pod runs, the live API key equals the env
+   var, and the API answers with that key. On 2026-12-20 each `app`
+   container has zero restarts.
+   Effect: these values are now set in Git. A change in the app UI (an API
+   key reset; for prowlarr also port, log level, instance name and
+   analytics) has no effect.
+   The `SABNZBD__*` names in sabnzbd are correct: its entrypoint reads them.
 
 ## Later: parked major upgrades
 
 Do one app at a time. Each upgrade migrates the database one way, so a
 rollback needs the old data: take the snapshot first.
-The prepared branches are in `~/git/src/worktrees/clusters/`. They are not
-pushed. Remove each worktree and branch after its upgrade.
+Renovate keeps the PRs current. State on 2026-12-20: radarr 7.1.1,
+lidarr 4.0.0, tdarr 3.14.00.
+One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
+`feature/tdarr-3`, not pushed). Remove it after the tdarr upgrade.
 
-- [ ] Upgrade radarr and radarr-cz to 7 (#4940)
-  Version 7.1.0 is a build of the develop channel, as the current build is.
+>>> - [ ] Upgrade radarr and radarr-cz to 7 (#4940)
+  The PR follows the develop channel, as the current build does.
   No manifest change is necessary: both apps use SQLite, and their live
   authentication settings stay valid.
   - [ ] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
@@ -78,16 +80,18 @@ pushed. Remove each worktree and branch after its upgrade.
   together.
   tdarr 3 turns authentication on for a new install. The live setting
   `auth: false` is in `/app/configs`, which is not on the PVC. Thus the server
-  needs `env: auth: "false"`. Commit `285fab4b5` on the local branch
+  needs `env: auth: "false"`. The top commit of the local branch
   `feature/tdarr-3` adds it. That rests on the tdarr docs, not on a test.
   - [ ] Cordon each worker that has less than 9 GiB of free image disk
     A tdarr image needs about 5 GiB (estimate), and eviction starts near
     3.4 GiB free. On 2026-12-13: `buvis-worker-03` 5.5 GiB and
     `buvis-worker-04` 5.2 GiB. Measure again before the upgrade.
   - [ ] Take a Longhorn snapshot of `tdarr-config`
-  - [ ] Rebase `feature/tdarr-3` on `master` and push it to `master`
-    It holds both image bumps (3.12.00) and the authentication setting.
-    Renovate then closes #4875 and #4876.
+  - [ ] Push both image bumps and the authentication setting in one push
+    In a checkout of `master`, run:
+    `git cherry-pick origin/renovate/haveagitgat-tdarr-3.x origin/renovate/haveagitgat-tdarr_node-3.x feature/tdarr-3`
+    Then run `git push origin master`. The cherry-pick applied without a
+    conflict on 2026-12-20. Renovate then closes #4875 and #4876.
   - [ ] Check that `tdarr-node` shows as connected in the tdarr UI
     tdarr 3.08 moved to FFmpeg 8. If a flow fails, set `ffmpegVersion: "7"`
     on the node.
