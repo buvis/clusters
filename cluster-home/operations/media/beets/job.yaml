@@ -47,7 +47,7 @@ spec:
         spec:
           containers:
             - name: beets-update
-              image: buvis/kube-exec:latest@sha256:4b2341ee7cabda783565c6f2ebc53d14f462653e669e19353765338ead4a3e03
+              image: buvis/kube-exec:latest@sha256:710c024ab234b0798c69e01c0fd377e08b846182afbaa16999e99ffe747fe878
               env:
                 - name: NAMESPACE
                   value: media
