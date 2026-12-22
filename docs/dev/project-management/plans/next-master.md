@@ -66,12 +66,18 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   The PR follows the develop channel, as the current build does.
   No manifest change is necessary: both apps use SQLite, and their live
   authentication settings stay valid.
+  Checked on 2026-12-22: no blocking upstream issue found for 7.1.1. Radarr
+  7.1.2 is out as a stable release, but its container image is not. Upgrade
+  radarr-cz first (19 MB database), then radarr (81 MB).
+  Longhorn runs in the namespace `storage`. Both apps also write a weekly
+  database backup to `/config/Backups/scheduled` (last one 2026-12-22).
   - [ ] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
   - [ ] Merge #4940
   - [ ] Check that both apps start
 - [ ] Upgrade lidarr to 4 (#5114)
   Version 4.0.0 is a build of the develop channel. No manifest change is
-  necessary.
+  necessary. On 2026-12-22 upstream still marked it as a pre-release, and the
+  newest stable release was 3.1.6. The database is 982 MB.
   - [ ] Take a Longhorn snapshot of `lidarr-config`
   - [ ] Merge #5114
   - [ ] Check that Lidarr starts
@@ -84,8 +90,10 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   `feature/tdarr-3` adds it. That rests on the tdarr docs, not on a test.
   - [ ] Cordon each worker that has less than 9 GiB of free image disk
     A tdarr image needs about 5 GiB (estimate), and eviction starts near
-    3.4 GiB free. On 2026-12-13: `buvis-worker-03` 5.5 GiB and
-    `buvis-worker-04` 5.2 GiB. Measure again before the upgrade.
+    3.4 GiB free. On 2026-12-22 only `buvis-worker-06` had more than 9 GiB
+    (12.6 GiB; the others had 4.0 to 7.9 GiB). Two tdarr images on that one
+    node would leave about 2.6 GiB, so this step does not work until a second
+    worker has the space. Measure again before the upgrade.
   - [ ] Take a Longhorn snapshot of `tdarr-config`
   - [ ] Push both image bumps and the authentication setting in one push
     In a checkout of `master`, run:
