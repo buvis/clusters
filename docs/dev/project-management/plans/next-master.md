@@ -62,19 +62,27 @@ lidarr 4.0.0, tdarr 3.14.00.
 One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
 `feature/tdarr-3`, not pushed). Remove it after the tdarr upgrade.
 
->>> - [ ] Upgrade radarr and radarr-cz to 7 (#4940)
+- [x] Upgrade radarr and radarr-cz to 7 (#4940)
   The PR follows the develop channel, as the current build does.
   No manifest change is necessary: both apps use SQLite, and their live
   authentication settings stay valid.
-  Checked on 2026-12-22: no blocking upstream issue found for 7.1.1. Radarr
-  7.1.2 is out as a stable release, but its container image is not. Upgrade
-  radarr-cz first (19 MB database), then radarr (81 MB).
-  Longhorn runs in the namespace `storage`. Both apps also write a weekly
-  database backup to `/config/Backups/scheduled` (last one 2026-12-22).
-  - [ ] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
-  - [ ] Merge #4940
-  - [ ] Check that both apps start
-- [ ] Upgrade lidarr to 4 (#5114)
+  Done 2026-12-23 with direct commits, not with the PR: `2d520fc37`
+  (radarr-cz, the canary) and `1944b8002` (radarr). Renovate closes #4940.
+  Before: the migration and the restore were rehearsed on copies in isolated
+  pods. After: movies, profiles, indexers and clients are the same as before,
+  zero restarts, no error in the log.
+  Rollback data: the Longhorn snapshots `radarr-cz-config-pre-v7-20261222`
+  and `radarr-config-pre-v7-20261222` (namespace `storage`), and a 6.4.4
+  backup of 2026-12-23 in `/config/Backups/manual` of each app.
+  To roll back one app: suspend its HelmRelease, scale it to 0, replace
+  `radarr.db` with the one from the backup (remove `radarr.db-wal` and
+  `radarr.db-shm`), revert its commit, then resume. Never start 6.4.4 on the
+  migrated database. The rehearsal proved that 6.4.4 runs from the backup.
+  A Longhorn snapshot revert was not tested.
+  - [x] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
+  - [x] Merge #4940
+  - [x] Check that both apps start
+>>> - [ ] Upgrade lidarr to 4 (#5114)
   Version 4.0.0 is a build of the develop channel. No manifest change is
   necessary. On 2026-12-22 upstream still marked it as a pre-release, and the
   newest stable release was 3.1.6. The database is 982 MB.
@@ -107,3 +115,4 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
 - [ ] Turn on tdarr authentication (optional)
   The release notes recommend it. The node then needs an API key from a
   secret (`seededApiKey` on the server, `apiKey` on the node).
+- [ ] Delete the two radarr pre-v7 snapshots after 2027-01-06 if Radarr 7 is stable
