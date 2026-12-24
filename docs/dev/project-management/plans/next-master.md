@@ -122,16 +122,25 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
 - [ ] Remove the dead indexer Demonoid Clone in Prowlarr (waiting for the user)
   Prowlarr reports that it has no definition for it, so it cannot work. In
   the Prowlarr UI: Indexers, Demonoid Clone, Delete.
-- [ ] Decide: keep or remove minio, which holds no data and has no user in Git
-  Found 2026-12-24. The bucket `thanos` is empty since 2025-08-26. quay.io
-  answers 401 for the server image and for `mc`, and Docker Hub has no
-  repository. The last copy is in the image cache of `buvis-worker-04`.
-  Commits `d7db2f652` (Recreate, fixes the failed upgrade) and `c742cd9a6`
-  (pin to that node, no setup job) keep it running. It stops for good when
-  that node drops the image.
-- [ ] Decide: remove the unused exporters of lidarr, radarr, radarr-cz, sonarr and sonarr-cz
-  Git and the Helm manifests no longer have them, but the live objects stay:
-  a container `exporter` in the deployments lidarr, radarr-cz, sonarr and
-  sonarr-cz, and a service `<app>-exporter` for all five. Nothing in Git uses
-  port 7373. The removal restarts the four apps, one at a time. To go back:
-  `kubectl rollout undo`.
+- [x] Decide: keep or remove minio, which holds no data and has no user in Git
+  Answer of the user, 2026-12-24: remove it, with its source, its two secrets
+  and the empty volume. Removed the same day with `e2c2b2c56`: the release,
+  the source, the volume and the leftover TLS secret are gone from the
+  cluster. The two values in the secrets file have their own step below.
+  Reason: the bucket `thanos` was empty since 2025-08-26, and quay.io answers
+  401 for the images.
+- [x] Decide: remove the unused exporters of lidarr, radarr, radarr-cz, sonarr and sonarr-cz
+  Answer of the user, 2026-12-24: remove them now, one app at a time.
+  Done the same day with `kubectl`, not with a commit: Git and the Helm
+  manifests did not have them any more. Removed the container `exporter`
+  (exportarr v2.3.0) from lidarr, radarr-cz, sonarr and sonarr-cz, and the
+  service `<app>-exporter` (ClusterIP, port 7373) of all five apps. After it,
+  each app was healthy with the same health messages as before.
+  To go back: `kubectl -n media rollout undo deploy/<app>`.
+- [ ] Remove the unused minio secrets from the home cluster secrets file (waiting for the user)
+  The file needs the GPG key of the user, and the agent sandbox blocks it.
+  Do not edit the file by hand: a wrong checksum stops Flux. The values do no
+  harm while they stay. In a normal terminal, in this repository, run:
+  `sops unset cluster-home/operations/flux-system/extras/cluster-secrets.yaml '["stringData"]["SECRET_MINIO_ROOT_PASSWORD"]'`
+  `sops unset cluster-home/operations/flux-system/extras/cluster-secrets.yaml '["stringData"]["SECRET_MINIO_THANOS_SECRET_KEY"]'`
+  Then commit and push that file.
