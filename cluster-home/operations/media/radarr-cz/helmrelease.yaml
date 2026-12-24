@@ -55,6 +55,8 @@ spec:
               tag: 7.1.1.11035@sha256:413f77b7d1620fab6cf6910f1872d86326d0f18bb6eef9c5c98cdbb497670a2c
             env:
               RADARR__AUTH__APIKEY: ${SECRET_RADARR_CZ_API_KEY}
+              # Ingress, then the service names that Prowlarr and Jellyseerr use
+              RADARR__SERVER__ALLOWEDHOSTS: radarr-cz.buvis.net,radarr-cz-app,radarr-cz-app.media,radarr-cz-app.media.svc,radarr-cz-app.media.svc.cluster.local
             resources:
               requests:
                 cpu: 10m
