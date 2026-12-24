@@ -36,12 +36,15 @@ spec:
     # The volume is RWO: a rolling update deadlocks when the new pod lands on another node
     deploymentUpdate:
       type: Recreate
+    # quay.io no longer serves the minio images (401 since 2026-12-24 or earlier).
+    # Only this node still has the server image in its cache.
+    nodeSelector:
+      kubernetes.io/hostname: buvis-worker-04
     rootUser: root
     rootPassword: ${SECRET_MINIO_ROOT_PASSWORD}
-    users:
-      - accessKey: thanos
-        secretKey: ${SECRET_MINIO_THANOS_SECRET_KEY}
-        policy: readwrite
+    # Empty on purpose: the setup job needs the mc image, which is gone too.
+    # The bucket and the user "thanos" already exist on the volume.
+    users: []
     persistence:
       enabled: true
       existingClaim: minio-buckets
@@ -65,9 +68,4 @@ spec:
         cpu: 25m
       limits:
         memory: 1500Mi
-    buckets:
-      - name: thanos
-        policy: public
-        purge: true
-        versioning: false
-        objectlocking: false
+    buckets: []
