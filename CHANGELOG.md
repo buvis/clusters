@@ -26,6 +26,7 @@
 - **media**: restore qBittorrent's VPN tunnel after a sidecar restart
 - **media**: keep qBittorrent's VPN-B port when only qBittorrent restarts
 - **vpn**: keep WireGuard private keys out of pod specs by reading them from Secrets
+- **minio**: stop the old pod before the new one starts, so an upgrade no longer hangs on the shared volume
 
 ### Removed
 
