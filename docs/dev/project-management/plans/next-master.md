@@ -82,14 +82,14 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   - [x] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
   - [x] Merge #4940
   - [x] Check that both apps start
->>> - [ ] Upgrade lidarr to 4 (#5114)
+>>> - [ ] Upgrade lidarr to 4 (#5114) (waiting for a stable release 4 of Lidarr)
   Version 4.0.0 is a build of the develop channel. No manifest change is
-  necessary. On 2026-12-22 upstream still marked it as a pre-release, and the
+  necessary. On 2026-12-24 upstream still marked it as a pre-release, and the
   newest stable release was 3.1.6. The database is 982 MB.
   - [ ] Take a Longhorn snapshot of `lidarr-config`
   - [ ] Merge #5114
   - [ ] Check that Lidarr starts
-- [ ] Upgrade tdarr to 3 (#4875 and #4876)
+- [ ] Upgrade tdarr to 3 (#4875 and #4876) (waiting for PRD 00009, worker disk headroom)
   Do not merge #4875 or #4876 alone: the server and the node must change
   together.
   tdarr 3 turns authentication on for a new install. The live setting
@@ -115,4 +115,23 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
 - [ ] Turn on tdarr authentication (optional)
   The release notes recommend it. The node then needs an API key from a
   secret (`seededApiKey` on the server, `apiKey` on the node).
-- [ ] Delete the two radarr pre-v7 snapshots after 2027-01-06 if Radarr 7 is stable
+- [ ] Delete the two radarr pre-v7 snapshots if Radarr 7 is stable (waiting for 2027-01-06)
+- [ ] Renew the Trakt login of the list Weekly Top in radarr (waiting for the user)
+  Trakt answers 401. It failed the same way before the upgrade to 7. In the
+  radarr UI: Settings, Import Lists, Weekly Top, sign in to Trakt, Test, Save.
+- [ ] Remove the dead indexer Demonoid Clone in Prowlarr (waiting for the user)
+  Prowlarr reports that it has no definition for it, so it cannot work. In
+  the Prowlarr UI: Indexers, Demonoid Clone, Delete.
+- [ ] Decide: keep or remove minio, which holds no data and has no user in Git
+  Found 2026-12-24. The bucket `thanos` is empty since 2025-08-26. quay.io
+  answers 401 for the server image and for `mc`, and Docker Hub has no
+  repository. The last copy is in the image cache of `buvis-worker-04`.
+  Commits `d7db2f652` (Recreate, fixes the failed upgrade) and `c742cd9a6`
+  (pin to that node, no setup job) keep it running. It stops for good when
+  that node drops the image.
+- [ ] Decide: remove the unused exporters of lidarr, radarr, radarr-cz, sonarr and sonarr-cz
+  Git and the Helm manifests no longer have them, but the live objects stay:
+  a container `exporter` in the deployments lidarr, radarr-cz, sonarr and
+  sonarr-cz, and a service `<app>-exporter` for all five. Nothing in Git uses
+  port 7373. The removal restarts the four apps, one at a time. To go back:
+  `kubectl rollout undo`.
