@@ -1,7 +1,18 @@
 # Renovate PR triage of 2026-12-13
 
-The safe changes are on `master`. The three major upgrades are parked: they
-carry no security fix, and Renovate does not automerge a major.
+State on 2026-12-25: the safe changes and Radarr 7 are on `master` and live.
+Lidarr 4 and tdarr 3 are parked: they carry no security fix, and Renovate does
+not automerge a major.
+
+Start here, in a new session:
+
+- Check first if the Cloudflare token exists (command in its step). If it
+  does, run PRD 00004 next: it has a deadline. If not, remind the user, and
+  continue with the current step.
+- Skip each step that says `(waiting for ...)` until that thing has happened.
+- Rule of the user: "whatever you do must be reversible and safe".
+  Change one app at a time, know the way back first, stop at the first failure.
+- A push to `master` deploys to the live cluster through Flux.
 
 1. Land oauthlib 4.0.1 and the hold on the kubernetes Python client DONE 2026-12-13.
    Commits `5b5f1c583` and `710dd6e99` on `master`. #4511 is closed.
@@ -53,12 +64,12 @@ carry no security fix, and Renovate does not automerge a major.
    analytics) has no effect.
    The `SABNZBD__*` names in sabnzbd are correct: its entrypoint reads them.
 
-## Later: parked major upgrades
+## Open work and parked major upgrades
 
-Do one app at a time. Each upgrade migrates the database one way, so a
-rollback needs the old data: take the snapshot first.
-Renovate keeps the PRs current. State on 2026-12-20: radarr 7.1.1,
-lidarr 4.0.0, tdarr 3.14.00.
+For the upgrades: do one app at a time. Each upgrade migrates the database one
+way, so a rollback needs the old data: take the snapshot first.
+Renovate keeps the PRs current. Versions on 2026-12-20: lidarr 4.0.0,
+tdarr 3.14.00.
 One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
 `feature/tdarr-3`, not pushed). Remove it after the tdarr upgrade.
 
@@ -67,7 +78,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   No manifest change is necessary: both apps use SQLite, and their live
   authentication settings stay valid.
   Done 2026-12-23 with direct commits, not with the PR: `2d520fc37`
-  (radarr-cz, the canary) and `1944b8002` (radarr). Renovate closes #4940.
+  (radarr-cz, the canary) and `1944b8002` (radarr). Renovate closed #4940.
   Before: the migration and the restore were rehearsed on copies in isolated
   pods. After: movies, profiles, indexers and clients are the same as before,
   zero restarts, no error in the log.
@@ -82,14 +93,49 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   - [x] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
   - [x] Merge #4940
   - [x] Check that both apps start
->>> - [ ] Upgrade lidarr to 4 (#5114) (waiting for a stable release 4 of Lidarr)
+- [ ] Add the Cloudflare token to the home secrets file before 2026-12-29 (waiting for the user)
+  Checked 2026-12-25: the token is not in the file and not in the cluster.
+  PRD 00004 cannot start without it. The file needs the GPG key of the user;
+  the agent sandbox blocks it. The user does this in a normal terminal:
+  1. In the Cloudflare dashboard, create an API token with the permission
+     Zone, DNS, Edit for the zone `buvis.net` only.
+  2. Run `sops cluster-home/operations/flux-system/extras/cluster-secrets.yaml`.
+  3. Under `stringData`, add the key `SECRET_CLOUDFLARE_DNS_TOKEN` with the
+     token as its value.
+  4. In the same editor, delete the two `SECRET_MINIO_*` lines. This also
+     finishes the step "Remove the unused minio secrets".
+  5. Save, then commit and push that file.
+  An agent checks the result without printing the value. This prints `true`:
+  `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
+- [ ] Run PRD 00004 acme-dns01-cloudflare (waiting for the Cloudflare token)
+  Urgent: the certificates renew from 2026-12-29 and expire from 2027-01-28.
+  The PRD expects each renewal through HTTP-01 to fail. On 2026-12-25
+  `gtd/bim-crt` and `security/proxy-outpost-tls` were not ready, each after 19
+  failed attempts. `windmill/windmill-crt` is ready (revision 1), so the
+  re-issue task of the PRD skips it.
+  Run: `/autopilot:run-autopilot 00004-acme-dns01-cloudflare-v1.md`
+  Without the file name, autopilot selects a PRD itself.
+>>> - [ ] Run PRD 00009 worker-disk-headroom
+  Nothing blocks this one. It builds a kubelet policy, a read-only disk check
+  and a runbook. It changes no live node.
+  Run: `/autopilot:run-autopilot 00009-worker-disk-headroom-v1.md`
+  Without the file name, autopilot selects a PRD itself.
+- [ ] Roll out the worker disk policy with the runbook of PRD 00009
+  This changes live Talos nodes, one worker at a time. Ask the user for a go
+  and a maintenance window first.
+- [ ] Upgrade lidarr to 4 (#5114) (waiting for a stable release 4 of Lidarr)
   Version 4.0.0 is a build of the develop channel. No manifest change is
   necessary. On 2026-12-24 upstream still marked it as a pre-release, and the
   newest stable release was 3.1.6. The database is 982 MB.
+  Check: `gh api repos/Lidarr/Lidarr/releases --jq '.[0:4][] | [.tag_name, .prerelease] | @tsv'`
+  This upgrade is not approved yet. When release 4 is stable, rehearse the
+  migration on a copy as for radarr, then ask the user for a go.
   - [ ] Take a Longhorn snapshot of `lidarr-config`
   - [ ] Merge #5114
   - [ ] Check that Lidarr starts
-- [ ] Upgrade tdarr to 3 (#4875 and #4876) (waiting for PRD 00009, worker disk headroom)
+- [ ] Upgrade tdarr to 3 (#4875 and #4876) (waiting for the worker disk rollout)
+  The files of PRD 00009 alone free no disk: the rollout step must be done.
+  This upgrade is not approved yet. Ask the user for a go first.
   Do not merge #4875 or #4876 alone: the server and the node must change
   together.
   tdarr 3 turns authentication on for a new install. The live setting
@@ -107,7 +153,9 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
     In a checkout of `master`, run:
     `git cherry-pick origin/renovate/haveagitgat-tdarr-3.x origin/renovate/haveagitgat-tdarr_node-3.x feature/tdarr-3`
     Then run `git push origin master`. The cherry-pick applied without a
-    conflict on 2026-12-20. Renovate then closes #4875 and #4876.
+    conflict on 2026-12-20. Renovate rebased both branches since then, so
+    fetch first and look at the result before the push. Renovate then closes
+    #4875 and #4876.
   - [ ] Check that `tdarr-node` shows as connected in the tdarr UI
     tdarr 3.08 moved to FFmpeg 8. If a flow fails, set `ffmpegVersion: "7"`
     on the node.
@@ -116,6 +164,9 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   The release notes recommend it. The node then needs an API key from a
   secret (`seededApiKey` on the server, `apiKey` on the node).
 - [ ] Delete the two radarr pre-v7 snapshots if Radarr 7 is stable (waiting for 2027-01-06)
+  First check that both apps run without errors. Both snapshots existed on
+  2026-12-25. The deletion is final. Run:
+  `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n storage delete snapshots.longhorn.io radarr-config-pre-v7-20261222 radarr-cz-config-pre-v7-20261222`
 - [ ] Renew the Trakt login of the list Weekly Top in radarr (waiting for the user)
   Trakt answers 401. It failed the same way before the upgrade to 7. In the
   radarr UI: Settings, Import Lists, Weekly Top, sign in to Trakt, Test, Save.
