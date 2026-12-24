@@ -57,6 +57,8 @@ spec:
               PUID: "568"
               PGID: "568"
               SONARR__AUTH__APIKEY: ${SECRET_SONARR_CZ_API_KEY}
+              # Ingress, then the service names that Prowlarr and Jellyseerr use
+              SONARR__SERVER__ALLOWEDHOSTS: sonarr-cz.buvis.net,sonarr-cz-app,sonarr-cz-app.media,sonarr-cz-app.media.svc,sonarr-cz-app.media.svc.cluster.local
             resources:
               requests:
                 cpu: 10m
