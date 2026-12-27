@@ -6,9 +6,8 @@ not automerge a major.
 
 Start here, in a new session:
 
-- Check first if the Cloudflare token exists (command in its step). If it
-  does, run PRD 00004 next: it has a deadline. If not, remind the user, and
-  continue with the current step.
+- PRD 00004 comes first: it has a deadline, and its Cloudflare token is live
+  since 2026-12-27. Check that no other session runs it already.
 - Skip each step that says `(waiting for ...)` until that thing has happened.
 - Rule of the user: "whatever you do must be reversible and safe".
   Change one app at a time, know the way back first, stop at the first failure.
@@ -93,9 +92,10 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   - [x] Take a Longhorn snapshot of `radarr-config` and `radarr-cz-config`
   - [x] Merge #4940
   - [x] Check that both apps start
-- [ ] Add the Cloudflare token to the home secrets file before 2026-12-29 (waiting for the user)
-  Wait check: `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq -e '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
-  Checked 2026-12-25: the token is not in the file and not in the cluster.
+- [x] Add the Cloudflare token to the home secrets file before 2026-12-29
+  Done 2026-12-27 with `54649b910`: the token is live in the cluster, and the
+  two minio secrets are gone. Cloudflare accepts the token for `buvis.net`.
+  It has DNS Edit and Zone Read, for that zone only, with no expiration.
   PRD 00004 cannot start without it. The file needs the GPG key of the user;
   the agent sandbox blocks it. The user does this in a normal terminal:
   1. In the Cloudflare dashboard (profile, API tokens), create a user token
@@ -109,8 +109,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   An agent can commit and push the encrypted file.
   An agent checks the result without printing the value. This prints `true`:
   `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
-- [ ] Run PRD 00004 acme-dns01-cloudflare (waiting for the Cloudflare token)
-  Wait check: `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq -e '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
+>>> - [ ] Run PRD 00004 acme-dns01-cloudflare
   Urgent: the certificates renew from 2026-12-29 and expire from 2027-01-28.
   The PRD expects each renewal through HTTP-01 to fail. On 2026-12-25
   `gtd/bim-crt` and `security/proxy-outpost-tls` were not ready, each after 19
@@ -118,7 +117,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   re-issue task of the PRD skips it.
   Run: `/autopilot:run-autopilot 00004-acme-dns01-cloudflare-v1.md`
   Without the file name, autopilot selects a PRD itself.
->>> - [ ] Run PRD 00009 worker-disk-headroom
+- [ ] Run PRD 00009 worker-disk-headroom
   Nothing blocks this one. It builds a kubelet policy, a read-only disk check
   and a runbook. It changes no live node.
   Run: `/autopilot:run-autopilot 00009-worker-disk-headroom-v1.md`
@@ -196,8 +195,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   service `<app>-exporter` (ClusterIP, port 7373) of all five apps. After it,
   each app was healthy with the same health messages as before.
   To go back: `kubectl -n media rollout undo deploy/<app>`.
-- [ ] Remove the unused minio secrets from the home cluster secrets file (waiting for the user)
-  Wait check: `test -f cluster-home/operations/flux-system/extras/cluster-secrets.yaml && ! grep -q SECRET_MINIO_ cluster-home/operations/flux-system/extras/cluster-secrets.yaml`
+- [x] Remove the unused minio secrets from the home cluster secrets file
   The file needs the GPG key of the user, and the agent sandbox blocks it.
   Do not edit the file by hand: a wrong checksum stops Flux. The values do no
   harm while they stay. In a normal terminal, in this repository, run:
