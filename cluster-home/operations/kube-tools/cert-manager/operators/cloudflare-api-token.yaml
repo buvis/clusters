@@ -1,0 +1,10 @@
+---
+# Referenced by secretKeyRef so the key stays out of pod and ReplicaSet specs.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cloudflare-api-token
+  namespace: kube-tools
+type: Opaque
+stringData:
+  api-token: "${SECRET_CLOUDFLARE_DNS_TOKEN}"

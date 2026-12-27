@@ -26,6 +26,7 @@
 - **media**: restore qBittorrent's VPN tunnel after a sidecar restart
 - **media**: keep qBittorrent's VPN-B port when only qBittorrent restarts
 - **vpn**: keep WireGuard private keys out of pod specs by reading them from Secrets
+- **cert-manager**: issue certificates with DNS-01 so Cloudflare origin timeouts no longer block renewals
 
 ### Removed
 
