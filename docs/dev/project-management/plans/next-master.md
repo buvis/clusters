@@ -94,6 +94,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   - [x] Merge #4940
   - [x] Check that both apps start
 - [ ] Add the Cloudflare token to the home secrets file before 2026-12-29 (waiting for the user)
+  Wait check: `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq -e '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
   Checked 2026-12-25: the token is not in the file and not in the cluster.
   PRD 00004 cannot start without it. The file needs the GPG key of the user;
   the agent sandbox blocks it. The user does this in a normal terminal:
@@ -109,6 +110,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   An agent checks the result without printing the value. This prints `true`:
   `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
 - [ ] Run PRD 00004 acme-dns01-cloudflare (waiting for the Cloudflare token)
+  Wait check: `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq -e '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
   Urgent: the certificates renew from 2026-12-29 and expire from 2027-01-28.
   The PRD expects each renewal through HTTP-01 to fail. On 2026-12-25
   `gtd/bim-crt` and `security/proxy-outpost-tls` were not ready, each after 19
@@ -125,6 +127,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   This changes live Talos nodes, one worker at a time. Ask the user for a go
   and a maintenance window first.
 - [ ] Upgrade lidarr to 4 (#5114) (waiting for a stable release 4 of Lidarr)
+  Wait check: `gh api repos/Lidarr/Lidarr/releases --jq '.[] | select(.prerelease | not) | .tag_name' | grep -q '^v4'`
   Version 4.0.0 is a build of the develop channel. No manifest change is
   necessary. On 2026-12-24 upstream still marked it as a pre-release, and the
   newest stable release was 3.1.6. The database is 982 MB.
@@ -135,6 +138,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   - [ ] Merge #5114
   - [ ] Check that Lidarr starts
 - [ ] Upgrade tdarr to 3 (#4875 and #4876) (waiting for the worker disk rollout)
+  Wait check: `grep -q '^- \[x\] Roll out the worker disk policy' docs/dev/project-management/plans/next-master.md`
   The files of PRD 00009 alone free no disk: the rollout step must be done.
   This upgrade is not approved yet. Ask the user for a go first.
   Do not merge #4875 or #4876 alone: the server and the node must change
@@ -165,13 +169,16 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   The release notes recommend it. The node then needs an API key from a
   secret (`seededApiKey` on the server, `apiKey` on the node).
 - [ ] Delete the two radarr pre-v7 snapshots if Radarr 7 is stable (waiting for 2027-01-06)
+  Wait check: `test "$(date +%Y%m%d)" -ge 20270106`
   First check that both apps run without errors. Both snapshots existed on
   2026-12-25. The deletion is final. Run:
   `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n storage delete snapshots.longhorn.io radarr-config-pre-v7-20261222 radarr-cz-config-pre-v7-20261222`
 - [ ] Renew the Trakt login of the list Weekly Top in radarr (waiting for the user)
+  Wait check: false
   Trakt answers 401. It failed the same way before the upgrade to 7. In the
   radarr UI: Settings, Import Lists, Weekly Top, sign in to Trakt, Test, Save.
 - [ ] Remove the dead indexer Demonoid Clone in Prowlarr (waiting for the user)
+  Wait check: false
   Prowlarr reports that it has no definition for it, so it cannot work. In
   the Prowlarr UI: Indexers, Demonoid Clone, Delete.
 - [x] Decide: keep or remove minio, which holds no data and has no user in Git
@@ -190,6 +197,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   each app was healthy with the same health messages as before.
   To go back: `kubectl -n media rollout undo deploy/<app>`.
 - [ ] Remove the unused minio secrets from the home cluster secrets file (waiting for the user)
+  Wait check: `test -f cluster-home/operations/flux-system/extras/cluster-secrets.yaml && ! grep -q SECRET_MINIO_ cluster-home/operations/flux-system/extras/cluster-secrets.yaml`
   The file needs the GPG key of the user, and the agent sandbox blocks it.
   Do not edit the file by hand: a wrong checksum stops Flux. The values do no
   harm while they stay. In a normal terminal, in this repository, run:
