@@ -97,14 +97,15 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   Checked 2026-12-25: the token is not in the file and not in the cluster.
   PRD 00004 cannot start without it. The file needs the GPG key of the user;
   the agent sandbox blocks it. The user does this in a normal terminal:
-  1. In the Cloudflare dashboard, create an API token with the permission
-     Zone, DNS, Edit for the zone `buvis.net` only.
-  2. Run `sops cluster-home/operations/flux-system/extras/cluster-secrets.yaml`.
-  3. Under `stringData`, add the key `SECRET_CLOUDFLARE_DNS_TOKEN` with the
-     token as its value.
-  4. In the same editor, delete the two `SECRET_MINIO_*` lines. This also
-     finishes the step "Remove the unused minio secrets".
-  5. Save, then commit and push that file.
+  1. In the Cloudflare dashboard (profile, API tokens), create a user token
+     from the template "Edit zone DNS". Add the permission Zone, Read:
+     cert-manager needs it to find the zone. Zone `buvis.net` only, no
+     expiration, no IP filter.
+  2. Copy the token. In this repository, run (tested on a dummy file):
+     `pbpaste | tr -d '[:space:]' | jq -Rs . | sops set --value-stdin cluster-home/operations/flux-system/extras/cluster-secrets.yaml '["stringData"]["SECRET_CLOUDFLARE_DNS_TOKEN"]'`
+  3. Run the two `sops unset` commands of the step "Remove the unused minio
+     secrets".
+  An agent can commit and push the encrypted file.
   An agent checks the result without printing the value. This prints `true`:
   `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
 - [ ] Run PRD 00004 acme-dns01-cloudflare (waiting for the Cloudflare token)
