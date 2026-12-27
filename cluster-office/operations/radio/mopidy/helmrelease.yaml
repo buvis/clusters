@@ -29,7 +29,7 @@ spec:
   values:
     image:
       repository: ghcr.io/buvis/mopidy
-      tag: v3.70.0@sha256:6ae60463c9646f73bc939147ea8e99278c0c14c943ec5a777ea6756b1069f55d
+      tag: v3.70.0@sha256:83b984a9617a4fa6ae8d575c596ba13c675839a7e151141fa1cf74af85bc3cf1
     service:
       main:
         enabled: true
