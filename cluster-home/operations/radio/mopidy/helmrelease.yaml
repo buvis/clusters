@@ -38,7 +38,7 @@ spec:
   values:
     image:
       repository: ghcr.io/buvis/mopidy
-      tag: v3.70.0@sha256:7cfd9e1f58129514d947f57f21cdf8a6de728ddc4e4b868e352fd4a196ffb711
+      tag: v3.70.0@sha256:44d0a3f48fe1e9f56c652fade1eb8f46bee9eb5e4baecdb5b706722d40d918fa
     resources:
       requests:
         cpu: 50m
