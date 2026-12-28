@@ -2,16 +2,17 @@
 set -euo pipefail
 
 talos="$(dirname "$0")/../infrastructure/talos"
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
 
 usage() {
-  echo "usage: $0 [policy|gate]" >&2
+  echo "usage: $0 [policy|gate|rollout]" >&2
   exit 2
 }
 
 [ "$#" -le 1 ] || usage
 section="${1-all}"
 case "$section" in
-  policy | gate) ;;
+  policy | gate | rollout) ;;
   all) [ "$#" -eq 0 ] || usage ;;
   *) usage ;;
 esac
@@ -498,11 +499,17 @@ gate() {
   check "gate issues no write in any case" no_write
 }
 
+# shellcheck source=worker-disk-policy-rollout.sh
+. "$(dirname "$0")/worker-disk-policy-rollout.sh"
+
 if [ "$section" = all ] || [ "$section" = policy ]; then
   policy
 fi
 if [ "$section" = all ] || [ "$section" = gate ]; then
   gate
+fi
+if [ "$section" = all ] || [ "$section" = rollout ]; then
+  rollout
 fi
 
 exit "$failed"
