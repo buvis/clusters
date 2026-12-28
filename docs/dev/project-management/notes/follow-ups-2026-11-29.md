@@ -85,12 +85,16 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       `SECRET_BIM_REPO_CREDENTIALS`, bim.buvis.net, folder `notes`) and the
       clone works. The build still fails in the mkdocs-zettelkasten plugin:
       see item 20.
-- [ ] 14. **Fix the windmill certificate.** The HTTP-01 challenge for
+- [x] 14. **Fix the windmill certificate.** The HTTP-01 challenge for
       `windmill.bobiste.cz` has been pending for 222 days. The name resolves to
       Cloudflare proxy addresses, so the challenge never reaches the cluster.
       Cause (2026-12-05): the TLS host was an old leftover; the ingress serves
       windmill.buvis.net. Fixed to that host. Issuance now fails like every
       other new order: item 18 (PRD 00004).
+      Done 2026-12-28: PRD 00004 moved the issuers to DNS-01. `windmill-crt`
+      was already Ready since 2026-12-07 (valid to 2027-03-07), so it was
+      skipped. The leftover pending Challenge for `windmill.bobiste.cz` was
+      deleted, and its solver pod, Service and Ingress are gone.
 - [ ] 15. **Remove the test-private leftovers.** The Secret
       `koolna/test-private-git` (created 2026-04-14, no owner) still holds a
       GitHub PAT that no workspace uses now. The same PAT sits in the
@@ -147,11 +151,17 @@ scale the nine to zero, wait 15 minutes, start one at a time.
       Shipped 2026-12-06. The next scheduled Job reported both services playing
       and exited 0 at 14:38 UTC. Both historical pods retained their original UIDs.
       See the [delivery report](../autopilot/reports/00005-radio-watchdog-recovery-window-v1-delivery.md).
-- [ ] 18. **ACME HTTP-01 fails for every new order.** Since 2026-12-05 Let's
+- [x] 18. **ACME HTTP-01 fails for every new order.** Since 2026-12-05 Let's
       Encrypt's secondary validation gets a Cloudflare 522 for every
       `*.buvis.net` host. All other certificates renew from 2026-12-29 and
       expire from 2027-01-28. Fix: PRD 00004 (DNS-01 through Cloudflare).
       It waits for `SECRET_CLOUDFLARE_DNS_TOKEN` (maintainer, SOPS).
+      Done 2026-12-28: PRD 00004 moved both ClusterIssuers to DNS-01 through
+      Cloudflare. `bim-crt` was issued at 05:41 UTC and `proxy-outpost-tls`
+      (25 hosts) by 07:04 UTC, both valid to 2027-03-28. All 29 Certificates
+      are Ready. First unattended renewals, the first proof for the others:
+      `ntfy-crt` 2026-12-29 03:02 UTC, `linkace-crt` 03:52 UTC, most others
+      from 2026-12-30 00:29 UTC.
 - [ ] 19. **Split the Flux root Kustomization from the apps**, so a new
       `SECRET_*` key no longer stalls every Kustomization. Next: spike
       `spikes/flux-layout-split/SPEC.md`.
