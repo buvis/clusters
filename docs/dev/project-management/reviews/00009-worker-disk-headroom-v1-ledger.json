@@ -1,0 +1,122 @@
+[
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "The runbook makes a gate PASS a precondition for applying the policy. A worker too full to pass cannot receive the GC policy that would free space.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:169",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "The replay table omits the tested Tdarr version 2.96.01.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:403",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "The eviction comparison discards event identity and count, so a repeated event can compare equal to its baseline.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:102",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "Missing boot IDs compare equal when absent from both observations.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:133",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "Setup uses the default temporary directory, which TMPDIR can place inside the checkout.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:62",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "The kubectl stub normalizes separate and joined context arguments, so the test cannot enforce the single-word context flag.",
+  "file": "cluster-home/tests/worker-disk-policy.sh:199",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "refuses_any reruns the gate for each acceptable diagnostic.",
+  "file": "cluster-home/tests/worker-disk-policy.sh:271",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "The policy test discards a worker-patch parser failure with an unconditional success fallback.",
+  "file": "cluster-home/tests/worker-disk-policy.sh:94",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "🟡",
+  "issue": "The write stubs produce no realistic output, so no test shows that the two Talos writes never print a secret.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:270",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "⚪",
+  "issue": "The health check never compares the effective kubelet values after the canary.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:131",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "⚪",
+  "issue": "The rollback needs a whole-config digest, which is stricter than the spec.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:469",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "⚪",
+  "issue": "The runbook gives no method to measure PEAK_MIB for other images.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:402",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "⚪",
+  "issue": "No step confirms log retention or reviews canary timing before the next worker.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:379",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "⚪",
+  "issue": "The gate checks only evictionHard, not a stricter evictionSoft threshold.",
+  "file": "cluster-home/infrastructure/talos/check-worker-disk.sh:60",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 1,
+  "disposition": "discarded",
+  "severity": "⚪",
+  "issue": "Another writer can change the config between the final read and rollback. The approved design accepts this.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:14",
+  "reason": "single-voice"
+ }
+]

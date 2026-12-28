@@ -161,3 +161,19 @@
 {"id":"d863f9fa","ended_at":1798473102,"elapsed_s":184,"outcome":"ok","detail":null}
 {"id":"7d7f387b","ended_at":1798473409,"elapsed_s":5433,"outcome":"ok","detail":"closed-by: commit 08f2a3315a258e247774f2eeb4cc65c90edc0788"}
 {"kind":"handoff","site":"build","edge":"leave","at":1798473409,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798473514,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
+{"id":"3928d89e","kind":"bob","task":"review-wdh00009-c1","queued_at":1798473658,"prompt_bytes":13615}
+{"id":"3140eb68","kind":"carl","task":"review-wdh00009-c1","queued_at":1798473658,"prompt_bytes":6597}
+{"id":"298f6c95","kind":"carl","task":"review-wdh00009-c1","queued_at":1798473999,"detail":"retry of 3140eb68"}
+{"id":"3140eb68","ended_at":1798474009,"elapsed_s":351,"outcome":"error","detail":"exit 1"}
+{"id":"298f6c95","ended_at":1798474010,"elapsed_s":11,"outcome":"error","detail":"retry: exit 1"}
+{"id":"3928d89e","ended_at":1798492323,"elapsed_s":18665,"outcome":"ok","detail":null}
+{"id":"3928d89e","ended_at":1798492385,"elapsed_s":18727,"outcome":"ok","detail":null}
+{"id":"298f6c95","ended_at":1798492385,"elapsed_s":18386,"outcome":"error","detail":null}
+{"id":"fe4da2a7","kind":"tess","task":"5","queued_at":1798492440,"prompt_bytes":38258}
+{"id":"fe4da2a7","ended_at":1798494401,"elapsed_s":1961,"outcome":"killed","detail":"work on disk accepted after review"}
+{"id":"745216cb","kind":"ivan","task":"5","queued_at":1798494526,"prompt_bytes":6034}
+{"id":"745216cb","ended_at":1798496354,"elapsed_s":1828,"outcome":"killed","detail":"work on disk verified by the coordinator"}
+{"id":"72c1d893","kind":"pat","task":"5","queued_at":1798496491,"prompt_bytes":38896}
+{"id":"72c1d893","ended_at":1798496897,"elapsed_s":406,"outcome":"error","detail":"runner login failed; reviewed by native agent"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798497219,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
