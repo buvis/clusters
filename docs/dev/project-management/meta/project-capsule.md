@@ -1,6 +1,6 @@
 # Project Capsule: buvis/clusters (cluster-home)
 
-Generated: 2026-12-05
+Generated: 2026-12-27
 
 ## Key Invariants
 
@@ -31,32 +31,30 @@ Generated: 2026-12-05
 
 ## Active Work
 
-### Batch 202612051542
-- [x] 00003-cluster-hygiene-v1 (1 cycle)
-- [x] 00005-radio-watchdog-recovery-window-v1 (2 cycles)
-- [ ] 00002-longhorn-gated-upgrades-v1 (backlog, outside this run)
-- [ ] 00004-acme-dns01-cloudflare-v1 (backlog, outside this run)
-- [ ] 00006-qbrr-to-qui-v1 (backlog, outside this run)
+### Batch 202612271743
+- [ ] 00004-acme-dns01-cloudflare-v1 (wip; deadline: renewals start 2026-12-29, expiry from 2027-01-28)
+- [ ] 00002-longhorn-gated-upgrades-v1, 00006-qbrr-to-qui-v1, 00007-flux-layout-split-v1, 00009-worker-disk-headroom-v1, 00010-kyverno-cel-migration-v1 (backlog, outside this run)
+- 00011-flux-layout-split-office-v1 is on hold.
 
-Observations: PRD 00005 delivered and verified. This run closes only PRD 00005. Other PRDs remain in the backlog. Closure records are published by the parent from its delivery checkout.
+Observations: this run closes only PRD 00004. The worktree plan `plans/next-master.md` puts PRD 00009 next.
 
 ## Related context
 
-- engram repo and portfolio topic `Radio watchdog recovery window` refreshed 2026-12-05: current PRD is the relevant result; other portfolio hits unrelated.
-- Portfolio status exits 1: stale and dead rows exist (transcripts dead=18652); do not treat absent hits as evidence.
-- Review harvest skipped: no relevant PRD 00005 reviews yet. Native task restore reports no_tasks_dir; canonical workflow tasks use statectl.
+- Topic `ACME DNS-01 through Cloudflare`, 2026-12-27: repo and portfolio scopes return only PRD 00004 itself (`prds/wip/00004-acme-dns01-cloudflare-v1.md:8-57`, 0.0328 to 0.0154). No prior DNS-01 work exists.
+- `notes/follow-ups-2026-11-29.md` items 14 (windmill certificate) and 18 (HTTP-01 fails) are the records that PRD 00004 closes.
+- Portfolio status exits 1: stale and dead rows exist (transcripts dead=28110); do not treat absent hits as evidence.
 
 ## GitHub State
 
-- 0 open issues.
-- Open PRs: #5095 pin flux controller digests (automerge), #4940 radarr v7, #4876/#4875 tdarr v3 (manual), #4511 lock file maintenance (stale, blocked).
-- PR checks on master green 2026-12-05; last failed master workflow is 2026-05-07 (GitHub 504, transient).
+- 1 open issue: #5118 (lock file maintenance PR stuck; the old PR #4511 is closed since).
+- Open PRs: #5186 non-major patches (automerge), #5114 lidarr v4, #4876/#4875 tdarr v3 (majors, manual, parked in the worktree plan).
+- PR check on master green 2026-12-27; last failed master workflow is 2026-05-07 (GitHub 504, transient).
 
 ## Project Health
 
 - Master pushes bypass the required `lint` check by design (admin exemption); lint also runs on push to `master` since 2026-12-05.
 - VPN verified 2026-12-04: routed apps egress via the VPN-A network, unrouted apps via the home IP, qBittorrent via the VPN-B network with `listen_port` equal to the forwarded port.
-- All HelmReleases Ready on 2026-12-05 except gtd/zettelkasten (expired GitLab token, follow-ups item 13). charts.buvis.net serves a valid GitHub Pages certificate with HTTPS enforced.
+- 2026-12-27: all HelmReleases Ready except gtd/bim (follow-ups item 20). `gtd/bim-crt` and `security/proxy-outpost-tls` are not Ready: HTTP-01 fails (PRD 00004). charts.buvis.net serves a valid GitHub Pages certificate with HTTPS enforced.
 
 ## Project Memories
 
