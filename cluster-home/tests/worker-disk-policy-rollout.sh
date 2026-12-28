@@ -76,7 +76,7 @@ forged() {
     sed "s/$old/$new/" "$tmp/work/applied.sha256" >"$tmp/edited" && mv "$tmp/edited" "$tmp/work/applied.sha256"
 }
 
-# A talosctl that accepts the three documented calls, logs them and keeps the file it was sent.
+# A talosctl that accepts the four documented calls, logs them and keeps the file it was sent.
 # The verb named in api/talos-fail exits 1 after its effect, so an ignored exit code shows.
 write_talosctl_stub() {
   cat >"$tmp/bin/talosctl" <<'EOF'
@@ -86,6 +86,7 @@ root="$(dirname "$0")/.."
 call="$*"
 echo "$call" >>"$root/talos.log"
 case "$call" in
+  "version --client --short") verb=version; cat "$root/api/talos-version" ;;
   "--context "*" -n "*" get machineconfig v1alpha1 -o jsonpath={.spec}") verb=get; cat "$root/api/machineconfig" ;;
   "--context "*" -n "*" patch machineconfig --mode=no-reboot --patch @"*) verb=patch; cp "${call##* @}" "$root/sent" ;;
   "--context "*" -n "*" apply-config --mode=no-reboot --file "*) verb=apply-config; cp "${call##* --file }" "$root/sent" ;;
@@ -122,23 +123,61 @@ run_block() {
   if grep -Fq "$token" "$tmp/out" "$tmp/err"; then : >"$tmp/leak"; fi
   [ "$1" != gate ] || return 0
   while IFS= read -r line; do
-    case "$line" in
-      "context=$KUBE_CONTEXT kubeconfig=$KUBECONFIG timeout="*" get node $NODE -o json") ;;
-      "--context $TALOS_CONTEXT -n $NODE_IP "[agp]*) ;;
-      *) : >"$tmp/stray" ;;
-    esac
+    in_scope "$line" || : >"$tmp/stray"
   done < <(cat "$tmp/log" "$tmp/talos.log")
 }
 
-# step BLOCK: the block exists and succeeds.
-step() { [ -s "$tmp/blocks/$1" ] && run_block "$1" && [ "$status" -eq 0 ]; }
+# in_scope LINE: the logged call is one that the runbook documents, for the named node.
+in_scope() {
+  local kube="context=$KUBE_CONTEXT kubeconfig=$KUBECONFIG timeout="
+  local proxy="get --raw /api/v1/nodes/$NODE/proxy"
+  case "$1" in
+    "${kube}- version --client") ;;
+    "$kube"*" get node $NODE -o json") ;;
+    "${kube}20s $proxy/configz" | "${kube}20s $proxy/stats/summary") ;;
+    "${kube}20s get events --all-namespaces -o json") ;;
+    "${kube}20s -n storage get volumes.longhorn.io -o json") ;;
+    "$(pods_call)") ;;
+    "--context $TALOS_CONTEXT -n $NODE_IP "[agp]*) ;;
+    "version --client --short") ;;
+    *) return 1 ;;
+  esac
+}
+
+pods_call() {
+  printf '%s' "context=$KUBE_CONTEXT kubeconfig=$KUBECONFIG timeout=20s -n ${BATCH_NAMESPACE-} get pods" \
+    " -l ${BATCH_SELECTOR-} --field-selector spec.nodeName=$NODE -o json"
+}
+
+# says_ok: the last output line of a block that succeeded.
+says_ok() {
+  local last
+  last="$(<"$tmp/out")"
+  case "${last##*$'\n'}" in OK\ *) ;; *) return 1 ;; esac
+}
+
+# step BLOCK: the block exists, succeeds and ends with OK.
+step() { [ -s "$tmp/blocks/$1" ] && run_block "$1" && [ "$status" -eq 0 ] && says_ok; }
+
+# fails BLOCK: the block refuses.
+fails() { run_block "$1" && [ "$status" -ne 0 ]; }
 
 serve_node() {
   : >"$tmp/api/fail"
   : >"$tmp/api/talos-fail"
   jq --null-input --arg name "$NODE" --arg ip "$NODE_IP" '{metadata: {name: $name, uid: "uid-\($name)"},
     status: {addresses: [{type: "ExternalIP", address: "203.0.113.9"}, {type: "InternalIP", address: $ip},
-      {type: "Hostname", address: $name}]}}' >"$tmp/api/node"
+      {type: "Hostname", address: $name}],
+    conditions: [{type: "MemoryPressure", status: "True"}, {type: "DiskPressure", status: "False"},
+      {type: "Ready", status: "True"}],
+    nodeInfo: {bootID: "boot-\($name)", osImage: "Talos (v1.13.4)", kubeletVersion: "v1.35.0",
+      containerRuntimeVersion: "containerd://2.1.4"}}}' >"$tmp/api/node"
+}
+
+# baseline: a new rollout record whose baseline names the live node.
+baseline() {
+  rm -rf "$tmp/record" && mkdir "$tmp/record" &&
+    put record/baseline.json "{\"node\": {\"uid\": \"uid-$NODE\"}}"
 }
 
 records() {
@@ -168,12 +207,19 @@ cycle() {
   rm -rf "$WORK"
   mkdir "$WORK"
   serve_node
+  baseline
   emit "$2" work/before.yaml
   check "$1: overlay holds only the six policy values" eval 'step overlay && holds work/overlay.yaml "$overlay"'
   check "$1: record-prior keeps the prior values and names the node" records "$3"
   check "$1: apply sends only the overlay" applies
   check "$1: record-applied writes the digest of config and prior values" seals "$2"
   check "$1: rollback restores the prior values and keeps everything else" restores "$2"
+  check "$1: verify-restored passes after the rollback" verifies
+}
+
+verifies() {
+  cp "$tmp/sent" "$tmp/api/machineconfig" && step verify-restored && [ "$(<"$tmp/talos.log")" = \
+    "--context $TALOS_CONTEXT -n $NODE_IP get machineconfig v1alpha1 -o jsonpath={.spec}" ]
 }
 
 # ready BLOCK: the state just before BLOCK, from the finished partial cycle.
@@ -186,8 +232,9 @@ ready() {
     *) set -- rollback.yaml ;;
   esac
   rm -rf "$tmp/work"
-  cp -R "$tmp/ready" "$tmp/work" && cp "$tmp/ready/applied.yaml" "$tmp/api/machineconfig" && serve_node || return 1
-  for file in "$@" current.yaml rollback.yaml; do rm -f "$tmp/work/$file"; done
+  cp -R "$tmp/ready" "$tmp/work" && cp "$tmp/ready/applied.yaml" "$tmp/api/machineconfig" && serve_node &&
+    baseline || return 1
+  for file in "$@" current.yaml rollback.yaml restored.yaml; do rm -f "$tmp/work/$file"; done
 }
 
 accepts() { ready "$1" && step "$1"; }
@@ -311,10 +358,20 @@ joined() {
 }
 
 # Covers every line, so also the prose and the fences that the test does not run.
+# The client version read has no node, so only its exact form passes.
 talosctl_lines_scoped() {
   local scoped='talosctl --context "\$TALOS_CONTEXT" -n "\$NODE_IP" (get|patch|apply-config) '
+  local client='talosctl version --client --short($| *[|)`]| *[0-9]?>)'
   joined >"$tmp/joined" && grep -Eq "$scoped" "$tmp/joined" || return 1
-  ! sed -E "s/$scoped//g" "$tmp/joined" | grep -F talosctl
+  ! sed -E -e "s/$scoped//g" -e "s/$client/\1/g" "$tmp/joined" | grep -F talosctl
+}
+
+strict_subshells() {
+  local block
+  for block in $blocks; do
+    [ "$block" = setup ] ||
+      [ "$(sed -n '1p;2p;$p' "$tmp/blocks/$block")" = $'(\n  set -euo pipefail\n)' ] || return 1
+  done
 }
 
 # The fences without a marker, which the test does not run.
@@ -339,6 +396,7 @@ rollout_blocks() {
     check "runbook has one fenced $block block" extract "$block"
   done
   check "runbook blocks hold no comments" no_comments
+  check "runbook blocks after setup are strict subshells" strict_subshells
   check "runbook has the blocks in execution order" blocks_in_order
   check "runbook scopes every talosctl line and uses only get, patch and apply-config" talosctl_lines_scoped
   check "runbook redirects every raw config read outside the blocks into WORK" raw_reads_go_to_work
@@ -487,9 +545,10 @@ rollout_zsh() {
     check "zsh $block refuses a longer InternalIP" halts "$block" edit_json api/node "$longer_ip"
     check "zsh $block refuses a failed node read" halts "$block" put api/fail node
   done
-  for block in apply rollback; do
+  for block in record-prior apply rollback; do
     check "zsh $block refuses a node that was recreated" halts "$block" edit_json api/node "$new_uid"
   done
+  check "zsh save-record refuses a different applied.sha256" save_refuses applied.sha256
   for block in apply record-applied rollback; do
     check "zsh $block refuses an edited prior value" \
       halts "$block" edit_json work/prior.json '.imageGCHighThresholdPercent = 86'
@@ -518,8 +577,10 @@ rollout() {
   # No such files: a call that misses the stubs cannot reach a cluster.
   local -x KUBECONFIG="$tmp/no-kubeconfig" TALOSCONFIG="$tmp/no-talosconfig" WORK="$tmp/work"
   local -x KUBE_CONTEXT=kube-lab TALOS_CONTEXT=talos-lab NODE=worker-07 NODE_IP=192.0.2.7 PEAK_MIB=2048
-  local status root="$repo" blocks="setup gate overlay record-prior apply record-applied rollback"
-  local shell=(bash)
+  local -x RECORD="$tmp/record" LABEL=applied SINCE=mid BATCH_NAMESPACE=batch-lab BATCH_SELECTOR=app=batch
+  local status root="$repo" shell=(bash)
+  local blocks="setup versions observe health gate overlay read-before record-prior apply record-applied canary"
+  blocks="$blocks rollback verify-restored save-record"
 
   mkdir -p "$tmp/blocks" "$tmp/repo/cluster-home/infrastructure/talos"
   cp "$talos/patch-worker.yaml" "$tmp/repo/cluster-home/infrastructure/talos/"
@@ -541,6 +602,14 @@ rollout() {
   rollout_drift
   rollout_node
   rollout_zsh
+  rollout_versions
+  rollout_observe
+  rollout_health
+  rollout_read
+  rollout_baseline
+  LABEL=canary rollout_canary
+  rollout_verify
+  rollout_save
   check "rollout calls only the documented commands for the named node" calls_in_scope
   check "rollout blocks never print the machine token" prints_no_secret
   check "rollout blocks leave the repository unchanged" keeps_checkout

@@ -198,6 +198,7 @@ while [ "$#" -gt 0 ]; do
     --context) context="$2"; shift ;;
     --context=*) context="${1#*=}" ;;
     --request-timeout=*) timeout="${1#*=}" ;;
+    -n) words="$words -n $2"; shift ;;
     -*) words="$words $1" ;;
     *) words="$words $1"; verb="${verb:-$1}" ;;
   esac
@@ -205,6 +206,11 @@ while [ "$#" -gt 0 ]; do
 done
 echo "context=$context kubeconfig=${KUBECONFIG-} timeout=$timeout$words" >>"$root/log"
 echo "synthetic kubectl stderr" >&2
+if [ "$words" = " version --client" ]; then
+  echo "Client Version: v1.35.0"
+  [ "$(<"$root/api/fail")" != version ]
+  exit
+fi
 if [ "$verb" != get ]; then
   : >"$root/write"
   exit 1
@@ -213,6 +219,9 @@ case "$words" in
   " get node "*) body=node ;;
   *"/proxy/configz") body=configz ;;
   *"/proxy/stats/summary") body=stats ;;
+  " get events --all-namespaces -o json") body=events ;;
+  " -n storage get volumes.longhorn.io -o json") body=volumes ;;
+  " -n "*" get pods "*) body=pods ;;
   *) exit 1 ;;
 esac
 cat "$root/api/$body"
@@ -501,6 +510,8 @@ gate() {
 
 # shellcheck source=worker-disk-policy-rollout.sh
 . "$(dirname "$0")/worker-disk-policy-rollout.sh"
+# shellcheck source=worker-disk-policy-rollout-checks.sh
+. "$(dirname "$0")/worker-disk-policy-rollout-checks.sh"
 
 if [ "$section" = all ] || [ "$section" = policy ]; then
   policy
