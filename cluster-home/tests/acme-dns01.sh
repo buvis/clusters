@@ -16,3 +16,9 @@ done
 
 yq --exit-status '.spec.values.extraArgs | any_c(. == "--dns01-recursive-nameservers-only")' "$cm/helmrelease.yaml" >/dev/null
 yq --exit-status '.spec.values.extraArgs | any_c(. == "--dns01-recursive-nameservers=1.1.1.1:53,9.9.9.9:53")' "$cm/helmrelease.yaml" >/dev/null
+
+# Both issuers read the token from this Secret, and the repo is public: placeholder only.
+secret="$cm/operators/cloudflare-api-token.yaml"
+
+yq --exit-status '.kind == "Secret" and .metadata.name == "cloudflare-api-token" and .metadata.namespace == "kube-tools"' "$secret" >/dev/null
+yq --exit-status '.stringData["api-token"] == "${SECRET_CLOUDFLARE_DNS_TOKEN}"' "$secret" >/dev/null
