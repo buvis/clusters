@@ -1,9 +1,12 @@
 # shellcheck shell=bash
 # The rollout section of worker-disk-policy.sh, which sources this file. Not a script of its own.
 
+# Stands for the secrets of a raw machine config. No block may print it.
+token=synthetic-token-marker
+
 # Synthetic machine configs for the rollout, as jq definitions. decoy holds policy keys outside the kubelet.
 config='
-  def machine_doc($kubelet): {version: "v1alpha1", debug: false, machine: {type: "worker", token: "synthetic",
+  def machine_doc($kubelet): {version: "v1alpha1", debug: false, machine: {type: "worker", token: "'"$token"'",
     kubelet: ({image: "example.com/kubelet:v1.35.0", extraMounts: [{destination: "/var/local", options: ["bind"]}]}
       + $kubelet),
     registries: {}, nodeLabels: {"node.longhorn.io/create-default-disk": "true"},
@@ -13,7 +16,8 @@ config='
     extraConfig: {serializeImagePulls: true, imageMaximumGCAge: "72h"}};
   def other: {imageGCHighThresholdPercent: 80, imageGCLowThresholdPercent: 70, imageMaximumGCAge: "24h",
     containerLogMaxSize: "50Mi", containerLogMaxFiles: 5, serializeImagePulls: false};
-  def on_machine(f): map(if .machine then f else . end);'
+  def on_machine(f): map(if .machine then f else . end);
+  def drop_empty_registries: if .machine.registries == {} then del(.machine.registries) else . end;'
 
 # The machine document is first, in the middle and last. Two unrelated keys resemble the policy keys.
 absent='[machine_doc({}), host, decoy]'
@@ -21,10 +25,17 @@ partial_prior='{imageGCHighThresholdPercent: 85, containerLogMaxFiles: 3, serial
 partial="[host, machine_doc({extraConfig: ($partial_prior + {imageMinimumGCAge: \"2m\", maxPods: 200})}), decoy]"
 full='[decoy, host, machine_doc({extraConfig: (other + {containerLogMaxWorkers: 2})})]'
 
-# What the forward patch and the rollback leave. Talos drops an empty machine.registries.
-applied='on_machine(.machine.kubelet.extraConfig += $want | del(.machine.registries))'
-restored='on_machine(del(.machine.registries))'
+add_mirrors='on_machine(.machine.registries = {mirrors: {"example.com": {endpoints: ["https://mirror.example.com"]}}})'
+
+# What the forward patch and the rollback leave. Talos drops machine.registries only when it is empty.
+applied='on_machine(.machine.kubelet.extraConfig += $want | drop_empty_registries)'
+restored='on_machine(drop_empty_registries)'
 overlay='[{machine: {kubelet: {extraConfig: $want}}}]'
+
+# Changes that several cases share: another value of the same type, a longer address, a recreated node.
+another='if type == "boolean" then not elif type == "number" then . + 1 else "1" + . end'
+longer_ip='(.status.addresses[] | select(.type == "InternalIP").address) += "0"'
+new_uid='.metadata.uid = "uid-new"'
 
 # emit DOCS FILE [INPUT]: write a jq array as a multi-document YAML file.
 emit() {
@@ -99,7 +110,7 @@ extract() {
 }
 
 # run_block BLOCK: run it without -e from $root. Leaves status, out, err, log, talos.log and sent.
-# A call for another context, node or address leaves the file stray.
+# A call for another context, node or address leaves the file stray, a printed token the file leak.
 run_block() {
   local line
   status=0
@@ -108,6 +119,7 @@ run_block() {
   rm -f "$tmp/sent"
   (cd "$root" && PATH="$tmp/bin:$PATH" "${shell[@]}" "$tmp/blocks/$1") \
     </dev/null >"$tmp/out" 2>"$tmp/err" || status=$?
+  if grep -Fq "$token" "$tmp/out" "$tmp/err"; then : >"$tmp/leak"; fi
   [ "$1" != gate ] || return 0
   while IFS= read -r line; do
     case "$line" in
@@ -180,11 +192,19 @@ ready() {
 
 accepts() { ready "$1" && step "$1"; }
 
-# halts BLOCK COMMAND...: after the change, BLOCK fails with no config write and no output file.
+# refuse_block BLOCK: BLOCK fails and leaves every file that was in WORK as it was.
+refuse_block() {
+  local file
+  rm -rf "$tmp/kept"
+  cp -R "$tmp/work" "$tmp/kept" && run_block "$1" && [ "$status" -ne 0 ] || return 1
+  for file in "$tmp/kept"/*; do cmp "$file" "$tmp/work/${file##*/}" || return 1; done
+}
+
+# halts BLOCK COMMAND...: after the change, BLOCK fails with no config write, no output file and no lost file.
 halts() {
   local block="$1" file
   shift
-  ready "$block" && "$@" && run_block "$block" && [ "$status" -ne 0 ] && [ ! -e "$tmp/sent" ] || return 1
+  ready "$block" && "$@" && refuse_block "$block" && [ ! -e "$tmp/sent" ] || return 1
   case "$block" in
     record-prior) set -- prior.json record.json ;;
     record-applied) set -- applied.sha256 ;;
@@ -197,7 +217,7 @@ halts() {
 halts_without() {
   ready "$1" || return 1
   local -x "$2="
-  run_block "$1" && [ "$status" -ne 0 ] && [ ! -s "$tmp/talos.log" ]
+  refuse_block "$1" && [ ! -s "$tmp/talos.log" ]
 }
 
 # reports_failure BLOCK VERB: a failed write is not reported as success.
@@ -222,6 +242,19 @@ setup_exports() {
     "$NODE" "$NODE_IP" "$PEAK_MIB")" ] || return 1
   case "$work/" in "$repo"/*) return 1 ;; esac
   case "$(ls -ld "$work")" in drwx------*) rmdir "$work" ;; *) return 1 ;; esac
+}
+
+setup_exports_second_set() {
+  local -x KUBECONFIG="$tmp/second-kubeconfig" TALOSCONFIG="$tmp/second-talosconfig" PEAK_MIB=1
+  local -x KUBE_CONTEXT=kube-two TALOS_CONTEXT=talos-two NODE=w2.lab-b NODE_IP=198.51.100.20
+  setup_exports
+}
+
+setup_makes_fresh_work() {
+  local one two
+  one="$(run_setup)" && two="$(run_setup)" || return 1
+  one="${one##*$'\n'}" two="${two##*$'\n'}"
+  rmdir "$one" && [ "$one" != "$two" ] && rmdir "$two"
 }
 
 setup_rejects_empty() {
@@ -255,7 +288,9 @@ overlay_selects() {
 }
 
 overlay_rejects_missing() {
-  overlay_from "del(.machine.kubelet.extraConfig[\"$1\"])" && [ "$status" -ne 0 ] && [ ! -e "$WORK/overlay.yaml" ]
+  put work/before.yaml kept &&
+    overlay_from "del(.machine.kubelet.extraConfig[\"$1\"])" && [ "$status" -ne 0 ] &&
+    [ ! -e "$WORK/overlay.yaml" ] && [ "$(<"$WORK/before.yaml")" = kept ]
 }
 
 # An interactive zsh runs a pasted comment as a command.
@@ -266,12 +301,36 @@ no_comments() {
   done
 }
 
-# Also covers the fences that the test does not run.
-talosctl_calls_scoped() {
-  awk '/^ *```/ { inside = !inside; next } inside' "$talos/worker-disk-rollout.md" >"$tmp/fences" &&
-    grep -Fq 'talosctl --context' "$tmp/fences" || return 1
-  ! grep -E 'talosctl (-|get|patch|apply|read|version|health|dmesg|reboot|service|upgrade)' "$tmp/fences" |
-    grep -Fv 'talosctl --context "$TALOS_CONTEXT" -n "$NODE_IP" '
+blocks_in_order() {
+  [ "$(sed -n 's/^<!-- block: \(.*\) -->$/\1/p' "$talos/worker-disk-rollout.md" | tr '\n' ' ')" = "$blocks " ]
+}
+
+# joined: the runbook with each continued command on one line.
+joined() {
+  sed -e ':a' -e '/\\$/N' -e 's/\\\n[[:space:]]*//' -e 'ta' "$talos/worker-disk-rollout.md"
+}
+
+# Covers every line, so also the prose and the fences that the test does not run.
+talosctl_lines_scoped() {
+  local scoped='talosctl --context "\$TALOS_CONTEXT" -n "\$NODE_IP" (get|patch|apply-config) '
+  joined >"$tmp/joined" && grep -Eq "$scoped" "$tmp/joined" || return 1
+  ! sed -E "s/$scoped//g" "$tmp/joined" | grep -F talosctl
+}
+
+# The fences without a marker, which the test does not run.
+raw_reads_go_to_work() {
+  local read='get (machineconfig|mc)' kept='get (machineconfig|mc) .*[^0-9]> *"\$WORK/'
+  joined | awk '/^<!-- block: / { marked = NR + 1 }
+    /^ *```/ { inside = !inside; skip = (NR == marked); next }
+    inside && !skip' >"$tmp/loose" && grep -Eq "$kept" "$tmp/loose" || return 1
+  ! grep -E "$read" "$tmp/loose" | grep -Ev "$kept"
+}
+
+last_fence_removes_work() {
+  awk '/^ *```/ { inside = !inside; if (inside) last = ""; next }
+    inside { last = last $0 "\n" }
+    END { printf "%s", last }' "$talos/worker-disk-rollout.md" >"$tmp/last" &&
+    grep -Eq 'rm -rf (-- )?"\$(WORK|\{WORK(:\?[^}]*)?\})"' "$tmp/last"
 }
 
 rollout_blocks() {
@@ -280,9 +339,14 @@ rollout_blocks() {
     check "runbook has one fenced $block block" extract "$block"
   done
   check "runbook blocks hold no comments" no_comments
-  check "runbook gives every talosctl call a context and node" talosctl_calls_scoped
+  check "runbook has the blocks in execution order" blocks_in_order
+  check "runbook scopes every talosctl line and uses only get, patch and apply-config" talosctl_lines_scoped
+  check "runbook redirects every raw config read outside the blocks into WORK" raw_reads_go_to_work
+  check "runbook ends with a fence that removes WORK" last_fence_removes_work
 
   check "setup exports its inputs and a private WORK outside the repository" setup_exports
+  check "setup exports a second set of inputs" setup_exports_second_set
+  check "setup makes a new WORK on each run" setup_makes_fresh_work
   for name in KUBECONFIG TALOSCONFIG KUBE_CONTEXT TALOS_CONTEXT NODE NODE_IP PEAK_MIB; do
     check "setup rejects an empty $name" setup_rejects_empty "$name"
   done
@@ -303,7 +367,7 @@ rollout_blocks() {
 }
 
 rollout_inputs() {
-  local block file text name
+  local block file text
   for block in record-prior apply record-applied rollback; do
     check "$block accepts the unchanged record" accepts "$block"
   done
@@ -331,12 +395,41 @@ record-applied work/applied.yaml\nrollback api/machineconfig'
   done
   check "rollback refuses a missing digest" halts rollback drop work/applied.sha256
   check "rollback refuses an empty digest" halts rollback put work/applied.sha256 ""
+}
 
-  check "rollback refuses a missing record" halts rollback drop work/record.json
-  for name in node kubeContext uid; do
-    check "rollback refuses a record with a longer $name" halts rollback edit_json work/record.json ".$name += \"0\""
+rollout_record() {
+  local block name
+  for block in apply rollback; do
+    check "$block refuses a missing record" halts "$block" drop work/record.json
+    check "$block refuses an empty record" halts "$block" put work/record.json ""
+    for name in node kubeContext uid; do
+      check "$block refuses a record with a longer $name" halts "$block" edit_json work/record.json ".$name += \"0\""
+    done
+    check "$block refuses a node that was recreated" halts "$block" edit_json api/node "$new_uid"
   done
-  check "rollback refuses a node that was recreated" halts rollback edit_json api/node '.metadata.uid = "uid-new"'
+}
+
+# What apply may send, and to which kind of machine.
+rollout_apply() {
+  local key label change value
+  check "apply refuses a control plane config" \
+    halts apply edit work/before.yaml 'on_machine(.machine.type = "controlplane")'
+  check "apply refuses a missing overlay" halts apply drop work/overlay.yaml
+  check "apply refuses an empty overlay" halts apply put work/overlay.yaml ""
+  for key in $(jq --raw-output 'keys_unsorted[]' <<<"$want"); do
+    value=".[0].machine.kubelet.extraConfig[\"$key\"]"
+    check "apply refuses an overlay without $key" halts apply edit work/overlay.yaml "del($value)"
+    check "apply refuses an overlay with another $key" halts apply edit work/overlay.yaml "$value |= ($another)"
+  done
+  while IFS='|' read -r label change; do
+    check "apply refuses an overlay with $label" halts apply edit work/overlay.yaml "$change"
+  done <<'EOF'
+an install wipe|.[0].machine.install = {wipe: true}
+an unrelated kubelet setting|.[0].machine.kubelet.extraConfig.maxPods = 200
+a kubelet flag|.[0].machine.kubelet.extraArgs = {"max-pods": "200"}
+a cluster field|.[0].cluster = {clusterName: "other"}
+a second document|. + [host]
+EOF
 }
 
 rollout_drift() {
@@ -354,19 +447,19 @@ an added document|. + [{apiVersion: "v1alpha1", kind: "AddedConfig"}]
 EOF
     for key in $(jq --raw-output 'keys_unsorted[]' <<<"$want"); do
       value=".[] | select(.machine).machine.kubelet.extraConfig[\"$key\"]"
-      change="($value) |= (if type == \"boolean\" then not elif type == \"number\" then . + 1 else \"1\" + . end)"
+      change="($value) |= ($another)"
       check "$block refuses a config without $key" halts "$block" forged edit "$file" "del($value)"
       check "$block refuses a config with another $key" halts "$block" forged edit "$file" "$change"
       check "$block refuses an overlay with another $key" halts "$block" edit work/overlay.yaml "$change"
     done
   done <<<$'record-applied work/applied.yaml\nrollback api/machineconfig'
+  check "record-applied refuses a lost registry mirror" halts record-applied edit work/before.yaml "$add_mirrors"
 }
 
 rollout_node() {
   local block name
   for block in record-prior apply rollback; do
-    check "$block refuses a longer InternalIP" halts "$block" edit_json api/node \
-      '(.status.addresses[] | select(.type == "InternalIP").address) += "0"'
+    check "$block refuses a longer InternalIP" halts "$block" edit_json api/node "$longer_ip"
     check "$block refuses NODE_IP as an ExternalIP" halts "$block" edit_json api/node \
       '.status.addresses[].type |= ({InternalIP: "ExternalIP", ExternalIP: "InternalIP"}[.] // .)'
     check "$block refuses a node without addresses" halts "$block" edit_json api/node '.status.addresses = []'
@@ -382,8 +475,43 @@ rollout_node() {
   check "rollback reports a failed apply-config" reports_failure rollback apply-config
 }
 
+# The operator pastes the blocks into zsh, where a refusal must also stop the block.
+rollout_zsh() {
+  local block shell=(zsh -f)
+  if ! command -v zsh >/dev/null; then
+    echo "zsh not found: the zsh cases did not run" >&2
+    return
+  fi
+  cycle "zsh" "$partial" "$partial_prior"
+  for block in record-prior apply rollback; do
+    check "zsh $block refuses a longer InternalIP" halts "$block" edit_json api/node "$longer_ip"
+    check "zsh $block refuses a failed node read" halts "$block" put api/fail node
+  done
+  for block in apply rollback; do
+    check "zsh $block refuses a node that was recreated" halts "$block" edit_json api/node "$new_uid"
+  done
+  for block in apply record-applied rollback; do
+    check "zsh $block refuses an edited prior value" \
+      halts "$block" edit_json work/prior.json '.imageGCHighThresholdPercent = 86'
+  done
+  check "zsh record-prior refuses an empty before.yaml" halts record-prior put work/before.yaml ""
+  check "zsh record-applied refuses an empty applied.yaml" halts record-applied put work/applied.yaml ""
+  check "zsh rollback refuses a failed config read" halts rollback put api/talos-fail get
+  check "zsh rollback refuses a config that does not match the digest" \
+    halts rollback edit api/machineconfig 'on_machine(.machine.sysctls = {})'
+}
+
 calls_in_scope() {
   [ -s "$tmp/ready/applied.sha256" ] && [ ! -e "$tmp/stray" ] && [ ! -e "$tmp/write" ]
+}
+
+# These two cover every run of a block, also the refused ones.
+prints_no_secret() {
+  [ -s "$tmp/ready/applied.sha256" ] && grep -Fq "$token" "$tmp/ready/before.yaml" && [ ! -e "$tmp/leak" ]
+}
+
+keeps_checkout() {
+  [ -s "$tmp/ready/applied.sha256" ] && diff -r "$tmp/pristine" "$tmp/repo"
 }
 
 rollout() {
@@ -393,24 +521,27 @@ rollout() {
   local status root="$repo" blocks="setup gate overlay record-prior apply record-applied rollback"
   local shell=(bash)
 
-  mkdir -p "$tmp/blocks"
+  mkdir -p "$tmp/blocks" "$tmp/repo/cluster-home/infrastructure/talos"
+  cp "$talos/patch-worker.yaml" "$tmp/repo/cluster-home/infrastructure/talos/"
+  cp -R "$tmp/repo" "$tmp/pristine"
   write_kubectl_stub
   write_talosctl_stub
   rollout_blocks
+  # A copy of the repository root with the one file these blocks read, so a stray file shows.
+  root="$tmp/repo"
   cycle "no prior override" "$absent" '{}'
   NODE=w2.lab-b NODE_IP=198.51.100.20 KUBE_CONTEXT=kube-two TALOS_CONTEXT=talos-two \
     cycle "six prior overrides on another node" "$full" other
-  if command -v zsh >/dev/null; then
-    shell=(zsh -f)
-    cycle "zsh" "$partial" "$partial_prior"
-    shell=(bash)
-  else
-    echo "zsh not found: the zsh cycle did not run" >&2
-  fi
+  cycle "registry mirrors" "$partial | $add_mirrors" "$partial_prior"
   cycle "some prior overrides" "$partial" "$partial_prior"
   cp -R "$WORK" "$tmp/ready"
   rollout_inputs
+  rollout_record
+  rollout_apply
   rollout_drift
   rollout_node
+  rollout_zsh
   check "rollout calls only the documented commands for the named node" calls_in_scope
+  check "rollout blocks never print the machine token" prints_no_secret
+  check "rollout blocks leave the repository unchanged" keeps_checkout
 }
