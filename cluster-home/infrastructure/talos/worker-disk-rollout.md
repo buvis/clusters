@@ -16,7 +16,8 @@ Run it after each change to this file.
   between the last read and the write is lost.
 - Paste each block as a whole, from the repository root, into the same shell (bash or zsh).
 - A block that succeeds ends with an `OK` line. The gate ends with a `PASS` line. If the line is missing, the block
-  refused or failed. Stop and report the exact message. Do not edit a file to make a check pass.
+  refused or failed. Stop and report the exact message, unless the step tells you to continue or to do the rollback.
+  Do not edit a file to make a check pass.
 - The raw machine config holds secrets. Keep it in `$WORK` only. Do not print it or attach it to a report.
 - This repository is public. Keep the rollout record outside it. Do not commit node addresses.
 
@@ -30,10 +31,12 @@ Stop when one of these is true:
 - There is a new eviction on the worker.
 - A Longhorn volume is `degraded` or `faulted`.
 - A workload of the batch does not become ready.
-- You lose access to the worker or to the cluster.
+- The observation block fails, and fails again when you repeat it once.
+- You lose access: `get node` or the Talos read of the config fails.
 
-Before `apply`: change nothing and report. After `record-applied`: do the [rollback](#rollback). If the config
-changed unexpectedly or access is lost, do not write again. Stop and report the exact failure.
+Before `apply`: change nothing and report. After `record-applied`: do the [rollback](#rollback), also when the worker
+is not Ready or its kubelet does not answer. If the config changed unexpectedly or access is lost, do not write again.
+Stop and report the exact failure. A failed `configz` or stats read alone is not loss of access.
 
 ## 1. Set the inputs
 
@@ -401,8 +404,8 @@ volumes. Then [clean up](#clean-up) and start at step 1 with a new `RECORD`.
 
    | Pull mode | `PEAK_MIB` | Free space |
    | --- | --- | --- |
-   | Parallel or unknown | 6479 (6479 MiB) | about 9.74 GiB |
-   | Serial, confirmed | 5905 (5905 MiB) | about 9.18 GiB |
+   | Parallel or unknown | 6479 | about 9.74 GiB |
+   | Serial, confirmed | 5905 | about 9.18 GiB |
 
 6. Use the serial value only after this check prints `true` for each worker that can receive the Pods. The value in the
    repository is not a proof. A worker without the policy can pull in parallel.
@@ -425,8 +428,10 @@ cp "${RECORD:?}/overlay.yaml" "$RECORD/prior.json" "$RECORD/record.json" "$RECOR
   echo "OK record restored"
 ```
 
-Record the state that causes the rollback. Set the label and run the [observation block](#observation-block). Do not
-run the health check here. If the block cannot reach the worker, stop and report the loss of access.
+Try to record the state that causes the rollback. Set the label and run the [observation block](#observation-block)
+once. Do not run the health check here. The observation needs a working kubelet, and a broken kubelet is a reason for
+the rollback. If the block fails, write down the message and continue. There is then no `failed.json`. The rollback
+block does not need the kubelet, and it refuses by itself if access is lost.
 
 ```bash
 export LABEL=failed
@@ -513,12 +518,29 @@ fields must equal `current.yaml`, again without an empty `machine.registries`.
 )
 ```
 
-Wait two minutes for the kubelet restart. Set the label. Run the [observation block](#observation-block) and the
-[health check block](#health-check-block) again. They verify the boot ID, Ready, disk pressure, evictions after the
-rollback, and Longhorn. If only the Longhorn check fails, wait and repeat both blocks with a new `LABEL`.
+Wait two minutes for the kubelet restart. Set the label. If there is no `failed.json`, replace `failed` with the label
+of the newest observation in `RECORD`, for example `canary`, `applied` or `baseline`.
 
 ```bash
 export LABEL=restored SINCE=failed
+```
+
+Run the [observation block](#observation-block) and the [health check block](#health-check-block) again. They verify
+the boot ID, Ready, disk pressure, evictions after `SINCE`, and Longhorn. If only the Longhorn check fails, wait and
+repeat both blocks with a new `LABEL`.
+
+Without `failed.json`, the health check can report an eviction from before the rollback as new. In that case only,
+compare the times.
+
+```bash
+date -u -r "${WORK:?}/rollback.yaml" '+rollback %Y-%m-%dT%H:%M:%SZ' && jq .evictions "$RECORD/$LABEL.json"
+```
+
+If an eviction is later than the rollback, stop and report. If all are earlier, set these values and run both blocks
+again.
+
+```bash
+export LABEL=restored-2 SINCE=restored
 ```
 
 The effective values must equal the baseline. The result must be `true`.
@@ -531,12 +553,24 @@ Do not touch another worker until all Longhorn volumes are healthy. Report the c
 
 ## Clean up
 
-Do this after a successful canary or a verified rollback. Keep the rollout record. Delete only `$WORK`, which holds the
-raw configs. First make sure that the four record files are in `RECORD`.
+Do this after a successful canary or a verified rollback. Do it also after any other stop, when you have reported the
+stop and no rollback needs `$WORK`. Do not leave `$WORK` on disk, because it holds raw configs with secrets.
+
+Keep the rollout record. Save the record files that exist.
 
 ```bash
-ls "${RECORD:?}/overlay.yaml" "$RECORD/prior.json" "$RECORD/record.json" "$RECORD/applied.sha256"
+(
+  set -euo pipefail
+  : "${RECORD:?}" "${WORK:?}"
+  for name in overlay.yaml prior.json record.json applied.sha256; do
+    [ ! -e "$WORK/$name" ] || cp "$WORK/$name" "$RECORD/"
+  done
+  ls "$RECORD"
+)
 ```
+
+After a successful canary or a verified rollback, the list must show all four files. After an earlier stop, a file that
+no block wrote is absent. Then delete `$WORK`.
 
 ```bash
 rm -rf "${WORK:?}"
