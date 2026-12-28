@@ -106,3 +106,17 @@
 {"id":"990f0dbb","kind":"ivan","task":"5","queued_at":1798449243,"prompt_bytes":6009}
 {"id":"990f0dbb","ended_at":1798449277,"elapsed_s":34,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798449395,"phase":"review","prd":"00004-acme-dns01-cloudflare-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798449455,"phase":"review","prd":"00004-acme-dns01-cloudflare-v1.md"}
+{"id":"3acf3c40","kind":"bob","task":"review-acme00004-c1-20261228","queued_at":1798449512,"prompt_bytes":13655}
+{"id":"6cbc94ff","kind":"carl","task":"review-acme00004-c1-20261228","queued_at":1798449512,"prompt_bytes":6627}
+{"id":"6cbc94ff","ended_at":1798449616,"elapsed_s":104,"outcome":"error","detail":"exit 1"}
+{"id":"89cc8f2e","kind":"carl","task":"review-acme00004-c1-20261228","queued_at":1798449617,"detail":"retry of 6cbc94ff"}
+{"id":"3acf3c40","ended_at":1798449628,"elapsed_s":116,"outcome":"ok","detail":null}
+{"id":"89cc8f2e","ended_at":1798449636,"elapsed_s":19,"outcome":"error","detail":"retry: exit 1"}
+{"id":"3acf3c40","ended_at":1798459774,"elapsed_s":10262,"outcome":"ok","detail":null}
+{"id":"6cbc94ff","ended_at":1798459774,"elapsed_s":10262,"outcome":"error","detail":null}
+{"id":"eedd42c5","kind":"pat","task":"6","queued_at":1798459858,"prompt_bytes":5811}
+{"id":"eedd42c5","ended_at":1798459872,"elapsed_s":14,"outcome":"error","detail":"exit 1"}
+{"id":"cd15ee8b","kind":"pat","task":"6","queued_at":1798459882,"detail":"retry of eedd42c5"}
+{"id":"cd15ee8b","ended_at":1798459905,"elapsed_s":23,"outcome":"ok","detail":"retry"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798459957,"phase":"done","prd":"00004-acme-dns01-cloudflare-v1.md"}

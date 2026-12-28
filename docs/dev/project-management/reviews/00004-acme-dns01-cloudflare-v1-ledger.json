@@ -1,0 +1,26 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The header comment says the Secret is \"Referenced by secretKeyRef so the key stays out of pod and ReplicaSet specs\", but both ClusterIssuers read it through `apiTokenSecretRef` and no pod spec is involved. The text is copied from the vpn-gateway Secret because the PRD asks for that header, so the implementation matches the contract. A truthful line would name `apiTokenSecretRef` in the two letsencrypt issuers",
+    "file": "cluster-home/operations/kube-tools/cert-manager/operators/cloudflare-api-token.yaml:2",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "F2 The supplied Certificate status confirms issuance but does not establish which certificate bim.buvis.net serves.",
+    "file": "N/A",
+    "reason": "single-voice; also measured on 2026-12-28: the cluster ingress serves the shared proxy-outpost-tls Let's Encrypt certificate for this host"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "F3 The capsule claims no prior DNS-01 work exists despite recording incomplete search coverage.",
+    "file": "docs/dev/project-management/meta/project-capsule.md:43",
+    "reason": "single-voice"
+  }
+]
