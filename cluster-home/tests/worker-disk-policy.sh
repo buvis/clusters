@@ -45,34 +45,63 @@ render() {
     jq --exit-status --arg type "$1" 'map(select(.machine.type == $type)) | length == 1' "$tmp/$1.json"
 }
 
-policy() {
-  local kubelet='.[] | select(.machine) | .machine.kubelet'
-  # JSON values, so a quoted "65" or "true" does not match.
-  local want='{
-    "imageGCHighThresholdPercent": 65,
-    "imageGCLowThresholdPercent": 50,
-    "imageMaximumGCAge": "72h",
-    "containerLogMaxSize": "10Mi",
-    "containerLogMaxFiles": 3,
-    "serializeImagePulls": true
-  }'
-  local mount='{destination: $path, type: "bind", source: $path, options: ["bind", "rshared", "rw"]}'
-  local key path
+# The machine document of a rendered config.
+machine='.[] | select(.machine)'
 
-  check "worker config renders" render worker
-  check "control plane config renders" render controlplane
+# The kubelet policy. JSON values, so a quoted "65" or "true" does not match.
+want='{
+  "imageGCHighThresholdPercent": 65,
+  "imageGCLowThresholdPercent": 50,
+  "imageMaximumGCAge": "72h",
+  "containerLogMaxSize": "10Mi",
+  "containerLogMaxFiles": 3,
+  "serializeImagePulls": true
+}'
+
+mounts='["/var/local", "/var/lib/longhorn"]
+  | map({destination: ., type: "bind", source: ., options: ["bind", "rshared", "rw"]})'
+
+# Everything in patch-worker.yaml except the kubelet policy.
+worker_rest="{machine: {
+  disks: [{device: \"/dev/sdb\", partitions: [{mountpoint: \"/var/lib/longhorn\"}]}],
+  kernel: {modules: [{name: \"nvme_tcp\"}, {name: \"vfio_pci\"}]},
+  kubelet: {extraMounts: ($mounts)},
+  nodeLabels: {\"node.longhorn.io/create-default-disk\": \"true\"},
+  sysctls: {\"vm.nr_hugepages\": \"1024\"}
+}}"
+
+worker_policy() {
+  local key
 
   for key in $(jq --raw-output 'keys_unsorted[]' <<<"$want"); do
     check "worker sets $key to $(jq --compact-output --arg key "$key" '.[$key]' <<<"$want")" \
       jq --exit-status --arg key "$key" --argjson want "$want" \
-      "$kubelet.extraConfig[\$key] == \$want[\$key]" "$tmp/worker.json"
+      "$machine | .machine.kubelet.extraConfig[\$key] == \$want[\$key]" "$tmp/worker.json"
   done
+  check "worker kubelet config holds only the six policy keys" \
+    jq --exit-status --argjson want "$want" \
+    "$machine | .machine.kubelet.extraConfig == \$want" "$tmp/worker.json"
+  # A kubelet flag overrides the same setting in the config file.
+  check "worker passes no kubelet flags" \
+    jq --exit-status "$machine | (.machine.kubelet.extraArgs // {}) == {}" "$tmp/worker.json"
+  check "worker mounts exactly /var/local and /var/lib/longhorn" \
+    jq --exit-status "$machine | .machine.kubelet.extraMounts == ($mounts)" "$tmp/worker.json"
+  # /dev/sda is the generator's default, not the Longhorn disk (/dev/sdb).
+  check "worker installs only to the disk below 100 GB" \
+    jq --exit-status "$machine | .machine.install
+      | .diskSelector == {size: \"<100GB\"} and .disk == \"/dev/sda\"" "$tmp/worker.json"
 
-  for path in /var/local /var/lib/longhorn; do
-    check "worker keeps the $path mount" \
-      jq --exit-status --arg path "$path" \
-      "$kubelet.extraMounts | map(select(. == $mount)) | length == 1" "$tmp/worker.json"
-  done
+  yq eval-all --output-format=json '[.]' "$talos/patch-worker.yaml" >"$tmp/patch-worker.json" || true
+  check "worker patch is a single document" \
+    jq --exit-status 'length == 1' "$tmp/patch-worker.json"
+  check "worker patch keeps every setting outside the kubelet policy" \
+    jq --exit-status ".[0] | del(.machine.kubelet.extraConfig) == $worker_rest" "$tmp/patch-worker.json"
+}
+
+control_plane_policy() {
+  local key
+  local flags='["image-gc-high-threshold", "image-gc-low-threshold", "image-maximum-gc-age",
+    "container-log-max-size", "container-log-max-files", "serialize-image-pulls"]'
 
   # Any depth and any document: a leak through patch-all.yaml counts too.
   for key in $(jq --raw-output 'keys_unsorted[]' <<<"$want"); do
@@ -80,6 +109,36 @@ policy() {
       jq --exit-status --arg key "$key" \
       'length > 0 and ([.. | objects | select(has($key))] | length == 0)' "$tmp/controlplane.json"
   done
+  check "control plane passes no policy setting as a kubelet flag" \
+    jq --exit-status --argjson flags "$flags" \
+    "$machine | (.machine.kubelet.extraArgs // {}) | keys - \$flags == keys" "$tmp/controlplane.json"
+
+  check "control plane keeps the PodSecurity defaults and storage exemption" \
+    jq --exit-status "$machine | .cluster.apiServer.admissionControl
+      | map(select(.name == \"PodSecurity\").configuration) | length == 1 and (.[0]
+      | (.defaults | [.enforce, .audit, .warn] == [\"privileged\", \"privileged\", \"privileged\"])
+      and (.exemptions.namespaces | index(\"storage\") != null))" "$tmp/controlplane.json"
+  check "control plane keeps the cilium manifest" \
+    jq --exit-status "$machine | .cluster.inlineManifests | map(select(.name == \"cilium\").contents)
+      | length == 1 and (.[0] | contains(\"kind: DaemonSet\") and contains(\"kind: Deployment\"))" \
+    "$tmp/controlplane.json"
+  # The image version is left out: Renovate changes it.
+  check "control plane keeps the shared network, install and time settings" \
+    jq --exit-status "$machine | (.cluster | .network.cni.name == \"none\" and .proxy.disabled == true
+        and .network.podSubnets == [\"172.22.0.0/16\"] and .network.serviceSubnets == [\"172.24.0.0/16\"])
+      and (.machine.install | .wipe == true and .diskSelector == {size: \"<100GB\"}
+        and .extraKernelArgs == [\"amd_pstate=active\"]
+        and (.image | startswith(\"factory.talos.dev/metal-installer/\")))
+      and .machine.time.servers == [\"time.cloudflare.com\", \"time.google.com\", \"pool.ntp.org\"]
+      and .machine.network.searchDomains == [\"svc.cluster.local\", \"cluster.local\"]" \
+    "$tmp/controlplane.json"
+}
+
+policy() {
+  check "worker config renders" render worker
+  check "control plane config renders" render controlplane
+  worker_policy
+  control_plane_policy
 }
 
 if [ "$section" = all ] || [ "$section" = policy ]; then
