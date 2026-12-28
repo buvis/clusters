@@ -70,6 +70,26 @@ Create the rollout record. The command fails if the directory exists, so it cann
 (umask 077 && mkdir "${RECORD:?}") && export RECORD && echo "OK record directory"
 ```
 
+Check the client versions before the first cluster read. The block prints both client versions. It refuses unless the
+Talos client version equals the Talos version of the worker.
+
+<!-- block: versions -->
+```bash
+(
+  set -euo pipefail
+  : "${KUBE_CONTEXT:?}" "${NODE:?}"
+  kubectl --context="$KUBE_CONTEXT" version --client
+  client="$(talosctl version --client --short)"
+  printf '%s\n' "$client"
+  have="$(printf '%s\n' "$client" | sed -n 's/^[[:space:]]*Talos \(v[^[:space:]]*\)$/\1/p')"
+  want="$(kubectl --context="$KUBE_CONTEXT" --request-timeout=20s get node "$NODE" -o json |
+    jq -er '.status.nodeInfo.osImage | capture("^Talos \\((?<v>v[^)]+)\\)$").v')"
+  [ "$have" = "$want" ] ||
+    { echo "REFUSE: the Talos client version does not equal the node version $want" >&2; exit 1; }
+  echo "OK versions"
+)
+```
+
 ## 2. Observe the baseline
 
 The observation block saves one JSON file in the rollout record: timestamp, node name, UID, boot ID, versions,
@@ -82,6 +102,7 @@ export LABEL=baseline
 
 ### Observation block
 
+<!-- block: observe -->
 ```bash
 (
   set -euo pipefail
@@ -122,6 +143,7 @@ A detached Longhorn volume has the robustness `unknown`. That is not a fault.
 export SINCE=baseline
 ```
 
+<!-- block: health -->
 ```bash
 (
   set -euo pipefail
@@ -166,7 +188,8 @@ start the next worker.
 )
 ```
 
-Continue only after `PASS`. For a `REFUSE`, see [Batch rules](#batch-rules).
+Continue only after `PASS`. For a `REFUSE`, see [Batch rules](#batch-rules). If a sample is stale or in the future,
+check the clock synchronization (NTP) of the worker and of your computer.
 
 ## 4. Prepare the overlay and the record
 
@@ -191,6 +214,7 @@ Write the six policy keys, and no other key, to `overlay.yaml`.
 Read the running config. The block first compares `NODE_IP` with the `InternalIP` of the worker. It refuses if
 `before.yaml` exists, because a second read after the write would lose the prior values.
 
+<!-- block: read-before -->
 ```bash
 (
   set -euo pipefail
@@ -207,18 +231,20 @@ Read the running config. The block first compares `NODE_IP` with the `InternalIP
 ```
 
 Record which of the six keys were present, with their values, in `prior.json` (`{}` if none). `record.json` names the
-node, the Kubernetes context and the node UID.
+node, the Kubernetes context and the node UID. The block refuses if the node UID differs from `baseline.json`.
 
 <!-- block: record-prior -->
 ```bash
 (
   set -euo pipefail
-  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${NODE_IP:?}" "${WORK:?}"
+  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${NODE_IP:?}" "${WORK:?}" "${RECORD:?}"
   keys='["imageGCHighThresholdPercent", "imageGCLowThresholdPercent", "imageMaximumGCAge",
     "containerLogMaxSize", "containerLogMaxFiles", "serializeImagePulls"]'
   uid="$(kubectl --context="$KUBE_CONTEXT" --request-timeout=20s get node "$NODE" -o json |
     jq -er --arg ip "$NODE_IP" 'if any(.status.addresses[]; .type == "InternalIP" and .address == $ip)
       then .metadata.uid else error("NODE_IP is not the InternalIP of the node") end')"
+  jq -es --arg uid "$uid" 'if length == 1 and .[0].node.uid == $uid then true
+    else error("baseline.json names another node UID") end' "$RECORD/baseline.json" >/dev/null
   yq eval-all -o=json '[.]' "$WORK/before.yaml" | jq -e --argjson keys "$keys" '
     map(select(.machine)) | if length == 1 then .[0] else error("before.yaml needs one machine document") end
     | .machine.kubelet.extraConfig // {} | with_entries(select(.key | IN($keys[])))' >"$WORK/prior.json.tmp"
@@ -376,6 +402,34 @@ Read the pull timings. Events expire, so run the observation soon after the batc
 jq '{time, filesystems, pulls, evictions}' "$RECORD/$LABEL.json"
 ```
 
+Name the namespace and the label selector of the batch Pods.
+
+```bash
+export BATCH_NAMESPACE='<namespace>' BATCH_SELECTOR='<label selector>'
+```
+
+The block refuses unless all batch Pods on the worker are Ready and the observation holds a new image pull for one of
+them. It prints those pull entries.
+
+<!-- block: canary -->
+```bash
+(
+  set -euo pipefail
+  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${RECORD:?}" "${LABEL:?}" "${BATCH_NAMESPACE:?}" "${BATCH_SELECTOR:?}"
+  pods="$(kubectl --context="$KUBE_CONTEXT" --request-timeout=20s -n "$BATCH_NAMESPACE" get pods \
+    -l "$BATCH_SELECTOR" --field-selector "spec.nodeName=$NODE" -o json |
+    jq -ce 'if (.items | length) > 0
+        and all(.items[]; any(.status.conditions[]; .type == "Ready" and .status == "True"))
+      then [.items[].metadata.name] else error("the worker has no batch Pod, or a batch Pod is not Ready") end')"
+  jq -e --argjson pods "$pods" '
+    [.pulls[] | select((.object | IN($pods[])) and (.message | startswith("Successfully pulled image")))]
+    | if length > 0 then . else error("no new image pull for a batch Pod") end' "$RECORD/$LABEL.json"
+  echo "OK canary"
+)
+```
+
+Record the pull timings before you continue.
+
 Continue with the next batch only when the worker is Ready, there is no disk pressure, there is no new eviction, and
 each workload is ready. Go to the next worker only when the health check passes, which includes healthy Longhorn
 volumes. Then [clean up](#clean-up) and start at step 1 with a new `RECORD`.
@@ -420,7 +474,8 @@ volumes. Then [clean up](#clean-up) and start at step 1 with a new `RECORD`.
 The rules at the start of this file apply, also exclusive write access.
 
 If the shell or `$WORK` is gone, set the inputs of step 1 again, with `RECORD` as the existing record directory of this
-worker. Run the `setup` block, but do not create the record directory. Then restore the record into the new `WORK`.
+worker. Run the `setup` block, but do not create the record directory. Run the `versions` block. Then restore the
+record into the new `WORK`.
 
 ```bash
 export RECORD
@@ -491,6 +546,7 @@ failed, the result is unknown.
 Verify the restored config. The six keys must equal `prior.json`, which holds their state in `before.yaml`. All other
 fields must equal `current.yaml`, again without an empty `machine.registries`.
 
+<!-- block: verify-restored -->
 ```bash
 (
   set -euo pipefail
@@ -556,16 +612,23 @@ Do not touch another worker until all Longhorn volumes are healthy. Report the c
 Do this after a successful canary or a verified rollback. Do it also after any other stop, when you have reported the
 stop and no rollback needs `$WORK`. Do not leave `$WORK` on disk, because it holds raw configs with secrets.
 
-Keep the rollout record. Save the record files that exist.
+Keep the rollout record. Save the record files that exist. The block compares all files before it copies one. If a
+file differs from the record, it changes nothing. Then stop, report, and keep `$WORK`.
 
+<!-- block: save-record -->
 ```bash
 (
   set -euo pipefail
   : "${RECORD:?}" "${WORK:?}"
   for name in overlay.yaml prior.json record.json applied.sha256; do
+    [ ! -e "$WORK/$name" ] || [ ! -e "$RECORD/$name" ] || cmp "$WORK/$name" "$RECORD/$name" ||
+      { echo "REFUSE: $name differs from the rollout record" >&2; exit 1; }
+  done
+  for name in overlay.yaml prior.json record.json applied.sha256; do
     [ ! -e "$WORK/$name" ] || cp "$WORK/$name" "$RECORD/"
   done
   ls "$RECORD"
+  echo "OK save-record"
 )
 ```
 
