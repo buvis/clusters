@@ -120,7 +120,8 @@ export LABEL=baseline
     jq -ce '{nodefs: .node.fs, imagefs: .node.runtime.imageFs}')"
   events="$(read_kube get events --all-namespaces -o json | jq -ce --arg node "$NODE" '
     [.items[] | select(.source.host == $node or .involvedObject.name == $node)
-      | {time: (.lastTimestamp // .eventTime), reason, object: .involvedObject.name, message}]
+      | {time: (.lastTimestamp // .eventTime), reason, object: .involvedObject.name,
+        namespace: .involvedObject.namespace, message}]
     | {pulls: map(select(.reason == "Pulled")),
       evictions: map(select(.reason | IN("Evicted", "EvictionThresholdMet")))}')"
   volumes="$(read_kube -n storage get volumes.longhorn.io -o json | jq -ce '
@@ -383,6 +384,12 @@ fails again, do the [rollback](#rollback).
 
 ## 7. Run one canary batch
 
+Record the batch start time before you release the batch.
+
+```bash
+export BATCH_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
 Release a single batch that obeys the [batch rules](#batch-rules). Wait until each workload of the batch is ready.
 
 ```bash
@@ -408,22 +415,28 @@ Name the namespace and the label selector of the batch Pods.
 export BATCH_NAMESPACE='<namespace>' BATCH_SELECTOR='<label selector>'
 ```
 
-The block refuses unless all batch Pods on the worker are Ready and the observation holds a new image pull for one of
-them. It prints those pull entries.
+The block refuses unless all batch Pods on the worker are Ready. It also needs one Pod that was created after
+`BATCH_START`, with an image pull in the observation. It prints those pull entries. If your computer clock is wrong,
+check the clock synchronization (NTP).
 
 <!-- block: canary -->
 ```bash
 (
   set -euo pipefail
-  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${RECORD:?}" "${LABEL:?}" "${BATCH_NAMESPACE:?}" "${BATCH_SELECTOR:?}"
+  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${RECORD:?}" "${LABEL:?}" "${BATCH_NAMESPACE:?}" "${BATCH_SELECTOR:?}" "${BATCH_START:?}"
+  jq -en --arg start "$BATCH_START" \
+    '$start | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")' >/dev/null
   pods="$(kubectl --context="$KUBE_CONTEXT" --request-timeout=20s -n "$BATCH_NAMESPACE" get pods \
     -l "$BATCH_SELECTOR" --field-selector "spec.nodeName=$NODE" -o json |
     jq -ce 'if (.items | length) > 0
         and all(.items[]; any(.status.conditions[]; .type == "Ready" and .status == "True"))
-      then [.items[].metadata.name] else error("the worker has no batch Pod, or a batch Pod is not Ready") end')"
-  jq -e --argjson pods "$pods" '
-    [.pulls[] | select((.object | IN($pods[])) and (.message | startswith("Successfully pulled image")))]
-    | if length > 0 then . else error("no new image pull for a batch Pod") end' "$RECORD/$LABEL.json"
+      then [.items[].metadata | {name, created: .creationTimestamp}]
+      else error("the worker has no batch Pod, or a batch Pod is not Ready") end')"
+  jq -e --argjson pods "$pods" --arg namespace "$BATCH_NAMESPACE" --arg start "$BATCH_START" '
+    [.pulls[] | . as $pull
+      | select($pull.namespace == $namespace and ($pull.message | startswith("Successfully pulled image"))
+        and any($pods[]; .name == $pull.object and .created >= $start and $pull.time[0:19] >= .created[0:19]))]
+    | if length > 0 then . else error("no new image pull for a Pod of this batch") end' "$RECORD/$LABEL.json"
   echo "OK canary"
 )
 ```

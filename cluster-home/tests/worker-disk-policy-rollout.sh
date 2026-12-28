@@ -578,6 +578,7 @@ rollout() {
   local -x KUBECONFIG="$tmp/no-kubeconfig" TALOSCONFIG="$tmp/no-talosconfig" WORK="$tmp/work"
   local -x KUBE_CONTEXT=kube-lab TALOS_CONTEXT=talos-lab NODE=worker-07 NODE_IP=192.0.2.7 PEAK_MIB=2048
   local -x RECORD="$tmp/record" LABEL=applied SINCE=mid BATCH_NAMESPACE=batch-lab BATCH_SELECTOR=app=batch
+  local -x BATCH_START=2026-01-01T09:00:00Z
   local status root="$repo" shell=(bash)
   local blocks="setup versions observe health gate overlay read-before record-prior apply record-applied canary"
   blocks="$blocks rollback verify-restored save-record"

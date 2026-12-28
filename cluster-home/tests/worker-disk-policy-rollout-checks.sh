@@ -55,8 +55,8 @@ serve_observe() {
 
 events='[["Pulled", "pod-a", $node], ["Pulled", "pod-x", $node + "0"], ["Pulling", "pod-y", $node],
   ["Evicted", "pod-c", $node], ["Pulled", "pod-b", $node], ["EvictionThresholdMet", $node, null]]
-  | map({reason: .[0], involvedObject: {name: .[1]}, source: {host: .[2]}, message: "synthetic",
-    lastTimestamp: "2026-01-01T00:00:00Z"})'
+  | map({reason: .[0], involvedObject: {name: .[1], namespace: "batch-lab"}, source: {host: .[2]},
+    message: "synthetic", lastTimestamp: "2026-01-01T00:00:00Z"})'
 volumes='[["vol-ok", "healthy"], ["vol-degraded", "degraded"], ["vol-off", "unknown"],
   ["vol-faulted", "faulted"]] | map({metadata: {name: .[0]}, status: {robustness: .[1]}})'
 
@@ -75,7 +75,8 @@ observes() {
 
 observes_full() {
   serve_observe 65 "$events" "$volumes" &&
-    observes 65 '["pod-a", "pod-b"]' "[\"pod-c\", \"$NODE\"]" '["vol-degraded", "vol-faulted"]'
+    observes 65 '["pod-a", "pod-b"]' "[\"pod-c\", \"$NODE\"]" '["vol-degraded", "vol-faulted"]' &&
+    jq -e 'all(.pulls[]; .namespace == "batch-lab")' "$tmp/record/$LABEL.json"
 }
 
 observes_empty() { serve_observe 40 '[]' '[]' && observes 40 '[]' '[]' '[]'; }
@@ -172,13 +173,15 @@ rollout_baseline() {
 # canary_ready: two ready Pods, each with a new pull, beside pulls that do not count.
 canary_ready() {
   serve_node && rm -rf "$tmp/record" && mkdir "$tmp/record" &&
-    jq -n '{items: ["job-a", "job-b"] | map({metadata: {name: .}, status: {conditions: [
-      {type: "Initialized", status: "True"}, {type: "Ready", status: "True"}]}})}' >"$tmp/api/pods" &&
+    jq -n '{items: ["job-a", "job-b"] | map({metadata: {name: ., creationTimestamp: "2026-01-01T10:00:00Z"},
+      status: {conditions: [{type: "Initialized", status: "True"}, {type: "Ready", status: "True"}]}})}' \
+      >"$tmp/api/pods" &&
     jq -n '{pulls: [["job-a0", "Successfully pulled image example.com/other:1"],
       ["job-a", "Successfully pulled image example.com/a:1"],
       ["job-b", "Container image example.com/present:1 already present on machine"],
       ["job-b", "Successfully pulled image example.com/b:2"]]
-      | map({object: .[0], reason: "Pulled", message: .[1]})}' >"$tmp/record/$LABEL.json"
+      | map({time: "2026-01-01T10:00:05Z", reason: "Pulled", object: .[0], namespace: $namespace,
+        message: .[1]})}' --arg namespace "$BATCH_NAMESPACE" >"$tmp/record/$LABEL.json"
 }
 
 # canary_passes CHANGE PRINTED...: the block prints these pulls and no other.
@@ -215,7 +218,13 @@ pulls only for other Pods|record/canary.json|.pulls[].object += "0"
 only images that were already present|record/canary.json|.pulls |= map(select(.message | startswith("Container")))
 a pull message that only contains the words|record/canary.json|.pulls[].message |= "Not " + .
 an observation without pulls|record/canary.json|.pulls = []
+only Pods from an earlier batch|api/pods|.items[].metadata.creationTimestamp = "2026-01-01T08:59:59Z"
+pulls from another namespace|record/canary.json|.pulls[].namespace += "0"
+pulls older than their Pod|record/canary.json|.pulls[].time = "2026-01-01T09:59:59Z"
 EOF
+  for change in '' 'yesterday' '2026-01-01 09:00:00'; do
+    BATCH_START="$change" check "canary refuses the BATCH_START '$change'" canary_refuses api/pods .
+  done
   check "canary refuses a failed Pod read" canary_read_fails
 }
 
