@@ -122,3 +122,42 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798459957,"phase":"done","prd":"00004-acme-dns01-cloudflare-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798460009,"phase":"done","prd":"00004-acme-dns01-cloudflare-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798460069,"phase":"build","prd":"00004-acme-dns01-cloudflare-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798460124,"phase":"build","prd":"00009-worker-disk-headroom-v1.md"}
+{"id":"7d7f387b","kind":"tess","task":"1","queued_at":1798463964,"prompt_bytes":84961}
+{"id":"bbe22145","kind":"tess","task":"1","queued_at":1798463976,"prompt_bytes":10587}
+{"id":"bbe22145","ended_at":1798465502,"elapsed_s":1526,"outcome":"timeout","detail":"no progress on two watchdog checks, no file written"}
+{"id":"bbe22145","ended_at":1798466912,"elapsed_s":2936,"outcome":"ok","detail":null}
+{"id":"36a5f951","kind":"devon","task":"1","queued_at":1798466931,"prompt_bytes":1867}
+{"id":"36a5f951","ended_at":1798467061,"elapsed_s":130,"outcome":"ok","detail":null}
+{"id":"fc11f02d","kind":"tess","task":"1","queued_at":1798467067,"prompt_bytes":7440}
+{"id":"fc11f02d","ended_at":1798469393,"elapsed_s":2326,"outcome":"timeout","detail":"both strengthen dispatches stalled; file complete, verified by the orchestrator"}
+{"id":"bc46ef5b","kind":"ivan","task":"1","queued_at":1798469402,"prompt_bytes":10378}
+{"id":"bc46ef5b","ended_at":1798469437,"elapsed_s":35,"outcome":"ok","detail":null}
+{"id":"23170a63","kind":"pat","task":"1","queued_at":1798469458,"prompt_bytes":14170}
+{"id":"23170a63","ended_at":1798469488,"elapsed_s":30,"outcome":"ok","detail":"native autopilot:pat agent; sonnet-run.sh had no Keychain login"}
+{"id":"5a958382","kind":"tess","task":"2","queued_at":1798469508,"prompt_bytes":16827}
+{"id":"c6eb7460","kind":"tess","task":"2","queued_at":1798469564,"prompt_bytes":18420}
+{"id":"5a958382","ended_at":1798469565,"elapsed_s":57,"outcome":"ok","detail":"blocked on missing refusal strings; re-dispatched with them"}
+{"id":"c6eb7460","ended_at":1798469808,"elapsed_s":244,"outcome":"ok","detail":null}
+{"id":"b781abe1","kind":"devon","task":"2","queued_at":1798469814,"prompt_bytes":1961}
+{"id":"b781abe1","ended_at":1798469957,"elapsed_s":143,"outcome":"ok","detail":null}
+{"id":"0e2129af","kind":"tess","task":"2","queued_at":1798469963,"prompt_bytes":11520}
+{"id":"0e2129af","ended_at":1798470023,"elapsed_s":60,"outcome":"ok","detail":null}
+{"id":"32d20cd8","kind":"ivan","task":"2","queued_at":1798470027,"prompt_bytes":32726}
+{"id":"32d20cd8","ended_at":1798470962,"elapsed_s":935,"outcome":"killed","detail":"quiet after writing the script; orchestrator verified the tests"}
+{"id":"53fbd37a","kind":"pat","task":"2","queued_at":1798470966,"prompt_bytes":32878}
+{"id":"53fbd37a","ended_at":1798470999,"elapsed_s":33,"outcome":"ok","detail":"native autopilot:pat agent"}
+{"id":"fad4fcb8","kind":"tess","task":"3","queued_at":1798471021,"prompt_bytes":23546}
+{"id":"fad4fcb8","ended_at":1798471435,"elapsed_s":414,"outcome":"ok","detail":null}
+{"id":"bac3c224","kind":"devon","task":"3","queued_at":1798471441,"prompt_bytes":2251}
+{"id":"bac3c224","ended_at":1798471937,"elapsed_s":496,"outcome":"ok","detail":null}
+{"id":"d415698c","kind":"tess","task":"3","queued_at":1798471946,"prompt_bytes":18618}
+{"id":"d415698c","ended_at":1798472224,"elapsed_s":278,"outcome":"ok","detail":null}
+{"id":"0f78ebcf","kind":"ivan","task":"3","queued_at":1798472230,"prompt_bytes":17862}
+{"id":"0f78ebcf","ended_at":1798472851,"elapsed_s":621,"outcome":"ok","detail":null}
+{"id":"cd27f31b","kind":"pat","task":"3","queued_at":1798472856,"prompt_bytes":44216}
+{"id":"cd27f31b","ended_at":1798472912,"elapsed_s":56,"outcome":"ok","detail":null}
+{"id":"d863f9fa","kind":"ivan","task":"3","queued_at":1798472918,"prompt_bytes":18959}
+{"id":"d863f9fa","ended_at":1798473102,"elapsed_s":184,"outcome":"ok","detail":null}
+{"id":"7d7f387b","ended_at":1798473409,"elapsed_s":5433,"outcome":"ok","detail":"closed-by: commit 08f2a3315a258e247774f2eeb4cc65c90edc0788"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798473409,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}

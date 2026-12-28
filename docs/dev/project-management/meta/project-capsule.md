@@ -1,6 +1,6 @@
 # Project Capsule: buvis/clusters (cluster-home)
 
-Generated: 2026-12-27
+Generated: 2026-12-28
 
 ## Key Invariants
 
@@ -36,23 +36,24 @@ Generated: 2026-12-27
 - [ ] 00002-longhorn-gated-upgrades-v1
 - [ ] 00006-qbrr-to-qui-v1
 - [ ] 00007-flux-layout-split-v1
-- [ ] 00009-worker-disk-headroom-v1
+- [ ] 00009-worker-disk-headroom-v1 (in wip/; changes no live node)
 - [ ] 00010-kyverno-cel-migration-v1
 - 00011-flux-layout-split-office-v1 is on hold.
 
-Observations: the worktree plan `plans/next-master.md` puts PRD 00009 next. The agent sandbox cannot run codex, and the Gemini reviewer model of the installed plugin is gone from Copilot.
+Observations: the agent sandbox cannot run codex, and the Gemini reviewer model of the installed plugin is gone from Copilot.
 
 ## Related context
 
-- Topic `ACME DNS-01 through Cloudflare`, 2026-12-27: repo and portfolio scopes return only PRD 00004 itself (`prds/wip/00004-acme-dns01-cloudflare-v1.md:8-57`, 0.0328 to 0.0154). No prior DNS-01 work exists.
-- `notes/follow-ups-2026-11-29.md` items 14 (windmill certificate) and 18 (HTTP-01 fails) are the records that PRD 00004 closes.
-- Portfolio status exits 1: stale and dead rows exist (transcripts dead=28110); do not treat absent hits as evidence.
+- `prds/wip/00009-worker-disk-headroom-v1.md:6-9` — 0.0328, the PRD itself.
+- `memory/project_small_worker_disks.md` — 0.0154, the disk-pressure incident behind it.
+- Spec and evidence: `spikes/worker-disks/SPEC.md`.
+- Topic `worker disk headroom for cluster updates`, 2026-12-28. Portfolio status exits 1: stale and dead rows exist (transcripts dead=28110); do not treat absent hits as evidence.
 
 ## GitHub State
 
 - 1 open issue: #5118 (lock file maintenance PR stuck; the old PR #4511 is closed since).
 - Open PRs: #5186 non-major patches (automerge), #5114 lidarr v4, #4876/#4875 tdarr v3 (majors, manual, parked in the worktree plan).
-- PR check on master green 2026-12-27; last failed master workflow is 2026-05-07 (GitHub 504, transient).
+- PR check on master green 2026-12-28.
 
 ## Project Health
 
