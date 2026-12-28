@@ -27,6 +27,7 @@
 - **media**: keep qBittorrent's VPN-B port when only qBittorrent restarts
 - **vpn**: keep WireGuard private keys out of pod specs by reading them from Secrets
 - **cert-manager**: issue certificates with DNS-01 so Cloudflare origin timeouts no longer block renewals
+- **talos**: Reclaim worker image cache earlier and check disk headroom before updates.
 
 ### Removed
 
