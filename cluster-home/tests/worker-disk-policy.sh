@@ -4,14 +4,14 @@ set -euo pipefail
 talos="$(dirname "$0")/../infrastructure/talos"
 
 usage() {
-  echo "usage: $0 [policy]" >&2
+  echo "usage: $0 [policy|gate]" >&2
   exit 2
 }
 
 [ "$#" -le 1 ] || usage
 section="${1-all}"
 case "$section" in
-  policy) ;;
+  policy | gate) ;;
   all) [ "$#" -eq 0 ] || usage ;;
   *) usage ;;
 esac
@@ -141,8 +141,324 @@ policy() {
   control_plane_policy
 }
 
+# Synthetic API bodies for the gate, as jq definitions. at(N) is the time N seconds from now.
+bodies='
+  def at($seconds): now + $seconds | floor | todateiso8601;
+  def fs($age; $available; $capacity; $free; $inodes): {time: at(-$age), availableBytes: $available,
+    capacityBytes: $capacity, usedBytes: 1, inodesFree: $free, inodes: $inodes, inodesUsed: 1};
+  def condition($type; $status): {type: $type, status: $status, reason: "Synthetic"};
+  def worker($name; $image; $node): {
+    node: {
+      metadata: {name: $name, labels: {"kubernetes.io/hostname": $name, "node-role.kubernetes.io/worker": "",
+        "example.com/near-control-plane": ""}},
+      status: {
+        conditions: [condition("KernelReady"; "False"), condition("MemoryPressure"; "True"),
+          condition("DiskPressure"; "False"), condition("Ready"; "True"), condition("PIDPressure"; "True")],
+        nodeInfo: {osImage: "Talos (v1.13.4)", containerRuntimeVersion: "containerd://2.1.4"}
+      }
+    },
+    configz: {kubeletconfig: {evictionHard: {"imagefs.available": "15%", "imagefs.inodesFree": "5%",
+      "memory.available": "100Mi", "nodefs.available": "10%", "nodefs.inodesFree": "5%"}}},
+    stats: {node: {nodeName: $name, fs: $node, runtime: {imageFs: $image}}, pods: []}
+  };'
+
+# Exactly on all four requirements for a 2048 MiB peak. Every percentage needs rounding up.
+exact='worker("worker-07"; fs(0; 5819649229; 24481103873; 75001; 1500001);
+  fs(0; 2000000001; 20000000001; 60001; 1200003))'
+
+# Ample room for a 1 MiB peak. No percentage needs rounding.
+ample='worker("w2.lab-b"; fs(40; 107374182400; 107374182400; 6000000; 6553600);
+  fs(20; 21474836480; 53687091200; 3276800; 3276800)) | .node.status.conditions |= reverse'
+
+# exact_lines IMAGE_BYTES IMAGE_INODES NODE_BYTES NODE_INODES: the counter lines of the exact fixture.
+exact_lines() {
+  printf 'imagefs: available=%s required=5819649229 inodesFree=%s inodesRequired=75001\n' "$1" "$2"
+  printf 'nodefs: available=%s required=2000000001 inodesFree=%s inodesRequired=60001\n' "$3" "$4"
+}
+
+# ample_lines IMAGE_BYTES NODE_BYTES: the counter lines of the ample fixture.
+ample_lines() {
+  printf 'imagefs: available=%s required=16107175936 inodesFree=6000000 inodesRequired=327680\n' "$1"
+  printf 'nodefs: available=%s required=5368709120 inodesFree=3276800 inodesRequired=163840\n' "$2"
+}
+
+# A kubectl that serves the files in api/, logs each call and records any verb but get.
+# The call named in api/fail exits 1 after a complete body, so an ignored exit code shows.
+write_kubectl_stub() {
+  mkdir -p "$tmp/bin" "$tmp/api"
+  cat >"$tmp/bin/kubectl" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(dirname "$0")/.."
+context=- timeout=- verb='' words=''
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --context) context="$2"; shift ;;
+    --context=*) context="${1#*=}" ;;
+    --request-timeout=*) timeout="${1#*=}" ;;
+    -*) words="$words $1" ;;
+    *) words="$words $1"; verb="${verb:-$1}" ;;
+  esac
+  shift
+done
+echo "context=$context kubeconfig=${KUBECONFIG-} timeout=$timeout$words" >>"$root/log"
+echo "synthetic kubectl stderr" >&2
+if [ "$verb" != get ]; then
+  : >"$root/write"
+  exit 1
+fi
+case "$words" in
+  " get node "*) body=node ;;
+  *"/proxy/configz") body=configz ;;
+  *"/proxy/stats/summary") body=stats ;;
+  *) exit 1 ;;
+esac
+cat "$root/api/$body"
+[ "$body" != "$(<"$root/api/fail")" ]
+EOF
+  chmod +x "$tmp/bin/kubectl"
+}
+
+# serve FIXTURE: write the three API bodies. All calls succeed.
+serve() {
+  local body
+
+  : >"$tmp/api/fail"
+  jq --null-input "$bodies $1" >"$tmp/api/all" || return 1
+  for body in node configz stats; do
+    jq --exit-status ".$body" "$tmp/api/all" >"$tmp/api/$body" || return 1
+  done
+}
+
+# run_gate ARG...: run the gate against the stub. Leaves status, out, err and log.
+run_gate() {
+  status=0
+  : >"$tmp/log"
+  PATH="$tmp/bin:$PATH" bash "$talos/check-worker-disk.sh" "$@" >"$tmp/out" 2>"$tmp/err" || status=$?
+  cat "$tmp/log" >>"$tmp/all.log"
+}
+
+# reads_only NODE: the log holds only the allowed reads, each at most once, stats last.
+reads_only() {
+  local nl=$'\n'
+  local call="context=${KUBE_CONTEXT:--} kubeconfig=$KUBECONFIG timeout=20s get"
+  local node="$call node $1 -o json"
+  local configz="$call --raw /api/v1/nodes/$1/proxy/configz"
+  local stats="$call --raw /api/v1/nodes/$1/proxy/stats/summary"
+
+  case "$(<"$tmp/log")" in
+    "$node" | "$configz" | "$node$nl$configz" | "$configz$nl$node") ;;
+    "$node$nl$configz$nl$stats" | "$configz$nl$node$nl$stats") ;;
+    *) return 1 ;;
+  esac
+}
+
+# passes NODE PEAK_MIB LINES FIXTURE
+passes() {
+  serve "$4" && run_gate "$1" "$2" &&
+    [ "$status" -eq 0 ] && [ "$(<"$tmp/out")" = "$3"$'\n'"PASS $1" ] && [ ! -s "$tmp/err" ] &&
+    reads_only "$1"
+}
+
+# refused NODE PEAK_MIB REASON LINES: run the gate on the bodies already served.
+refused() {
+  run_gate "$1" "$2" &&
+    [ "$status" -eq 1 ] && [ "$(<"$tmp/out")" = "$4" ] && [ "$(<"$tmp/err")" = "REFUSE $1: $3" ] &&
+    reads_only "$1"
+}
+
+# refuses REASON MUTATION [LINES]: refuse the exact fixture after one jq mutation.
+refuses() {
+  serve "$exact | $2" && refused worker-07 2048 "$1" "${3-}"
+}
+
+# refuses_body REASON BODY TEXT: refuse when one response is TEXT.
+refuses_body() {
+  serve "$exact" && printf '%s' "$3" >"$tmp/api/$2" && refused worker-07 2048 "$1" ""
+}
+
+# refuses_failed_call REASON BODY: refuse when one call fails.
+refuses_failed_call() {
+  serve "$exact" && echo "$2" >"$tmp/api/fail" && refused worker-07 2048 "$1" ""
+}
+
+# usage_error ARG...: exit 2 with no kubectl call.
+usage_error() {
+  run_gate "$@" && [ "$status" -eq 2 ] && [ ! -s "$tmp/out" ] && [ ! -s "$tmp/log" ]
+}
+
+gate_requirements() {
+  local at_limit max_peak
+  at_limit="$(exact_lines 5819649229 75001 2000000001 60001)"
+  max_peak="${at_limit/required=5819649229/required=1048579671117005}"
+
+  check "gate passes exactly on every requirement" passes worker-07 2048 "$at_limit" "$exact"
+  check "gate passes another node, peak and disk size" \
+    passes w2.lab-b 1 "$(ample_lines 107374182400 21474836480)" "$ample"
+  KUBE_CONTEXT=lab-context check "gate passes KUBE_CONTEXT to every call" \
+    passes worker-07 2048 "$at_limit" "$exact"
+
+  check "gate refuses one byte below the image requirement" \
+    refuses "imagefs available bytes below required" '.stats.node.runtime.imageFs.availableBytes -= 1' \
+    "$(exact_lines 5819649228 75001 2000000001 60001)"
+  check "gate refuses one byte below the node requirement" \
+    refuses "nodefs available bytes below required" '.stats.node.fs.availableBytes -= 1' \
+    "$(exact_lines 5819649229 75001 2000000000 60001)"
+  check "gate refuses one inode below the imagefs requirement" \
+    refuses "imagefs free inodes below required" '.stats.node.runtime.imageFs.inodesFree -= 1' \
+    "$(exact_lines 5819649229 75000 2000000001 60001)"
+  check "gate refuses one inode below the nodefs requirement" \
+    refuses "nodefs free inodes below required" '.stats.node.fs.inodesFree -= 1' \
+    "$(exact_lines 5819649229 75001 2000000001 60000)"
+
+  serve "$ample | .stats.node.runtime.imageFs.availableBytes = 16107175935"
+  check "gate refuses a short imagefs beside an ample nodefs" \
+    refused w2.lab-b 1 "imagefs available bytes below required" "$(ample_lines 16107175935 21474836480)"
+  serve "$ample | .stats.node.fs.availableBytes = 5368709119"
+  check "gate refuses a short nodefs beside an ample imagefs" \
+    refused w2.lab-b 1 "nodefs available bytes below required" "$(ample_lines 107374182400 5368709119)"
+  serve "$exact"
+  check "gate accepts a nine-digit peak and adds it to the image requirement" \
+    refused worker-07 999999999 "imagefs available bytes below required" "$max_peak"
+}
+
+gate_node() {
+  local type good bad role value
+
+  check "gate refuses a missing node name" refuses "node name does not match" 'del(.node.metadata.name)'
+  check "gate refuses a longer node name" \
+    refuses "node name does not match" '.node.metadata.name = "worker-070"'
+
+  while read -r type good bad; do
+    check "gate refuses a missing $type condition" \
+      refuses "expected exactly one $type condition" "del(.node.status.conditions[] | select(.type == \"$type\"))"
+    check "gate refuses a conflicting $type condition listed last" \
+      refuses "expected exactly one $type condition" ".node.status.conditions += [condition(\"$type\"; \"$bad\")]"
+    check "gate refuses a conflicting $type condition listed first" \
+      refuses "expected exactly one $type condition" \
+      ".node.status.conditions |= [condition(\"$type\"; \"$bad\")] + ."
+    for value in "$bad" Unknown; do
+      check "gate refuses $type $value" refuses "$type is not $good" \
+        "(.node.status.conditions[] | select(.type == \"$type\")).status = \"$value\""
+    done
+  done <<<$'Ready True False\nDiskPressure False True'
+
+  for role in control-plane master; do
+    check "gate refuses the $role label" refuses "node is a control plane" \
+      ".node.metadata.labels[\"node-role.kubernetes.io/$role\"] = \"\""
+  done
+  for value in "Ubuntu 24.04" "Talos-like (v1.13.4)" "Not Talos (v1.13.4)"; do
+    check "gate refuses the OS image $value" refuses "node does not run Talos" \
+      ".node.status.nodeInfo.osImage = \"$value\""
+  done
+  for value in cri-o://1.35.0 containerd-like://2.1.4 not-containerd://2.1.4; do
+    check "gate refuses the runtime $value" refuses "container runtime is not containerd" \
+      ".node.status.nodeInfo.containerRuntimeVersion = \"$value\""
+  done
+}
+
+gate_eviction_policy() {
+  local key
+
+  for key in imagefs.available nodefs.available imagefs.inodesFree nodefs.inodesFree; do
+    check "gate refuses a missing $key threshold" refuses "unsupported eviction threshold $key" \
+      "del(.configz.kubeletconfig.evictionHard[\"$key\"])"
+    # "115%" for "15%": the supported value is a substring.
+    check "gate refuses a different $key threshold" refuses "unsupported eviction threshold $key" \
+      ".configz.kubeletconfig.evictionHard[\"$key\"] |= (\"1\" + .)"
+  done
+}
+
+gate_samples() {
+  local fs path counter
+
+  check "gate refuses missing stats node name" \
+    refuses "stats node name does not match" 'del(.stats.node.nodeName)'
+  check "gate refuses stats of a node with a longer name" \
+    refuses "stats node name does not match" '.stats.node.nodeName = "worker-070"'
+  # Five seconds of margin on each side of the limits, so a slow run does not change the result.
+  check "gate passes 55 second old samples" \
+    passes worker-07 2048 "$(exact_lines 5819649229 75001 2000000001 60001)" \
+    "$exact | .stats.node.runtime.imageFs.time = at(-55) | .stats.node.fs.time = at(-55)"
+
+  while read -r fs path; do
+    check "gate refuses a 61 second old $fs sample" refuses "$fs sample is stale" "$path.time = at(-61)"
+    check "gate refuses a future $fs sample" refuses "$fs sample is in the future" "$path.time = at(5)"
+    check "gate refuses a missing $fs time" refuses "$fs sample time is invalid" "del($path.time)"
+    check "gate refuses an unparseable $fs time" \
+      refuses "$fs sample time is invalid" "$path.time = \"yesterday\""
+
+    for counter in availableBytes capacityBytes inodesFree inodes; do
+      check "gate refuses a missing $fs $counter" refuses "$fs counters are invalid" "del($path.$counter)"
+      check "gate refuses a string $fs $counter" \
+        refuses "$fs counters are invalid" "$path.$counter |= tostring"
+      check "gate refuses a fractional $fs $counter" \
+        refuses "$fs counters are invalid" "$path.$counter += 0.5"
+      check "gate refuses a negative $fs $counter" refuses "$fs counters are invalid" "$path.$counter = -1"
+    done
+    check "gate refuses more available than capacity bytes on $fs" \
+      refuses "$fs counters are invalid" "$path |= (.availableBytes = .capacityBytes + 1)"
+    check "gate refuses more free than total inodes on $fs" \
+      refuses "$fs counters are invalid" "$path |= (.inodesFree = .inodes + 1)"
+    check "gate refuses zero capacity on $fs" \
+      refuses "$fs counters are invalid" "$path |= (.availableBytes = 0 | .capacityBytes = 0)"
+    check "gate refuses zero inodes on $fs" \
+      refuses "$fs counters are invalid" "$path |= (.inodesFree = 0 | .inodes = 0)"
+  done <<<$'imagefs .stats.node.runtime.imageFs\nnodefs .stats.node.fs'
+}
+
+gate_responses() {
+  local body label
+
+  while read -r body label; do
+    check "gate refuses a failed $label call" refuses_failed_call "kubectl get $label failed" "$body"
+    check "gate refuses a truncated $label response" \
+      refuses_body "$label response is not valid JSON" "$body" '{"synthetic": {'
+    check "gate refuses an empty $label response" \
+      refuses_body "$label response is not valid JSON" "$body" ""
+  done <<<$'node node\nconfigz configz\nstats stats/summary'
+}
+
+gate_usage() {
+  local value
+
+  check "gate rejects no arguments" usage_error
+  check "gate rejects a missing peak" usage_error worker-07
+  check "gate rejects a third argument" usage_error worker-07 2048 extra
+  for value in "" Worker-07 -worker worker- .worker worker_07 "worker 07" worker/07 "worker?x" $'worker-07\nx'; do
+    check "gate rejects the node $(printf '%q' "$value")" usage_error "$value" 2048
+  done
+  for value in "" 0 02048 -1 +1 1.5 2048Mi 1000000000 $'2048\n1'; do
+    check "gate rejects the peak $(printf '%q' "$value")" usage_error worker-07 "$value"
+  done
+}
+
+# Fails when the stub saw no call at all, so a gate that never ran does not count.
+no_write() {
+  [ -s "$tmp/all.log" ] && [ ! -e "$tmp/write" ]
+}
+
+gate() {
+  # No such file: a call that misses the stub cannot reach a cluster.
+  local -x KUBECONFIG="$tmp/no-kubeconfig"
+  local status
+  unset KUBE_CONTEXT
+
+  write_kubectl_stub
+  gate_requirements
+  gate_node
+  gate_eviction_policy
+  gate_samples
+  gate_responses
+  gate_usage
+  check "gate issues no write in any case" no_write
+}
+
 if [ "$section" = all ] || [ "$section" = policy ]; then
   policy
+fi
+if [ "$section" = all ] || [ "$section" = gate ]; then
+  gate
 fi
 
 exit "$failed"
