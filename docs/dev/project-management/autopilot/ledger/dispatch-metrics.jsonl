@@ -120,3 +120,5 @@
 {"id":"cd15ee8b","kind":"pat","task":"6","queued_at":1798459882,"detail":"retry of eedd42c5"}
 {"id":"cd15ee8b","ended_at":1798459905,"elapsed_s":23,"outcome":"ok","detail":"retry"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798459957,"phase":"done","prd":"00004-acme-dns01-cloudflare-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798460009,"phase":"done","prd":"00004-acme-dns01-cloudflare-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798460069,"phase":"build","prd":"00004-acme-dns01-cloudflare-v1.md"}

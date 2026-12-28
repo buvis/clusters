@@ -32,11 +32,15 @@ Generated: 2026-12-27
 ## Active Work
 
 ### Batch 202612271743
-- [ ] 00004-acme-dns01-cloudflare-v1 (wip; deadline: renewals start 2026-12-29, expiry from 2027-01-28)
-- [ ] 00002-longhorn-gated-upgrades-v1, 00006-qbrr-to-qui-v1, 00007-flux-layout-split-v1, 00009-worker-disk-headroom-v1, 00010-kyverno-cel-migration-v1 (backlog, outside this run)
+- [x] 00004-acme-dns01-cloudflare-v1 (1 cycle; first unattended renewals from 2026-12-29)
+- [ ] 00002-longhorn-gated-upgrades-v1
+- [ ] 00006-qbrr-to-qui-v1
+- [ ] 00007-flux-layout-split-v1
+- [ ] 00009-worker-disk-headroom-v1
+- [ ] 00010-kyverno-cel-migration-v1
 - 00011-flux-layout-split-office-v1 is on hold.
 
-Observations: this run closes only PRD 00004. The worktree plan `plans/next-master.md` puts PRD 00009 next.
+Observations: the worktree plan `plans/next-master.md` puts PRD 00009 next. The agent sandbox cannot run codex, and the Gemini reviewer model of the installed plugin is gone from Copilot.
 
 ## Related context
 

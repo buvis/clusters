@@ -6,8 +6,6 @@ not automerge a major.
 
 Start here, in a new session:
 
-- PRD 00004 comes first: it has a deadline, and its Cloudflare token is live
-  since 2026-12-27. Check that no other session runs it already.
 - Skip each step that says `(waiting for ...)` until that thing has happened.
 - Rule of the user: "whatever you do must be reversible and safe".
   Change one app at a time, know the way back first, stop at the first failure.
@@ -109,7 +107,7 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   An agent can commit and push the encrypted file.
   An agent checks the result without printing the value. This prints `true`:
   `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig -n flux-system get secret cluster-secret-vars -o json | jq '.data | has("SECRET_CLOUDFLARE_DNS_TOKEN")'`
->>> - [ ] Run PRD 00004 acme-dns01-cloudflare
+- [x] Run PRD 00004 acme-dns01-cloudflare
   Urgent: the certificates renew from 2026-12-29 and expire from 2027-01-28.
   The PRD expects each renewal through HTTP-01 to fail. On 2026-12-25
   `gtd/bim-crt` and `security/proxy-outpost-tls` were not ready, each after 19
@@ -117,7 +115,14 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   re-issue task of the PRD skips it.
   Run: `/autopilot:run-autopilot 00004-acme-dns01-cloudflare-v1.md`
   Without the file name, autopilot selects a PRD itself.
-- [ ] Run PRD 00009 worker-disk-headroom
+- [ ] Check the first unattended DNS-01 renewals (waiting for 2026-12-30)
+  Wait check: `test "$(date +%Y%m%d)" -ge 20261230`
+  The first proof of PRD 00004 without a manual start. `smarthome/ntfy-crt` and
+  `gtd/linkace-crt` renew on 2026-12-29, most others from 2026-12-30.
+  Check: `kubectl --kubeconfig cluster-home/infrastructure/.kube/kubeconfig get certificate -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,READY:.status.conditions[0].status,FROM:.status.notBefore`
+  Expect: each certificate due by then is `True` with a new `FROM` date.
+  `get challenge -A` shows none in state `invalid`.
+>>> - [ ] Run PRD 00009 worker-disk-headroom
   Nothing blocks this one. It builds a kubelet policy, a read-only disk check
   and a runbook. It changes no live node.
   Run: `/autopilot:run-autopilot 00009-worker-disk-headroom-v1.md`
