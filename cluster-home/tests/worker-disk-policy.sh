@@ -166,9 +166,10 @@ bodies='
 exact='worker("worker-07"; fs(0; 5819649229; 24481103873; 75001; 1500001);
   fs(0; 2000000001; 20000000001; 60001; 1200003))'
 
-# Ample room for a 1 MiB peak. No percentage needs rounding.
+# Ample room for a 1 MiB peak, on other Talos and containerd versions. No percentage needs rounding.
 ample='worker("w2.lab-b"; fs(40; 107374182400; 107374182400; 6000000; 6553600);
-  fs(20; 21474836480; 53687091200; 3276800; 3276800)) | .node.status.conditions |= reverse'
+  fs(20; 21474836480; 53687091200; 3276800; 3276800)) | .node.status.conditions |= reverse
+  | .node.status.nodeInfo = {osImage: "Talos (v2.0.1)", containerRuntimeVersion: "containerd://1.7.28"}'
 
 # exact_lines IMAGE_BYTES IMAGE_INODES NODE_BYTES NODE_INODES: the counter lines of the exact fixture.
 exact_lines() {
@@ -272,6 +273,17 @@ refuses() {
   serve "$exact | $2" && refused worker-07 2048 "$1" "${3-}"
 }
 
+# refuses_any MUTATION LINES REASON...: as refuses, where the contract allows several reasons.
+refuses_any() {
+  local mutation="$1" lines="$2" reason
+  shift 2
+  serve "$exact | $mutation" || return 1
+  for reason in "$@"; do
+    if refused worker-07 2048 "$reason" "$lines"; then return 0; fi
+  done
+  return 1
+}
+
 # refuses_body REASON BODY TEXT: refuse when one response is TEXT.
 refuses_body() {
   serve "$exact" && printf '%s' "$3" >"$tmp/api/$2" && refused worker-07 2048 "$1" ""
@@ -310,6 +322,14 @@ gate_requirements() {
   check "gate refuses one inode below the nodefs requirement" \
     refuses "nodefs free inodes below required" '.stats.node.fs.inodesFree -= 1' \
     "$(exact_lines 5819649229 75001 2000000001 60000)"
+  check "gate refuses bytes short on both filesystems" \
+    refuses_any '(.stats.node.runtime.imageFs, .stats.node.fs).availableBytes -= 1' \
+    "$(exact_lines 5819649228 75001 2000000000 60001)" \
+    "imagefs available bytes below required" "nodefs available bytes below required"
+  check "gate refuses inodes short on both filesystems" \
+    refuses_any '(.stats.node.runtime.imageFs, .stats.node.fs).inodesFree -= 1' \
+    "$(exact_lines 5819649229 75000 2000000001 60000)" \
+    "imagefs free inodes below required" "nodefs free inodes below required"
 
   serve "$ample | .stats.node.runtime.imageFs.availableBytes = 16107175935"
   check "gate refuses a short imagefs beside an ample nodefs" \
@@ -341,12 +361,20 @@ gate_node() {
       check "gate refuses $type $value" refuses "$type is not $good" \
         "(.node.status.conditions[] | select(.type == \"$type\")).status = \"$value\""
     done
+    check "gate refuses a $type condition without a status" refuses "$type is not $good" \
+      "del((.node.status.conditions[] | select(.type == \"$type\")).status)"
   done <<<$'Ready True False\nDiskPressure False True'
 
   for role in control-plane master; do
-    check "gate refuses the $role label" refuses "node is a control plane" \
-      ".node.metadata.labels[\"node-role.kubernetes.io/$role\"] = \"\""
+    for value in "" true; do
+      check "gate refuses the $role label with value \"$value\"" refuses "node is a control plane" \
+        ".node.metadata.labels[\"node-role.kubernetes.io/$role\"] = \"$value\""
+    done
   done
+  check "gate refuses a missing OS image" \
+    refuses "node does not run Talos" 'del(.node.status.nodeInfo.osImage)'
+  check "gate refuses a missing runtime version" \
+    refuses "container runtime is not containerd" 'del(.node.status.nodeInfo.containerRuntimeVersion)'
   for value in "Ubuntu 24.04" "Talos-like (v1.13.4)" "Not Talos (v1.13.4)"; do
     check "gate refuses the OS image $value" refuses "node does not run Talos" \
       ".node.status.nodeInfo.osImage = \"$value\""
@@ -358,15 +386,25 @@ gate_node() {
 }
 
 gate_eviction_policy() {
-  local key
+  local key other value
+  local reasons=()
 
-  for key in imagefs.available nodefs.available imagefs.inodesFree nodefs.inodesFree; do
+  while read -r key other; do
+    reasons+=("unsupported eviction threshold $key")
     check "gate refuses a missing $key threshold" refuses "unsupported eviction threshold $key" \
       "del(.configz.kubeletconfig.evictionHard[\"$key\"])"
     # "115%" for "15%": the supported value is a substring.
     check "gate refuses a different $key threshold" refuses "unsupported eviction threshold $key" \
       ".configz.kubeletconfig.evictionHard[\"$key\"] |= (\"1\" + .)"
-  done
+    for value in "$other" 1Gi; do
+      check "gate refuses the $key threshold $value" refuses "unsupported eviction threshold $key" \
+        ".configz.kubeletconfig.evictionHard[\"$key\"] = \"$value\""
+    done
+  done <<<$'imagefs.available 25%\nnodefs.available 20%\nimagefs.inodesFree 9%\nnodefs.inodesFree 9%'
+
+  check "gate refuses a kubelet config without evictionHard" \
+    refuses_any 'del(.configz.kubeletconfig.evictionHard)' "" "${reasons[@]}"
+  check "gate refuses an empty configz object" refuses_any '.configz = {}' "" "${reasons[@]}"
 }
 
 gate_samples() {
@@ -376,6 +414,10 @@ gate_samples() {
     refuses "stats node name does not match" 'del(.stats.node.nodeName)'
   check "gate refuses stats of a node with a longer name" \
     refuses "stats node name does not match" '.stats.node.nodeName = "worker-070"'
+  for path in .node.runtime.imageFs .node.runtime; do
+    check "gate refuses stats without $path" refuses_any "del(.stats$path)" "" \
+      "imagefs sample time is invalid" "imagefs counters are invalid"
+  done
   # Five seconds of margin on each side of the limits, so a slow run does not change the result.
   check "gate passes 55 second old samples" \
     passes worker-07 2048 "$(exact_lines 5819649229 75001 2000000001 60001)" \
@@ -425,10 +467,12 @@ gate_usage() {
   check "gate rejects no arguments" usage_error
   check "gate rejects a missing peak" usage_error worker-07
   check "gate rejects a third argument" usage_error worker-07 2048 extra
-  for value in "" Worker-07 -worker worker- .worker worker_07 "worker 07" worker/07 "worker?x" $'worker-07\nx'; do
+  for value in "" Worker-07 -worker worker- .worker worker_07 "worker 07" worker/07 "worker?x" $'worker-07\nx' \
+    worker%2F07 "worker#x" "worker;x"; do
     check "gate rejects the node $(printf '%q' "$value")" usage_error "$value" 2048
   done
-  for value in "" 0 02048 -1 +1 1.5 2048Mi 1000000000 $'2048\n1'; do
+  for value in "" 0 02048 -1 +1 1.5 2048Mi 1000000000 $'2048\n1' \
+    abc 1e3 0x10 "2048 " "a[0]"; do
     check "gate rejects the peak $(printf '%q' "$value")" usage_error worker-07 "$value"
   done
 }
