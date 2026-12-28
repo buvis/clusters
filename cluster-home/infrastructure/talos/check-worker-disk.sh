@@ -42,13 +42,15 @@ require_object() {
 node_json="$(kube_get node "$node" -o json)" || refuse "kubectl get node failed"
 require_object node "$node_json"
 require "node name does not match" "$node_json" '.metadata.name == $node'
+require "node conditions are not a list" "$node_json" '.status.conditions | type == "array"'
+require "node labels are missing" "$node_json" '.metadata.labels | type == "object"'
 while read -r type status; do
   require "expected exactly one $type condition" "$node_json" \
     "[.status.conditions[] | select(.type == \"$type\")] | length == 1"
   require "$type is not $status" "$node_json" \
     ".status.conditions[] | select(.type == \"$type\") | .status == \"$status\""
 done <<<$'Ready True\nDiskPressure False'
-require "node is a control plane" "$node_json" '.metadata.labels // {}
+require "node is a control plane" "$node_json" '.metadata.labels
   | (has("node-role.kubernetes.io/control-plane") or has("node-role.kubernetes.io/master")) | not'
 require "node does not run Talos" "$node_json" '.status.nodeInfo.osImage | startswith("Talos ")'
 require "container runtime is not containerd" "$node_json" \

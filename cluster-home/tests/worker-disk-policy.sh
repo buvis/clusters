@@ -375,6 +375,10 @@ gate_node() {
       "del((.node.status.conditions[] | select(.type == \"$type\")).status)"
   done <<<$'Ready True False\nDiskPressure False True'
 
+  check "gate refuses conditions that are not a list" refuses "node conditions are not a list" \
+    '.node.status.conditions |= (map({(.type): .}) | add)'
+  check "gate refuses a node without labels" refuses "node labels are missing" 'del(.node.metadata.labels)'
+
   for role in control-plane master; do
     for value in "" true; do
       check "gate refuses the $role label with value \"$value\"" refuses "node is a control plane" \
