@@ -185,3 +185,10 @@
 {"id":"537cbdf2","ended_at":1798497359,"elapsed_s":8,"outcome":"error","detail":"retry: exit 1"}
 {"id":"486446b3","ended_at":1798537040,"elapsed_s":39725,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798541142,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798541170,"phase":"build","prd":"00009-worker-disk-headroom-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798541179,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
+{"id":"486446b3","ended_at":1798541219,"elapsed_s":null,"outcome":"ok","detail":"spans handoff; "}
+{"id":"537cbdf2","ended_at":1798541219,"elapsed_s":null,"outcome":"error","detail":"spans handoff; "}
+{"id":"ce06f966","kind":"pat","task":"8","queued_at":1798541522,"prompt_bytes":11672}
+{"id":"ce06f966","ended_at":1798541564,"elapsed_s":42,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798541810,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
