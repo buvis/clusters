@@ -191,7 +191,8 @@ canary_ready() {
     jq -n 'def pulled(image): "Successfully pulled image \"example.com/\(image)\" in 2s. Image size: 1 bytes.";
       {pulls: [["job-a0", pulled("other:1")], ["job-a", pulled("a:1")],
       ["job-b", "Container image \"example.com/present:1\" already present on machine"],
-      ["job-b", pulled("a:1")], ["job-a", pulled("sidecar:1")]]
+      ["job-b", pulled("a:1")], ["job-a", pulled("sidecar:1")], ["job-b", pulled("b:2")],
+      ["job-a", "Container image \"example.com/a:1\" already present on machine"]]
       | map({time: "2026-01-01T10:00:05Z", reason: "Pulled", object: .[0], namespace: $namespace,
         message: .[1]})}' --arg namespace "$BATCH_NAMESPACE" >"$tmp/record/$LABEL.json"
 }
@@ -203,7 +204,7 @@ canary_passes() {
     [ "$(<"$tmp/log")" = "$(pods_call)" ] || return 1
   shift
   for image in "$@"; do grep -Fq "$image" "$tmp/out" || return 1; done
-  ! grep -Eq 'other:1|present:1|sidecar:1' "$tmp/out"
+  ! grep -Eq 'other:1|present|sidecar:1' "$tmp/out"
 }
 
 canary_refuses() {
@@ -218,8 +219,8 @@ rollout_canary() {
   local -x BATCH_IMAGE=example.com/a:1
   check "canary prints the new pulls of the batch image" canary_passes . example.com/a:1
   NODE=w2.lab-b KUBE_CONTEXT=kube-two BATCH_NAMESPACE=batch-two BATCH_SELECTOR=tier=two LABEL=canary-2 \
-    check "canary passes another batch with a pull by the last Pod only" \
-    canary_passes 'del(.pulls[1])' example.com/a:1
+    BATCH_IMAGE=example.com/b:2 check "canary passes another batch and image with a pull by the last Pod only" \
+    canary_passes . example.com/b:2
   BATCH_IMAGE='' check "canary refuses an empty BATCH_IMAGE" canary_refuses api/pods .
   while IFS='|' read -r label file change; do
     check "canary refuses $label" canary_refuses "$file" "$change"
@@ -232,7 +233,7 @@ pulls only for other Pods|record/canary.json|.pulls[].object += "0"
 only images that were already present|record/canary.json|.pulls |= map(select(.message | startswith("Container")))
 a pull message that only contains the words|record/canary.json|.pulls[].message |= "Not " + .
 an observation without pulls|record/canary.json|.pulls = []
-only a sidecar pull, with the batch image cached|record/canary.json|.pulls |= map(select(.message | contains("/a:1") | not))
+only a sidecar pull, with the batch image cached|record/canary.json|.pulls |= map(select(.message | startswith("Successfully pulled image \"example.com/a:1") | not))
 a pull of a longer tag|record/canary.json|.pulls[].message |= sub("a:1"; "a:10")
 a pull without a duration|record/canary.json|.pulls[].message |= sub(" in .*"; "")
 only Pods from an earlier batch|api/pods|.items[].metadata.creationTimestamp = "2026-01-01T08:59:59Z"
