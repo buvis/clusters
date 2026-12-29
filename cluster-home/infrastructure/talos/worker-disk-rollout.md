@@ -390,7 +390,10 @@ Record the batch start time before you release the batch.
 export BATCH_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
-Release a single batch that obeys the [batch rules](#batch-rules). Wait until each workload of the batch is ready.
+Release a single batch that obeys the [batch rules](#batch-rules). The canary block needs the batch on `$NODE`. Before
+the release, run `kubectl --context="$KUBE_CONTEXT" cordon '<worker>'` for each other worker that can receive the Pods.
+When the Pods are scheduled, `uncordon` only the workers that you cordoned. Wait until each workload of the batch is
+ready.
 
 ```bash
 kubectl --context="$KUBE_CONTEXT" -n '<namespace>' rollout status '<deployment/name>' --timeout=15m
@@ -409,21 +412,22 @@ Read the pull timings. Events expire, so run the observation soon after the batc
 jq '{time, filesystems, pulls, evictions}' "$RECORD/$LABEL.json"
 ```
 
-Name the namespace and the label selector of the batch Pods.
+Name the namespace and the label selector of the batch Pods, and one image that the batch updates. Write the image
+exactly as the Pod spec does, with its tag or digest.
 
 ```bash
-export BATCH_NAMESPACE='<namespace>' BATCH_SELECTOR='<label selector>'
+export BATCH_NAMESPACE='<namespace>' BATCH_SELECTOR='<label selector>' BATCH_IMAGE='<image>'
 ```
 
 The block refuses unless all batch Pods on the worker are Ready. It also needs one Pod that was created after
-`BATCH_START`, with an image pull in the observation. It prints those pull entries. If your computer clock is wrong,
-check the clock synchronization (NTP).
+`BATCH_START`, with a timed pull of `BATCH_IMAGE` in the observation. A pull of another image, such as a sidecar, does
+not count. It prints those pull entries. If your computer clock is wrong, check the clock synchronization (NTP).
 
 <!-- block: canary -->
 ```bash
 (
   set -euo pipefail
-  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${RECORD:?}" "${LABEL:?}" "${BATCH_NAMESPACE:?}" "${BATCH_SELECTOR:?}" "${BATCH_START:?}"
+  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${RECORD:?}" "${LABEL:?}" "${BATCH_NAMESPACE:?}" "${BATCH_SELECTOR:?}" "${BATCH_START:?}" "${BATCH_IMAGE:?}"
   jq -en --arg start "$BATCH_START" \
     '$start | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")' >/dev/null
   pods="$(kubectl --context="$KUBE_CONTEXT" --request-timeout=20s -n "$BATCH_NAMESPACE" get pods \
@@ -432,9 +436,9 @@ check the clock synchronization (NTP).
         and all(.items[]; any(.status.conditions[]; .type == "Ready" and .status == "True"))
       then [.items[].metadata | {name, created: .creationTimestamp}]
       else error("the worker has no batch Pod, or a batch Pod is not Ready") end')"
-  jq -e --argjson pods "$pods" --arg namespace "$BATCH_NAMESPACE" --arg start "$BATCH_START" '
+  jq -e --argjson pods "$pods" --arg namespace "$BATCH_NAMESPACE" --arg start "$BATCH_START" --arg image "$BATCH_IMAGE" '
     [.pulls[] | . as $pull
-      | select($pull.namespace == $namespace and ($pull.message | startswith("Successfully pulled image"))
+      | select($pull.namespace == $namespace and ($pull.message | startswith("Successfully pulled image \"\($image)\" in "))
         and any($pods[]; .name == $pull.object and .created >= $start and $pull.time[0:19] >= .created[0:19]))]
     | if length > 0 then . else error("no new image pull for a Pod of this batch") end' "$RECORD/$LABEL.json"
   echo "OK canary"
