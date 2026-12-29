@@ -25,7 +25,7 @@ spec:
           emptyDir: {}
       initContainers:
         - name: write-env-as-app
-          image: linkace/linkace:latest@sha256:1663fc1eac8c3662fd0213eb6c57275669c5e1eac484b5e2cce0afc5bed82130
+          image: linkace/linkace:latest@sha256:e2cd3d7771ab220b5984cc2593b534183a2edaa76f37ef6b7a06ecee1c8e276f
           workingDir: /app
           command: ["sh", "-lc"]
           args:
@@ -63,7 +63,7 @@ spec:
             - name: env-file
               mountPath: /work
         - name: artisan-clear
-          image: ghcr.io/kovah/linkace:v2.6.5@sha256:1663fc1eac8c3662fd0213eb6c57275669c5e1eac484b5e2cce0afc5bed82130
+          image: ghcr.io/kovah/linkace:v2.7.0@sha256:e2cd3d7771ab220b5984cc2593b534183a2edaa76f37ef6b7a06ecee1c8e276f
           imagePullPolicy: IfNotPresent
           workingDir: /app
           command: ["sh", "-lc"]
@@ -76,7 +76,7 @@ spec:
             - name: la-cache
               mountPath: /app/bootstrap/cache
       containers:
-        - image: ghcr.io/kovah/linkace:v2.6.5@sha256:1663fc1eac8c3662fd0213eb6c57275669c5e1eac484b5e2cce0afc5bed82130
+        - image: ghcr.io/kovah/linkace:v2.7.0@sha256:e2cd3d7771ab220b5984cc2593b534183a2edaa76f37ef6b7a06ecee1c8e276f
           name: linkace
           env:
             - name: APP_KEY
