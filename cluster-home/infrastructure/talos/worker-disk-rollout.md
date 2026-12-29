@@ -34,7 +34,7 @@ Stop when one of these is true:
 - The observation block fails, and fails again when you repeat it once.
 - You lose access: `get node` or the Talos read of the config fails.
 
-Before `apply`: change nothing and report. After `record-applied`: do the [rollback](#rollback), also when the worker
+Before the patch command, change nothing and report. After the patch, do the [rollback](#rollback), also when the worker
 is not Ready or its kubelet does not answer. If the config changed unexpectedly or access is lost, do not write again.
 Stop and report the exact failure. A failed `configz` or stats read alone is not loss of access.
 
@@ -51,6 +51,7 @@ TALOS_CONTEXT='<Talos context>'
 NODE='<worker name>'
 NODE_IP='<worker InternalIP>'
 PEAK_MIB='<measured peak of the next batch in MiB>'
+export CANARY_MANIFEST='<path to the single rendered canary Deployment>'
 RECORD='<private directory>/<worker name>-<date>'
 ```
 
@@ -70,15 +71,22 @@ Create the rollout record. The command fails if the directory exists, so it cann
 (umask 077 && mkdir "${RECORD:?}") && export RECORD && echo "OK record directory"
 ```
 
-Check the client versions before the first cluster read. The block prints both client versions. It refuses unless the
-Talos client version equals the Talos version of the worker.
+Use a Talos client that matches the worker. Use kubectl within [one minor version of the API server](https://kubernetes.io/releases/version-skew-policy/#kubectl).
+For Kubernetes 1.35.0, start a shell with `mise exec kubectl@1.35.12 -- bash` before setting the inputs
+if your default client is too new. This leaves the global version unchanged.
+The block checks the actual server version and refuses unsupported clients.
 
 <!-- block: versions -->
 ```bash
 (
   set -euo pipefail
   : "${KUBE_CONTEXT:?}" "${NODE:?}"
-  kubectl --context="$KUBE_CONTEXT" version --client
+  kubectl --context="$KUBE_CONTEXT" --request-timeout=20s version -o json | jq -er '
+    def version: .gitVersion | capture("^v(?<major>[0-9]+)\\.(?<minor>[0-9]+)\\.[0-9]+([-+].*)?$");
+    (.clientVersion | version) as $c | (.serverVersion | version) as $s
+    | "kubectl \(.clientVersion.gitVersion), API server \(.serverVersion.gitVersion)",
+      (if $c.major == $s.major and ((($c.minor | tonumber) - ($s.minor | tonumber)) | fabs) <= 1
+       then empty else error("kubectl must be within one minor version of the API server") end)'
   client="$(talosctl version --client --short)"
   printf '%s\n' "$client"
   have="$(printf '%s\n' "$client" | sed -n 's/^[[:space:]]*Talos \(v[^[:space:]]*\)$/\1/p')"
@@ -87,6 +95,33 @@ Talos client version equals the Talos version of the worker.
   [ "$have" = "$want" ] ||
     { echo "REFUSE: the Talos client version does not equal the node version $want" >&2; exit 1; }
   echo "OK versions"
+)
+```
+
+### Check the canary placement
+
+Select one Deployment whose rendered manifest sets
+`spec.template.spec.nodeSelector["kubernetes.io/hostname"]` to the worker name.
+If no planned release qualifies, prepare a separate, one-replica test Deployment in a test namespace.
+Use a small, uncached image with a measured peak. Give the Pod no volumes or service account token.
+Use a non-root process, the runtime default seccomp profile, no added privileges and drop all capabilities.
+Remove only that test Deployment after the check, including on failure. A test pull proves nothing about
+the space needed by a different batch. Defer the rollout if no measured canary is available.
+Keep all other workers available for scheduling. Do not change their scheduling state.
+
+<!-- block: target -->
+```bash
+(
+  set -euo pipefail
+  : "${KUBE_CONTEXT:?}" "${NODE:?}" "${CANARY_MANIFEST:?}"
+  yq eval-all -o=json '[.]' "$CANARY_MANIFEST" | jq -e --arg node "$NODE" '
+    if length == 1 and .[0].kind == "Deployment" and
+      (.[0].spec.template.spec | .nodeSelector["kubernetes.io/hostname"] == $node and .nodeName == null)
+    then true else error("expected one Deployment restricted to the canary worker") end' >/dev/null
+  kubectl --context="$KUBE_CONTEXT" --request-timeout=20s get nodes -l "kubernetes.io/hostname=$NODE" -o json |
+    jq -e --arg node "$NODE" 'if [.items[].metadata.name] == [$node] then true
+      else error("the hostname label must select only the canary worker") end' >/dev/null
+  echo "OK target"
 )
 ```
 
@@ -257,22 +292,18 @@ node, the Kubernetes context and the node UID. The block refuses if the node UID
 )
 ```
 
-Copy the record before you change the worker.
-
-```bash
-cp "$WORK/overlay.yaml" "$WORK/prior.json" "$WORK/record.json" "${RECORD:?}/" && echo "OK record saved"
-```
-
 ## 5. Apply the policy
 
-The block checks the node identity, the record, the overlay and the prior values again. Then it patches the config
-in no-reboot mode. The kubelet restarts. The node does not reboot.
+Repeat the gate and check worker and Longhorn health immediately before the write.
+The block saves the recovery files and the expected post-patch checksum **before** it sends the patch.
+It accounts for Talos dropping an empty `machine.registries`. The kubelet restarts without a node reboot.
+Never use `buvisctl update talos` for this change. That command upgrades the operating system.
 
 <!-- block: apply -->
 ```bash
 (
   set -euo pipefail
-  : "${KUBE_CONTEXT:?}" "${TALOS_CONTEXT:?}" "${NODE:?}" "${NODE_IP:?}" "${WORK:?}"
+  : "${KUBE_CONTEXT:?}" "${TALOS_CONTEXT:?}" "${NODE:?}" "${NODE_IP:?}" "${WORK:?}" "${RECORD:?}"
   keys='["imageGCHighThresholdPercent", "imageGCLowThresholdPercent", "imageMaximumGCAge",
     "containerLogMaxSize", "containerLogMaxFiles", "serializeImagePulls"]'
   uid="$(kubectl --context="$KUBE_CONTEXT" --request-timeout=20s get node "$NODE" -o json |
@@ -294,13 +325,29 @@ in no-reboot mode. The kubelet restarts. The node does not reboot.
       | need($prior == [.kubelet.extraConfig // {} | with_entries(select(.key | IN($keys[])))];
         "prior.json does not match before.yaml")
       | true' >/dev/null
+  sum="$({
+    yq eval-all -o=json '[.]' "$WORK/before.yaml" | jq -S -c --argjson policy "$policy" '
+      .[] | if .machine then
+        .machine.kubelet.extraConfig += $policy
+        | if .machine.registries == {} then del(.machine.registries) else . end
+      else . end' && jq -S -c . "$WORK/prior.json"
+  } | shasum -a 256)"
+  set -C
+  for name in overlay.yaml prior.json record.json; do
+    cat "$WORK/$name" >"$RECORD/$name"
+    cmp "$WORK/$name" "$RECORD/$name"
+  done
+  printf '%s\n' "${sum%% *}" >"$RECORD/applied.sha256"
   talosctl --context "$TALOS_CONTEXT" -n "$NODE_IP" patch machineconfig --mode=no-reboot --patch @"$WORK/overlay.yaml"
   echo "OK apply"
 )
 ```
 
-If the block refused, it changed nothing. If the patch command itself failed, the result is unknown. Do not repeat the
-write. Stop and report.
+If preparation fails, stop before the patch. If the patch command fails, its result is unknown. Never repeat the write.
+If the reply is lost, the shell exits or verification fails, use the saved [rollback record](#rollback).
+Restore the record into a fresh `WORK` even if the old directory still exists. The rollback reads the worker first.
+It refuses to write unless the entire config matches the expected result. If it refuses, stop and report.
+On loss of access, wait for access to return before checking the worker.
 
 Read the config again immediately.
 
@@ -315,7 +362,7 @@ Read the config again immediately.
 )
 ```
 
-Prove that only the six keys changed, and write the digest that protects the rollback. Talos removes an empty
+Prove that only the six keys changed and verify the saved digest. Talos removes an empty
 `machine.registries` when it patches a config, so the comparison ignores an empty one. An `extraConfig` that is empty
 without the six keys counts as absent.
 
@@ -323,7 +370,7 @@ without the six keys counts as absent.
 ```bash
 (
   set -euo pipefail
-  : "${WORK:?}"
+  : "${WORK:?}" "${RECORD:?}"
   keys='["imageGCHighThresholdPercent", "imageGCLowThresholdPercent", "imageMaximumGCAge",
     "containerLogMaxSize", "containerLogMaxFiles", "serializeImagePulls"]'
   for name in before overlay applied; do yq eval-all -o=json '[.]' "$WORK/$name.yaml"; done |
@@ -347,21 +394,16 @@ without the six keys counts as absent.
       | true' >/dev/null
   sum="$({ yq -o=json -I=0 '.' "$WORK/applied.yaml" | jq -S -c . && jq -S -c . "$WORK/prior.json"; } |
     shasum -a 256)"
+  [ "${sum%% *}" = "$(<"$RECORD/applied.sha256")" ] ||
+    { echo "REFUSE: the applied config differs from the expected result" >&2; exit 1; }
   printf '%s\n' "${sum%% *}" >"$WORK/applied.sha256.tmp"
   mv "$WORK/applied.sha256.tmp" "$WORK/applied.sha256"
   echo "OK record-applied"
 )
 ```
 
-Without `applied.sha256`, the rollback block refuses. If this block refuses, stop and report. Do not continue with the
-canary.
-
-Save the digest. It holds no secret. The four files `overlay.yaml`, `prior.json`, `record.json` and `applied.sha256`
-stay in the rollout record after the canary, because a later rollback needs them.
-
-```bash
-cp "$WORK/applied.sha256" "${RECORD:?}/" && echo "OK digest saved"
-```
+If verification fails, stop the canary. Follow the recovery instructions in step 5.
+Keep the four recovery files in `RECORD` for any later rollback.
 
 ## 6. Verify the worker
 
@@ -390,10 +432,9 @@ Record the batch start time before you release the batch.
 export BATCH_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
-Release a single batch that obeys the [batch rules](#batch-rules). The canary block needs the batch on `$NODE`. Before
-the release, run `kubectl --context="$KUBE_CONTEXT" cordon '<worker>'` for each other worker that can receive the Pods.
-When the Pods are scheduled, `uncordon` only the workers that you cordoned. Wait until each workload of the batch is
-ready.
+Repeat the [placement check](#check-the-canary-placement) and the [batch rules](#batch-rules) immediately before
+release. Release only the checked Deployment. Wait for it to become ready. On timeout or failure, stop the batch
+and follow the [rollback](#rollback) procedure. Rolling back the kubelet does not undo a workload release.
 
 ```bash
 kubectl --context="$KUBE_CONTEXT" -n '<namespace>' rollout status '<deployment/name>' --timeout=15m
@@ -490,9 +531,10 @@ volumes. Then [clean up](#clean-up) and start at step 1 with a new `RECORD`.
 
 The rules at the start of this file apply, also exclusive write access.
 
-If the shell or `$WORK` is gone, set the inputs of step 1 again, with `RECORD` as the existing record directory of this
-worker. Run the `setup` block, but do not create the record directory. Run the `versions` block. Then restore the
-record into the new `WORK`.
+If verification did not finish or the shell or `$WORK` is gone, set the inputs of step 1 again.
+Set `RECORD` to the existing record directory of this worker. Keep the old `WORK` path for cleanup.
+Run the `setup` block, but do not create the record directory. Run the `versions` block.
+Then restore the record into the new `WORK`.
 
 ```bash
 export RECORD
@@ -510,7 +552,7 @@ export LABEL=failed
 ```
 
 The block verifies the node, the context and the node UID against the record. Then it reads the config and refuses
-unless the six candidate values are present and the config is unchanged since `record-applied`. It restores the prior
+unless the six candidate values are present and the config matches the checksum saved before the patch. It restores the prior
 values, removes the keys that were absent before, and applies the full config in no-reboot mode.
 
 <!-- block: rollback -->
@@ -539,7 +581,7 @@ values, removes the keys that were absent before, and applies the full config in
   sum="$({ yq -o=json -I=0 '.' "$WORK/current.yaml.tmp" | jq -S -c . && jq -S -c . "$WORK/prior.json"; } |
     shasum -a 256)"
   [ "${sum%% *}" = "$(<"$WORK/applied.sha256")" ] ||
-    { echo "REFUSE: the running config or prior.json changed since record-applied" >&2; exit 1; }
+    { echo "REFUSE: the running config or prior.json differs from the saved patch result" >&2; exit 1; }
   yq eval-all -o=json '[.]' "$WORK/current.yaml.tmp" |
     jq -er --argjson keys "$keys" --slurpfile prior "$WORK/prior.json" '
       def need($ok; $why): if $ok then . else error($why) end;
@@ -629,7 +671,8 @@ Do not touch another worker until all Longhorn volumes are healthy. Report the c
 Do this after a successful canary or a verified rollback. Do it also after any other stop, when you have reported the
 stop and no rollback needs `$WORK`. Do not leave `$WORK` on disk, because it holds raw configs with secrets.
 
-Keep the rollout record. Save the record files that exist. The block compares all files before it copies one. If a
+Clean up both private work directories if recovery needed a fresh one. Keep the rollout record.
+Save the record files that exist. The block compares all files before it copies one. If a
 file differs from the record, it changes nothing. Then stop, report, and keep `$WORK`.
 
 <!-- block: save-record -->
@@ -642,7 +685,7 @@ file differs from the record, it changes nothing. Then stop, report, and keep `$
       { echo "REFUSE: $name differs from the rollout record" >&2; exit 1; }
   done
   for name in overlay.yaml prior.json record.json applied.sha256; do
-    [ ! -e "$WORK/$name" ] || cp "$WORK/$name" "$RECORD/"
+    [ ! -e "$WORK/$name" ] || [ -e "$RECORD/$name" ] || cp "$WORK/$name" "$RECORD/"
   done
   ls "$RECORD"
   echo "OK save-record"

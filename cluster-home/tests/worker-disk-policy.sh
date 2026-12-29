@@ -170,8 +170,8 @@ while [ "$#" -gt 0 ]; do
 done
 echo "context=$context kubeconfig=${KUBECONFIG-} timeout=$timeout$words" >>"$root/log"
 echo "synthetic kubectl stderr" >&2
-if [ "$words" = " version --client" ]; then
-  echo "Client Version: v1.35.0"
+if [ "$words" = " version -o json" ]; then
+  cat "$root/api/version"
   [ "$(<"$root/api/fail")" != version ]
   exit
 fi
@@ -181,6 +181,7 @@ if [ "$verb" != get ]; then
 fi
 case "$words" in
   " get node "*) body=node ;;
+  " get nodes -l kubernetes.io/hostname="*) body=targets ;;
   *"/proxy/configz") body=configz ;;
   *"/proxy/stats/summary") body=stats ;;
   " get events --all-namespaces -o json") body=events ;;

@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- **talos**: Save worker recovery data before patching and check client versions and canary placement.
 - **radio**: allow Mopidy up to two minutes to recover after watchdog restarts, retain a failure message in pod status if recovery misses the deadline, and start recovery probes only when their full five-second request budget fits before the deadline
 - **windmill**: request the TLS certificate for windmill.buvis.net instead of an old host
 - **flux**: keep Git sync working when SSH port 22 is blocked

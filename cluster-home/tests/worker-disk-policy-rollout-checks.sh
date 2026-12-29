@@ -4,7 +4,8 @@
 
 # versions_case CLIENT OS_IMAGE: CLIENT is the whole talosctl output.
 versions_case() {
-  serve_node && put api/talos-version "$1" && edit_json api/node ".status.nodeInfo.osImage = \"$2\""
+  serve_node && put api/version '{"clientVersion":{"gitVersion":"v1.35.0"},"serverVersion":{"gitVersion":"v1.35.0"}}' &&
+    put api/talos-version "$1" && edit_json api/node ".status.nodeInfo.osImage = \"$2\""
 }
 
 client() { printf 'Client:\n\tTalos %s\n\tSHA: 0000000' "$1"; }
@@ -13,7 +14,7 @@ versions_passes() {
   local kube="context=$KUBE_CONTEXT kubeconfig=$KUBECONFIG timeout="
   versions_case "$(client "$1")" "Talos ($1)" && step versions &&
     [ "$(<"$tmp/talos.log")" = "version --client --short" ] &&
-    grep -Fqx -e "${kube}- version --client" "$tmp/log" &&
+    grep -Fqx -e "${kube}20s version -o json" "$tmp/log" &&
     grep -Fqx -e "${kube}20s get node $NODE -o json" "$tmp/log"
 }
 
@@ -24,7 +25,18 @@ versions_read_fails() {
   versions_case "$(client v1.13.4)" "Talos (v1.13.4)" && put "api/$1" "$2" && fails versions
 }
 
+check_skew() {
+  versions_case "$(client v1.13.4)" "Talos (v1.13.4)" && edit_json api/version "$1" && "$2" versions
+}
+
 rollout_versions() {
+  check "versions accepts kubectl one minor older" check_skew '.clientVersion.gitVersion = "v1.34.8"' step
+  check "versions accepts kubectl one minor newer" check_skew '.clientVersion.gitVersion = "v1.36.2"' step
+  check "versions refuses kubectl 1.38 against 1.35" check_skew '.clientVersion.gitVersion = "v1.38.0"' fails
+  check "versions refuses a client two minors older" check_skew '.serverVersion.gitVersion = "v1.37.1"' fails
+  check "versions refuses a different major" check_skew '.clientVersion.gitVersion = "v2.35.0"' fails
+  check "versions refuses a missing server version" check_skew 'del(.serverVersion)' fails
+  check "versions refuses an invalid client version" check_skew '.clientVersion.gitVersion = "unknown"' fails
   local talos_version node_version
   check "versions passes a matching talosctl client" versions_passes v1.13.4
   NODE=w2.lab-b KUBE_CONTEXT=kube-two check "versions passes another version, node and context" \
@@ -311,4 +323,41 @@ rollout_observe() {
   for body in node configz stats events volumes; do
     check "observe leaves no file after a failed $body read" observe_read_fails "$body"
   done
+}
+
+# Model a successful write that returned an error, then resume with only the saved record.
+recovers_lost_reply() {
+  reports_failure apply patch &&
+    emit "$partial | $applied" api/machineconfig &&
+    rm -rf "$WORK" && mkdir "$WORK" &&
+    cp "$RECORD"/{record.json,prior.json,overlay.yaml,applied.sha256} "$WORK/" &&
+    put api/talos-fail "" || return 1
+  if [ "${1-}" = drift ]; then
+    edit api/machineconfig 'on_machine(.machine.sysctls = {})' && fails rollback && [ ! -e "$tmp/sent" ]
+  else
+    restores "$partial" && verifies
+  fi
+}
+
+check_target() {
+  local -x CANARY_MANIFEST="$tmp/canary.yaml"
+  serve_node && jq -n --arg name "$NODE" '{items:[{metadata:{name:$name}}]}' >"$tmp/api/targets" &&
+    jq -n --arg name "$NODE" '{kind:"Deployment", spec:{template:{spec:{
+      nodeSelector:{"kubernetes.io/hostname":$name}}}}}' >"$CANARY_MANIFEST" &&
+    edit_json "$1" "$2" && "$3" target
+}
+
+keeps_workers_schedulable() {
+  ! grep -Ew "(un)?cordon" "$talos/worker-disk-rollout.md"
+}
+
+rollout_target() {
+  check "runbook never cordons other workers" keeps_workers_schedulable
+  check "target accepts a Deployment pinned to the unique worker" check_target canary.yaml . step
+  check "target refuses an unrestricted batch" check_target canary.yaml 'del(.spec.template.spec.nodeSelector)' fails
+  check "target refuses a different worker" check_target canary.yaml '.spec.template.spec.nodeSelector["kubernetes.io/hostname"] += "0"' fails
+  check "target refuses a direct node assignment" check_target canary.yaml '.spec.template.spec.nodeName = "other"' fails
+  check "target refuses a second manifest" check_target canary.yaml '., .' fails
+  check "target refuses a shared label" check_target api/targets '.items += .items' fails
+  check "target refuses a label on another worker" check_target api/targets '.items[0].metadata.name += "0"' fails
 }

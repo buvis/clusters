@@ -132,7 +132,8 @@ in_scope() {
   local kube="context=$KUBE_CONTEXT kubeconfig=$KUBECONFIG timeout="
   local proxy="get --raw /api/v1/nodes/$NODE/proxy"
   case "$1" in
-    "${kube}- version --client") ;;
+    "${kube}20s version -o json") ;;
+    "${kube}20s get nodes -l kubernetes.io/hostname=$NODE -o json") ;;
     "$kube"*" get node $NODE -o json") ;;
     "${kube}20s $proxy/configz" | "${kube}20s $proxy/stats/summary") ;;
     "${kube}20s get events --all-namespaces -o json") ;;
@@ -224,8 +225,8 @@ verifies() {
 
 # ready BLOCK: the state just before BLOCK, from the finished partial cycle.
 ready() {
-  local file
-  case "$1" in
+  local block="$1" file
+  case "$block" in
     record-prior) set -- prior.json record.json applied.yaml applied.sha256 ;;
     apply) set -- applied.yaml applied.sha256 ;;
     record-applied) set -- applied.sha256 ;;
@@ -234,6 +235,9 @@ ready() {
   rm -rf "$tmp/work"
   cp -R "$tmp/ready" "$tmp/work" && cp "$tmp/ready/applied.yaml" "$tmp/api/machineconfig" && serve_node &&
     baseline || return 1
+  if [ "$block" = record-applied ]; then
+    cp "$tmp/ready/applied.sha256" "$RECORD/applied.sha256" || return 1
+  fi
   for file in "$@" current.yaml rollback.yaml restored.yaml; do rm -f "$tmp/work/$file"; done
 }
 
@@ -451,6 +455,8 @@ record-applied work/applied.yaml\nrollback api/machineconfig'
     check "rollback refuses the prior.json '$text' with a matching digest" \
       halts rollback forged put work/prior.json "$text"
   done
+  check "record-applied refuses a mismatched recovery digest" halts record-applied put record/applied.sha256 changed
+  check "record-applied refuses a missing recovery digest" halts record-applied drop record/applied.sha256
   check "rollback refuses a missing digest" halts rollback drop work/applied.sha256
   check "rollback refuses an empty digest" halts rollback put work/applied.sha256 ""
 }
@@ -530,6 +536,11 @@ rollout_node() {
   done
   check "rollback refuses a failed config read" halts rollback put api/talos-fail get
   check "apply reports a failed patch" reports_failure apply patch
+  check "rollback survives a lost patch reply and lost WORK" recovers_lost_reply
+  check "rollback refuses drift after a lost patch reply" recovers_lost_reply drift
+  check "apply refuses a pre-existing recovery digest" halts apply put record/applied.sha256 older
+  check "apply refuses a mismatched recovery file" halts apply put record/prior.json '{}'
+  RECORD='' check "apply refuses an empty RECORD" halts apply true
   check "rollback reports a failed apply-config" reports_failure rollback apply-config
 }
 
@@ -548,6 +559,8 @@ rollout_zsh() {
   for block in record-prior apply rollback; do
     check "zsh $block refuses a node that was recreated" halts "$block" edit_json api/node "$new_uid"
   done
+  check "zsh rollback survives a lost patch reply and lost WORK" recovers_lost_reply
+  check "zsh apply refuses an existing recovery digest" halts apply put record/applied.sha256 older
   check "zsh save-record refuses a different applied.sha256" save_refuses applied.sha256
   for block in apply record-applied rollback; do
     check "zsh $block refuses an edited prior value" \
@@ -580,7 +593,7 @@ rollout() {
   local -x RECORD="$tmp/record" LABEL=applied SINCE=mid BATCH_NAMESPACE=batch-lab BATCH_SELECTOR=app=batch
   local -x BATCH_START=2026-01-01T09:00:00Z
   local status root="$repo" shell=(bash)
-  local blocks="setup versions observe health gate overlay read-before record-prior apply record-applied canary"
+  local blocks="setup versions target observe health gate overlay read-before record-prior apply record-applied canary"
   blocks="$blocks rollback verify-restored save-record"
 
   mkdir -p "$tmp/blocks" "$tmp/repo/cluster-home/infrastructure/talos"
@@ -604,6 +617,7 @@ rollout() {
   rollout_node
   rollout_zsh
   rollout_versions
+  rollout_target
   rollout_observe
   rollout_health
   rollout_read

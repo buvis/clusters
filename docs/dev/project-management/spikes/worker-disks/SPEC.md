@@ -96,6 +96,16 @@ With the same allocation file still present, a fresh serial pull started at 12.1
 
 The no-reboot rollback restored the 85/80 defaults and parallel pulls. The node kept its boot ID and the original `Ready=True` and `DiskPressure=False` transition times. The VM shut down and the lab container and disk were removed.
 
+## Kubernetes 1.35.0 recovery rehearsal
+
+On 2026-12-29 at 11:19 UTC, a disposable ARM64 Docker cluster ran Talos v1.13.4, Kubernetes v1.35.0 and containerd 2.2.4. The client was kubectl v1.35.0. Use a cluster name without dots so the two nodes have distinct short hostnames.
+
+The [rollout blocks](../../../../../cluster-home/infrastructure/talos/worker-disk-rollout.md) applied the six settings on one worker without a reboot. The checksum saved before the patch matched the running config. After two minutes, the effective settings matched the policy. A Deployment restricted to that worker pulled `registry.k8s.io/pause:3.9` in 574 ms. The canary check accepted the timed event. The default probe template triggered a restricted Pod Security warning. Use the security settings in the runbook for a new probe.
+
+Rollback used a fresh work directory with only the four files saved before the patch. The restored machine config passed verification. After two minutes, all six effective values matched the baseline. The worker kept its UID and boot ID, remained Ready at both checks and reported no disk pressure. No eviction event appeared. The probe was Ready with zero restarts. The lab was removed.
+
+This tests version compatibility and recovery. The lab had no Longhorn and used Docker's shared disk. The 1 MiB gate input was a probe estimate. It is not a production batch measurement.
+
 ## Open questions
 
 - How much real space can image GC reclaim before an update? Use `stats/summary` for `node.fs` and `node.runtime.imageFs` capacity, free bytes and inodes. Use local image inventory and container references to estimate reclaimable layers. Check logs, writable layers and `emptyDir` use.
