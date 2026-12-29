@@ -36,11 +36,11 @@ Generated: 2026-12-28
 - [ ] 00002-longhorn-gated-upgrades-v1
 - [ ] 00006-qbrr-to-qui-v1
 - [ ] 00007-flux-layout-split-v1
-- [ ] 00009-worker-disk-headroom-v1 (in wip/; changes no live node)
+- [x] 00009-worker-disk-headroom-v1 (3 cycles; changes no live node)
 - [ ] 00010-kyverno-cel-migration-v1
 - 00011-flux-layout-split-office-v1 is on hold.
 
-Observations: the agent sandbox cannot run codex, and the Gemini reviewer model of the installed plugin is gone from Copilot.
+Observations: the agent sandbox cannot run codex, and the Gemini reviewer model of the installed plugin is gone from Copilot. Fix R16 in `worker-disk-rollout.md` (deferred JSON) before the live rollout.
 
 ## Related context
 

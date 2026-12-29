@@ -206,3 +206,5 @@
 {"id":"992f371f","kind":"pat","task":"9","queued_at":1798546056,"prompt_bytes":7311}
 {"id":"992f371f","ended_at":1798546085,"elapsed_s":29,"outcome":"ok","detail":"native subagent after sonnet-run auth failure"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798546320,"phase":"done","prd":"00009-worker-disk-headroom-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798546368,"phase":"done","prd":"00009-worker-disk-headroom-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798546413,"phase":"build","prd":"00009-worker-disk-headroom-v1.md"}
