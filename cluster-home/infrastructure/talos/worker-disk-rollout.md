@@ -296,7 +296,9 @@ node, the Kubernetes context and the node UID. The block refuses if the node UID
 
 Repeat the gate and check worker and Longhorn health immediately before the write.
 The block saves the recovery files and the expected post-patch checksum **before** it sends the patch.
-It accounts for Talos dropping an empty `machine.registries`. The kubelet restarts without a node reboot.
+Talos 1.13.4 omits empty maps for `machine.registries`, `machine.env`, `machine.sysctls` and `machine.nodeTaints`.
+It also omits an empty `machine.files` list. The checksum accounts for these omissions.
+The kubelet restarts without a node reboot.
 Never use `buvisctl update talos` for this change. That command upgrades the operating system.
 
 <!-- block: apply -->
@@ -329,7 +331,8 @@ Never use `buvisctl update talos` for this change. That command upgrades the ope
     yq eval-all -o=json '[.]' "$WORK/before.yaml" | jq -S -c --argjson policy "$policy" '
       .[] | if .machine then
         .machine.kubelet.extraConfig += $policy
-        | if .machine.registries == {} then del(.machine.registries) else . end
+        | .machine |= (del((.registries, .env, .sysctls, .nodeTaints) | select(. == {}))
+            | del(.files | select(. == [])))
       else . end' && jq -S -c . "$WORK/prior.json"
   } | shasum -a 256)"
   set -C
@@ -362,8 +365,8 @@ Read the config again immediately.
 )
 ```
 
-Prove that only the six keys changed and verify the saved digest. Talos removes an empty
-`machine.registries` when it patches a config, so the comparison ignores an empty one. An `extraConfig` that is empty
+Prove that only the six keys changed and verify the saved digest.
+The comparison allows the five empty fields listed in step 5 to disappear. An `extraConfig` that is empty
 without the six keys counts as absent.
 
 <!-- block: record-applied -->
@@ -381,7 +384,8 @@ without the six keys counts as absent.
       def outside: map(if .machine then
           .machine.kubelet.extraConfig |= (. // {} | with_entries(select(.key | IN($keys[]) | not)))
           | if .machine.kubelet.extraConfig == {} then del(.machine.kubelet.extraConfig) else . end
-          | if .machine.registries == {} then del(.machine.registries) else . end
+          | .machine |= (del((.registries, .env, .sysctls, .nodeTaints) | select(. == {}))
+            | del(.files | select(. == [])))
         else . end);
       need(length == 3; "an input file is empty")
       | . as [$before, $overlay, $applied]
@@ -603,7 +607,7 @@ If the block refuses or fails, stop and report the exact message. Do not write t
 failed, the result is unknown.
 
 Verify the restored config. The six keys must equal `prior.json`, which holds their state in `before.yaml`. All other
-fields must equal `current.yaml`, again without an empty `machine.registries`.
+fields must equal `current.yaml`, with the same exceptions for empty fields as in step 5.
 
 <!-- block: verify-restored -->
 ```bash
@@ -622,7 +626,8 @@ fields must equal `current.yaml`, again without an empty `machine.registries`.
       def outside: map(if .machine then
           .machine.kubelet.extraConfig |= (. // {} | with_entries(select(.key | IN($keys[]) | not)))
           | if .machine.kubelet.extraConfig == {} then del(.machine.kubelet.extraConfig) else . end
-          | if .machine.registries == {} then del(.machine.registries) else . end
+          | .machine |= (del((.registries, .env, .sysctls, .nodeTaints) | select(. == {}))
+            | del(.files | select(. == [])))
         else . end);
       need(length == 2; "an input file is empty")
       | . as [$current, $restored]

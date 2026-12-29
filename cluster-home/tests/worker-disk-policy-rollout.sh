@@ -223,6 +223,20 @@ verifies() {
     "--context $TALOS_CONTEXT -n $NODE_IP get machineconfig v1alpha1 -o jsonpath={.spec}" ]
 }
 
+# Use the real offline Talos encoder to exercise fields it omits on patch.
+check_empty_fields() {
+  mkdir -p "$WORK" && serve_node && baseline &&
+    talosctl gen config probe https://127.0.0.1:6443 --output-types worker --output - \
+      --talos-version v1.13.4 --kubernetes-version 1.35.0 --with-docs=false --with-examples=false |
+    yq 'select(.machine) | .machine += {"env": {}, "files": [], "sysctls": {}, "nodeTaints": {}}' \
+      >"$WORK/before.yaml" &&
+    step overlay && records '{}' && applies &&
+    talosctl machineconfig patch "$WORK/before.yaml" --patch "@$WORK/overlay.yaml" >"$WORK/applied.yaml" &&
+    cp "$WORK/applied.yaml" "$tmp/api/machineconfig" &&
+    step record-applied && step rollback && verifies &&
+    yq -e '.machine.kubelet.extraConfig == null' "$WORK/restored.yaml"
+}
+
 # ready BLOCK: the state just before BLOCK, from the finished partial cycle.
 ready() {
   local block="$1" file
@@ -604,10 +618,14 @@ rollout() {
   rollout_blocks
   # A copy of the repository root with the one file these blocks read, so a stray file shows.
   root="$tmp/repo"
+  check "rollback works when Talos omits empty machine fields" check_empty_fields
   cycle "no prior override" "$absent" '{}'
   NODE=w2.lab-b NODE_IP=198.51.100.20 KUBE_CONTEXT=kube-two TALOS_CONTEXT=talos-two \
     cycle "six prior overrides on another node" "$full" other
   cycle "registry mirrors" "$partial | $add_mirrors" "$partial_prior"
+  cycle "nonempty machine settings" "$partial"' | on_machine(.machine += {
+    env: {LANG: "C"}, files: [{path: "/etc/example", content: "keep", op: "create"}],
+    nodeTaints: {dedicated: "storage:NoSchedule"}})' "$partial_prior"
   cycle "some prior overrides" "$partial" "$partial_prior"
   cp -R "$WORK" "$tmp/ready"
   rollout_inputs
