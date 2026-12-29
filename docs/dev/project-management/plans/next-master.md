@@ -127,12 +127,12 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   and a runbook. It changes no live node.
   Run: `/autopilot:run-autopilot 00009-worker-disk-headroom-v1.md`
   Without the file name, autopilot selects a PRD itself.
->>> - [ ] Fix R16 in the worker disk runbook, with a test, before the rollout
+- [x] Fix R16 in the worker disk runbook, with a test, before the rollout
   In `cluster-home/infrastructure/talos/worker-disk-rollout.md`: talosctl
   1.13.4 drops empty `env`, `files`, `sysctls` and `nodeTaints` on patch. The
   comparisons allow this only for `machine.registries`, so a worker with one of
   these is patched and then rollback refuses. An agent can do this step.
-- [ ] Roll out the worker disk policy with the runbook of PRD 00009
+>>> - [ ] Roll out the worker disk policy with the runbook of PRD 00009
   This changes live Talos nodes, one worker at a time. Ask the user for a go
   and a maintenance window first.
 - [ ] Upgrade lidarr to 4 (#5114) (waiting for a stable release 4 of Lidarr)
