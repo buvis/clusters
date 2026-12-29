@@ -73,7 +73,7 @@ spec:
           gluetun:
             image:
               repository: ghcr.io/qdm12/gluetun
-              tag: latest@sha256:f04433025af06d9e11ee226d2b1f875390b5061cb49ed02fde4174c330ea521b
+              tag: latest@sha256:8ea349fb19289cb48f47b2a29d780117bfeef6f8885e6c9d4115cd36d5353d29
             command:
               - /bin/sh
               - -c
