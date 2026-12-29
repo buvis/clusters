@@ -1,0 +1,12 @@
+{
+  "batch_id": "202612271743",
+  "items": [
+    {
+      "type": "verified-single-voice",
+      "severity": "medium",
+      "issue": "R16: fix before the live rollout. talosctl 1.13.4 drops empty env, files, sysctls and nodeTaints on patch, but worker-disk-rollout.md only allows for registries. A worker holding one is patched and then rollback refuses.",
+      "reason": "raised by one reviewer; the tail sweep refuses single-voice rows",
+      "prd": "00009-worker-disk-headroom-v1.md"
+    }
+  ]
+}

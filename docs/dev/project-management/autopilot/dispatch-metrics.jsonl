@@ -192,3 +192,17 @@
 {"id":"ce06f966","kind":"pat","task":"8","queued_at":1798541522,"prompt_bytes":11672}
 {"id":"ce06f966","ended_at":1798541564,"elapsed_s":42,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798541810,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798541839,"phase":"review","prd":"00009-worker-disk-headroom-v1.md"}
+{"id":"33964dfa","kind":"bob","task":"review-wdh00009-c3","queued_at":1798541878,"prompt_bytes":21523}
+{"id":"580f851e","kind":"carl","task":"review-wdh00009-c3","queued_at":1798541878,"prompt_bytes":14747}
+{"id":"26b53d2d","kind":"carl","task":"review-wdh00009-c3","queued_at":1798541911,"detail":"retry of 580f851e"}
+{"id":"580f851e","ended_at":1798541920,"elapsed_s":42,"outcome":"error","detail":"exit 1"}
+{"id":"26b53d2d","ended_at":1798541921,"elapsed_s":10,"outcome":"error","detail":"retry: exit 1"}
+{"id":"33964dfa","ended_at":1798544582,"elapsed_s":2704,"outcome":"ok","detail":null}
+{"id":"01c71b5b","kind":"bob","task":"review-wdh00009-c3b","queued_at":1798544828,"prompt_bytes":21937}
+{"id":"01c71b5b","ended_at":1798545824,"elapsed_s":996,"outcome":"ok","detail":null}
+{"id":"01c71b5b","ended_at":1798545890,"elapsed_s":1062,"outcome":"ok","detail":null}
+{"id":"580f851e","ended_at":1798545890,"elapsed_s":4012,"outcome":"error","detail":null}
+{"id":"992f371f","kind":"pat","task":"9","queued_at":1798546056,"prompt_bytes":7311}
+{"id":"992f371f","ended_at":1798546085,"elapsed_s":29,"outcome":"ok","detail":"native subagent after sonnet-run auth failure"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798546320,"phase":"done","prd":"00009-worker-disk-headroom-v1.md"}

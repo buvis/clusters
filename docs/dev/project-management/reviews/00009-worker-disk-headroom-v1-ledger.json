@@ -2,7 +2,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "The runbook makes a gate PASS a precondition for applying the policy. A worker too full to pass cannot receive the GC policy that would free space.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:169",
   "reason": "single-voice"
@@ -10,7 +10,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "The replay table omits the tested Tdarr version 2.96.01.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:403",
   "reason": "single-voice"
@@ -18,7 +18,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "The eviction comparison discards event identity and count, so a repeated event can compare equal to its baseline.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:102",
   "reason": "single-voice"
@@ -26,7 +26,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "Missing boot IDs compare equal when absent from both observations.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:133",
   "reason": "single-voice"
@@ -34,7 +34,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "Setup uses the default temporary directory, which TMPDIR can place inside the checkout.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:62",
   "reason": "single-voice"
@@ -42,7 +42,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "The kubectl stub normalizes separate and joined context arguments, so the test cannot enforce the single-word context flag.",
   "file": "cluster-home/tests/worker-disk-policy.sh:199",
   "reason": "single-voice"
@@ -50,7 +50,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "refuses_any reruns the gate for each acceptable diagnostic.",
   "file": "cluster-home/tests/worker-disk-policy.sh:271",
   "reason": "single-voice"
@@ -58,7 +58,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "The policy test discards a worker-patch parser failure with an unconditional success fallback.",
   "file": "cluster-home/tests/worker-disk-policy.sh:94",
   "reason": "single-voice"
@@ -66,7 +66,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "🟡",
+  "severity": "\ud83d\udfe1",
   "issue": "The write stubs produce no realistic output, so no test shows that the two Talos writes never print a secret.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:270",
   "reason": "single-voice"
@@ -74,7 +74,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "⚪",
+  "severity": "\u26aa",
   "issue": "The health check never compares the effective kubelet values after the canary.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:131",
   "reason": "single-voice"
@@ -82,7 +82,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "⚪",
+  "severity": "\u26aa",
   "issue": "The rollback needs a whole-config digest, which is stricter than the spec.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:469",
   "reason": "single-voice"
@@ -90,7 +90,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "⚪",
+  "severity": "\u26aa",
   "issue": "The runbook gives no method to measure PEAK_MIB for other images.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:402",
   "reason": "single-voice"
@@ -98,7 +98,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "⚪",
+  "severity": "\u26aa",
   "issue": "No step confirms log retention or reviews canary timing before the next worker.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:379",
   "reason": "single-voice"
@@ -106,7 +106,7 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "⚪",
+  "severity": "\u26aa",
   "issue": "The gate checks only evictionHard, not a stricter evictionSoft threshold.",
   "file": "cluster-home/infrastructure/talos/check-worker-disk.sh:60",
   "reason": "single-voice"
@@ -114,21 +114,217 @@
  {
   "cycle": 1,
   "disposition": "discarded",
-  "severity": "⚪",
+  "severity": "\u26aa",
   "issue": "Another writer can change the config between the final read and rollback. The approved design accepts this.",
   "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:14",
   "reason": "single-voice"
  },
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "The health block refuses a changed Talos version or kubelet version (cluster-home/infrastructure/talos/worker-disk-rollout.md:158-159), but no case changes `osImage` or `kubeletVersion`, so deleting either check leaves the health cases green. Add `.node.osImage` and `.node.kubeletVersion` mutations to the `health refuses` list.", "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:118", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "Rollback needs `applied.sha256`, which only a successful `record-applied` writes. If the patch reports failure after taking effect, `record-applied` refuses, or `$WORK` is lost before it runs, a changed worker has no runbook rollback, even with `prior.json` saved and all six candidate values present. The abort rules cover \"before `apply`\" and \"after `record-applied`\", not the gap between them", "file": "general", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "R8 still rewrites identical recovery files after comparison. Skip existing files in the copy loop and test that saving an identical record performs no writes.", "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:641", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "The versions block introduces an exception to the explicit Talos context, node and variable-guard contract. Supply the required arguments and guards, then remove the exception from the stub and scope checks.", "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:82", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "BATCH_START validation accepts impossible dates and silently exits on malformed input. Parse and round-trip the timestamp, report the offending field and test invalid calendar dates.", "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:427", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "The new read-before and verify-restored tests omit the required empty-variable checks. Exercise empty TALOS_CONTEXT, NODE_IP and WORK for both blocks and assert zero Talos calls.", "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:152", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "health_refuses, canary_refuses and save_refuses duplicate record backup, refusal and directory comparison. Extract one shared refusal helper that preserves all three checks.", "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:105", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "🟡", "issue": "The version parser relies on synthetic Talos output. Run `talosctl version --client --short` with v1.13.4 and confirm the documented sed expression extracts exactly `v1.13.4`.", "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:84", "reason": "single-voice; verified with Talos v1.13.4"},
- {"cycle": 2, "disposition": "discarded", "severity": "⚪", "issue": "The apply block rechecks identity, record, overlay and prior values, but not Ready, disk pressure or Longhorn health. Those come from the earlier baseline and gate steps, so they can be out of date at the write", "file": "general", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "⚪", "issue": "The gate discards all kubectl stderr and does not retry. Token expiry, a wrong context, RBAC denial and a network failure all show as the same \"kubectl get ... failed\" line. It fails closed", "file": "general", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "⚪", "issue": "The spec's repository structure lists one test file. The implementation adds two sourced files, `worker-disk-policy-rollout.sh` and `worker-disk-policy-rollout-checks.sh`", "file": "cluster-home/tests/worker-disk-policy.sh:480", "reason": "single-voice"},
- {"cycle": 2, "disposition": "discarded", "severity": "⚪", "issue": "Dispatch IDs 3928d89e and 298f6c95 each have conflicting completion durations in both metrics files. Correcting the Autopilot metrics producer falls outside this worker-disk PRD.", "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:171", "reason": "single-voice"}
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The health block refuses a changed Talos version or kubelet version (cluster-home/infrastructure/talos/worker-disk-rollout.md:158-159), but no case changes `osImage` or `kubeletVersion`, so deleting either check leaves the health cases green. Add `.node.osImage` and `.node.kubeletVersion` mutations to the `health refuses` list.",
+  "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:118",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "Rollback needs `applied.sha256`, which only a successful `record-applied` writes. If the patch reports failure after taking effect, `record-applied` refuses, or `$WORK` is lost before it runs, a changed worker has no runbook rollback, even with `prior.json` saved and all six candidate values present. The abort rules cover \"before `apply`\" and \"after `record-applied`\", not the gap between them",
+  "file": "general",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "R8 still rewrites identical recovery files after comparison. Skip existing files in the copy loop and test that saving an identical record performs no writes.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:641",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The versions block introduces an exception to the explicit Talos context, node and variable-guard contract. Supply the required arguments and guards, then remove the exception from the stub and scope checks.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:82",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "BATCH_START validation accepts impossible dates and silently exits on malformed input. Parse and round-trip the timestamp, report the offending field and test invalid calendar dates.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:427",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The new read-before and verify-restored tests omit the required empty-variable checks. Exercise empty TALOS_CONTEXT, NODE_IP and WORK for both blocks and assert zero Talos calls.",
+  "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:152",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "health_refuses, canary_refuses and save_refuses duplicate record backup, refusal and directory comparison. Extract one shared refusal helper that preserves all three checks.",
+  "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:105",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The version parser relies on synthetic Talos output. Run `talosctl version --client --short` with v1.13.4 and confirm the documented sed expression extracts exactly `v1.13.4`.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:84",
+  "reason": "single-voice; verified with Talos v1.13.4"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "The apply block rechecks identity, record, overlay and prior values, but not Ready, disk pressure or Longhorn health. Those come from the earlier baseline and gate steps, so they can be out of date at the write",
+  "file": "general",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "The gate discards all kubectl stderr and does not retry. Token expiry, a wrong context, RBAC denial and a network failure all show as the same \"kubectl get ... failed\" line. It fails closed",
+  "file": "general",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "The spec's repository structure lists one test file. The implementation adds two sourced files, `worker-disk-policy-rollout.sh` and `worker-disk-policy-rollout-checks.sh`",
+  "file": "cluster-home/tests/worker-disk-policy.sh:480",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 2,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "Dispatch IDs 3928d89e and 298f6c95 each have conflicting completion durations in both metrics files. Correcting the Autopilot metrics producer falls outside this worker-disk PRD.",
+  "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:171",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The canary must be a single Deployment pinned by hostname `nodeSelector`, so a multi-workload batch such as the tested Tdarr pair cannot be the canary. The check reads a local manifest, not what Flux releases. The fallback test Deployment has no manifest, create or delete command, and its pull says nothing about the real batch although the canary block can still print OK",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:103",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The canary still accepts `in unknown` or an empty duration. Validate the duration after the exact image prefix and add refusal cases that retain the `in ` delimiter.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:482",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "An unrecognized Kubernetes version makes jq `capture` emit nothing, so the block exits without explaining the refusal. Report which version failed parsing and assert the diagnostic in the existing invalid-version test.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:85",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\ud83d\udfe1",
+  "issue": "The second-manifest test emits consecutive JSON objects without YAML document separators. A parser error can satisfy the refusal independently of the document-count check. Supply two valid YAML documents and assert the placement refusal message.",
+  "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:360",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "Still holds: the canary match stops at `\" in \"`, so a message ending `in unknown` is accepted. The kubelet formats that field from a Go duration, so I know of no real input that reaches this.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:482",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "Still holds: the canary refusal says \"no new image pull for a Pod of this batch\" when the only problem is that `BATCH_IMAGE` differs from the Pod spec string. Name `BATCH_IMAGE` and its value in the message.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:484",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "The instruction to start a `mise exec kubectl@1.35.12` shell \"before setting the inputs\" comes after the inputs, `setup` and record-directory steps. An operator working top to bottom reads it too late. Move it to the start of step 1.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:75",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "`save-record` now skips files that already exist in the record, but no test detects it: with the `[ -e \"$RECORD/$name\" ]` guard removed, the `rollout` section still passes. Make the record files read-only in `saves_again`.",
+  "file": "cluster-home/tests/worker-disk-policy-rollout-checks.sh:294",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "Step 5 says to repeat the gate and the health check immediately before the write, but gives no block or new LABEL (the observe block refuses an existing one). The apply block runs neither and does not re-read the running config to compare it with `before.yaml`",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:297",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "Recovery creates a second `WORK` directory, but clean-up only removes the current `${WORK}`. No command removes the old one, which holds raw machine configs with secrets",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:699",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "The gate discards all kubectl stderr, so token expiry, network failure, RBAC denial and a missing node all report only \"kubectl get ... failed\"",
+  "file": "cluster-home/infrastructure/talos/check-worker-disk.sh:29",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "An invalid NODE or PEAK_MIB exits 2 with only a usage line, naming neither the node nor the reason, although the spec asks every refusal to name both",
+  "file": "cluster-home/infrastructure/talos/check-worker-disk.sh:8",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "discarded",
+  "severity": "\u26aa",
+  "issue": "The refusal message still omits BATCH_IMAGE. Include the requested image so the operator can identify an incorrect tag or digest.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:484",
+  "reason": "single-voice"
+ },
+ {
+  "cycle": 3,
+  "disposition": "settled-deferral",
+  "severity": "\ud83d\udfe1",
+  "issue": "The runbook's expected-config model allows only for Talos dropping an empty `machine.registries`, but `talosctl machineconfig patch` (1.13.4) also drops empty `env`, `files`, `sysctls` and `nodeTaints`. If the running config holds one, the patch succeeds, then record-applied and rollback both refuse, leaving the worker patched with no runbook way back. Treat every empty field that the patch drops as equal, in the expected checksum and in record-applied, and test it.",
+  "file": "cluster-home/infrastructure/talos/worker-disk-rollout.md:328",
+  "reason": "verified; deferred to batch end, fix before live rollout"
+ }
 ]
