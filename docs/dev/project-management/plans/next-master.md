@@ -132,8 +132,8 @@ One local worktree remains: `~/git/src/worktrees/clusters/tdarr-3` (branch
   1.13.4 drops empty `env`, `files`, `sysctls` and `nodeTaints` on patch. The
   comparisons allow this only for `machine.registries`, so a worker with one of
   these is patched and then rollback refuses. An agent can do this step.
->>> - [ ] Roll out the worker disk policy with the runbook of PRD 00009 (waiting for mount recovery)
-  Wait check: ask: Worker-03 was patched on 2026-12-29. Check the Home Assistant mount retry (Longhorn issue 13723). Verify the mount and Pod health before the test pull. Use the private worker-03 record under ~/.local/state/clusters/worker-disk/. Get a new window before resuming. Check for completed Pods on attached volumes before each kubelet restart.
+>>> - [ ] Roll out the worker disk policy with the runbook of PRD 00009 (waiting for next window)
+  Wait check: ask: Worker-03 passed the test pull on 2026-12-29 after Home Assistant mount recovery. The private recovery record is under ~/.local/state/clusters/worker-disk/. Get approval and a maintenance window for the remaining six workers. Before each kubelet restart, check attached volumes for completed or failed Pods (Longhorn issue 13723). Stop if any remain.
   This changes live Talos nodes, one worker at a time. Ask the user for a go
   and a maintenance window first.
 - [ ] Upgrade lidarr to 4 (#5114) (waiting for a stable release 4 of Lidarr)
