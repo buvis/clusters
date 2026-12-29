@@ -462,7 +462,7 @@ export BATCH_NAMESPACE='<namespace>' BATCH_SELECTOR='<label selector>' BATCH_IMA
 
 The block refuses unless all batch Pods on the worker are Ready. It also needs one Pod that was created after
 `BATCH_START`, with a timed pull of `BATCH_IMAGE` in the observation. A pull of another image, such as a sidecar, does
-not count. It prints those pull entries. If your computer clock is wrong, check the clock synchronization (NTP).
+not count. It prints the matching pull entries. If your computer clock is wrong, check the clock synchronization (NTP).
 
 <!-- block: canary -->
 ```bash
