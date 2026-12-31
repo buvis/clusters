@@ -23,6 +23,21 @@ spec:
       retries: 5
       remediateLastFailure: true
     cleanupOnFail: true
+  # Chart 0.3.0 hardcodes the nginx startupProbe (30 x 10 s) and the first
+  # mkdocs build takes longer than that, so nginx is killed before the site exists.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: bim-mkdocs-git-sync
+            patch: |
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 1200
+              - op: replace
+                path: /spec/template/spec/containers/1/startupProbe/failureThreshold
+                value: 90
   chart:
     spec:
       # renovate: registryUrl=https://charts.buvis.net
