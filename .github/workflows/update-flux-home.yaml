@@ -34,7 +34,7 @@ jobs:
         echo "flux_version=${VERSION}" >> $GITHUB_OUTPUT
     - name: Create pull request for Flux update
       id: create-pr
-      uses: peter-evans/create-pull-request@9f65713476493cc4f5e5936bffc153e912e103d6 # v8
+      uses: peter-evans/create-pull-request@ed93a59139395e0bda6bede05b747788823fdab4 # v8
       with:
         token: ${{ steps.app-token.outputs.token }}
         branch: "flux/update-${{ steps.update.outputs.flux_version }}"
