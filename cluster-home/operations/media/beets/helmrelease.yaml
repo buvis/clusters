@@ -21,9 +21,11 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
+    # no automatic rollback: beets 2.15 rewrites library.db paths to relative ones,
+    # and beets-custom 2.5.1 would then drop every item on the nightly `beet update`
     remediation:
-      retries: 5
-      remediateLastFailure: true
+      retries: 0
+      remediateLastFailure: false
     cleanupOnFail: true
   chart:
     spec:
@@ -51,8 +53,11 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/frantathefranta/beets-custom
-              tag: 2.5.1@sha256:af72245b72fef46bcd218cbbc4d027a1f7e86394cf3e1dd0ae96edbc67eb6368
+              repository: lscr.io/linuxserver/beets
+              tag: 2.15.0@sha256:384d3b937fd04702868e62bd12bdf27b48047abf2acb463301774c10225a967e
+            env:
+              PUID: "568"
+              PGID: "568"
             probes:
               liveness: &probes
                 enabled: true
@@ -84,6 +89,9 @@ spec:
           - path: /config/config.yaml
             readOnly: true
             subPath: config.yaml
+          - path: /config/import.yaml
+            readOnly: true
+            subPath: import.yaml
       data:
         enabled: true
         existingClaim: beets-data
@@ -106,6 +114,9 @@ spec:
               move: true
               from_scratch: true
             asciify_paths: true
+            # beets-data is too small for the full database copy beets writes before each
+            # schema migration; the daily Kopia snapshot of beets-data is the backup
+            create_backup_before_migrations: no
             group_albums: true
             per_disc_numbering: true
             paths:
@@ -114,10 +125,10 @@ spec:
               comp: "000-compilations/$album [%if{$year,$year,0000}]%aunique{}/%if{$multidisc,$disc-}$track - %if{$artist,$artist - }$title"
               singleton: "000-non-album/$artist/$title"
             plugins:
+              - musicbrainz # https://beets.readthedocs.io/en/stable/plugins/musicbrainz.html
               - albumtypes # https://beets.readthedocs.io/en/stable/plugins/albumtypes.html
               - discogs # https://beets.readthedocs.io/en/stable/plugins/discogs.html
               - duplicates # https://beets.readthedocs.io/en//stable/plugins/duplicates.html
-              - extrafiles # https://github.com/Holzhaus/beets-extrafiles
               - fetchart # https://beets.readthedocs.io/en/stable/plugins/fetchart.html
               - ftintitle # https://beets.readthedocs.io/en/stable/plugins/ftintitle.html
               - inline # https://beets.readthedocs.io/en/stable/plugins/inline.html
@@ -128,15 +139,11 @@ spec:
               - scrub # https://beets.readthedocs.io/en/stable/plugins/scrub.html
               - web # https://beets.readthedocs.io/en/stable/plugins/web.html
             discogs:
-              source_weight: 0.0
+              data_source_mismatch_penalty: 0.0
               user_token: ${SECRET_DISCOGS_PAT}
-            extrafiles:
-              patterns:
-                  all:
-                    - '*.*'
             fetchart:
               cautious: true
-              sources: itunes *
+              sources: [itunes, "*"]
             item_fields:
               multidisc: 1 if disctotal > 1 else 0
             lastgenre:
@@ -148,6 +155,12 @@ spec:
             web:
               reverse_proxy: true
               host: 0.0.0.0
+          # overlay for `beet -c /config/import.yaml import` only: beets also applies
+          # clutter when `beet move` empties a library folder, so sidecars kept there survive
+          import.yaml: |
+            ---
+            # sidecar files that do not block removing a source folder once its audio is imported
+            clutter: ["*.lrc", "*.nfo", "*.txt", "*.log", "*.m3u", "*.m3u8", "cover.*", "folder.*", "front.*", ".DS_Store", "Thumbs.db", "._*"]
     service:
       app:
         controller: beets
