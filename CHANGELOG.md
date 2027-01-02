@@ -12,6 +12,7 @@
 
 ### Changed
 
+- **media**: run Beets 2.15 from the LinuxServer image (was the unmaintained beets-custom 2.5.1 build); sidecar files such as `.lrc` are deleted with the emptied import folder instead of moved by extrafiles
 - **gtd**: serve the knowledge base as BUVIS InfoMesh from the `bim` repo at bim.buvis.net (was zkn.buvis.net)
 
 ### Fixed

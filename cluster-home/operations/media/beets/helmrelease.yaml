@@ -51,8 +51,11 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/frantathefranta/beets-custom
-              tag: 2.5.1@sha256:af72245b72fef46bcd218cbbc4d027a1f7e86394cf3e1dd0ae96edbc67eb6368
+              repository: lscr.io/linuxserver/beets
+              tag: 2.15.0@sha256:384d3b937fd04702868e62bd12bdf27b48047abf2acb463301774c10225a967e
+            env:
+              PUID: "568"
+              PGID: "568"
             probes:
               liveness: &probes
                 enabled: true
@@ -106,6 +109,8 @@ spec:
               move: true
               from_scratch: true
             asciify_paths: true
+            # sidecar files that do not block removing a source folder once its audio is imported
+            clutter: ["*.lrc", "*.nfo", "*.txt", "*.log", "*.m3u", "*.m3u8", "cover.*", "folder.*", "front.*", ".DS_Store", "Thumbs.db", "._*"]
             group_albums: true
             per_disc_numbering: true
             paths:
@@ -114,10 +119,10 @@ spec:
               comp: "000-compilations/$album [%if{$year,$year,0000}]%aunique{}/%if{$multidisc,$disc-}$track - %if{$artist,$artist - }$title"
               singleton: "000-non-album/$artist/$title"
             plugins:
+              - musicbrainz # https://beets.readthedocs.io/en/stable/plugins/musicbrainz.html
               - albumtypes # https://beets.readthedocs.io/en/stable/plugins/albumtypes.html
               - discogs # https://beets.readthedocs.io/en/stable/plugins/discogs.html
               - duplicates # https://beets.readthedocs.io/en//stable/plugins/duplicates.html
-              - extrafiles # https://github.com/Holzhaus/beets-extrafiles
               - fetchart # https://beets.readthedocs.io/en/stable/plugins/fetchart.html
               - ftintitle # https://beets.readthedocs.io/en/stable/plugins/ftintitle.html
               - inline # https://beets.readthedocs.io/en/stable/plugins/inline.html
@@ -128,15 +133,11 @@ spec:
               - scrub # https://beets.readthedocs.io/en/stable/plugins/scrub.html
               - web # https://beets.readthedocs.io/en/stable/plugins/web.html
             discogs:
-              source_weight: 0.0
+              data_source_mismatch_penalty: 0.0
               user_token: ${SECRET_DISCOGS_PAT}
-            extrafiles:
-              patterns:
-                  all:
-                    - '*.*'
             fetchart:
               cautious: true
-              sources: itunes *
+              sources: [itunes, "*"]
             item_fields:
               multidisc: 1 if disctotal > 1 else 0
             lastgenre:
