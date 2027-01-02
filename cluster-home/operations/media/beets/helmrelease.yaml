@@ -21,9 +21,11 @@ spec:
       retries: 5
   upgrade:
     timeout: 15m
+    # no automatic rollback: beets 2.15 rewrites library.db paths to relative ones,
+    # and beets-custom 2.5.1 would then drop every item on the nightly `beet update`
     remediation:
-      retries: 5
-      remediateLastFailure: true
+      retries: 0
+      remediateLastFailure: false
     cleanupOnFail: true
   chart:
     spec:
@@ -87,6 +89,9 @@ spec:
           - path: /config/config.yaml
             readOnly: true
             subPath: config.yaml
+          - path: /config/import.yaml
+            readOnly: true
+            subPath: import.yaml
       data:
         enabled: true
         existingClaim: beets-data
@@ -109,8 +114,9 @@ spec:
               move: true
               from_scratch: true
             asciify_paths: true
-            # sidecar files that do not block removing a source folder once its audio is imported
-            clutter: ["*.lrc", "*.nfo", "*.txt", "*.log", "*.m3u", "*.m3u8", "cover.*", "folder.*", "front.*", ".DS_Store", "Thumbs.db", "._*"]
+            # beets-data is too small for the full database copy beets writes before each
+            # schema migration; the daily Kopia snapshot of beets-data is the backup
+            create_backup_before_migrations: no
             group_albums: true
             per_disc_numbering: true
             paths:
@@ -149,6 +155,12 @@ spec:
             web:
               reverse_proxy: true
               host: 0.0.0.0
+          # overlay for `beet -c /config/import.yaml import` only: beets also applies
+          # clutter when `beet move` empties a library folder, so sidecars kept there survive
+          import.yaml: |
+            ---
+            # sidecar files that do not block removing a source folder once its audio is imported
+            clutter: ["*.lrc", "*.nfo", "*.txt", "*.log", "*.m3u", "*.m3u8", "cover.*", "folder.*", "front.*", ".DS_Store", "Thumbs.db", "._*"]
     service:
       app:
         controller: beets
